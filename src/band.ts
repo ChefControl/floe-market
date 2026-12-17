@@ -1,6 +1,6 @@
 import { CylinderGeometry, Group, MeshLambertMaterial, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import { CY, parts } from './cellar';
-import { BAND, BANDSTAND } from './cellarPlan';
+import { BAND, BANDSTAND } from './ecs/cellarPlan';
 import { Hood, flatten, settle } from './family';
 import { noirHeard } from './music';
 import { eighth, NOIR_STEPS, noirScore } from './noir';

@@ -1,9 +1,10 @@
+import { DRUMS as DRUM_SPOTS } from './ecs/cellarFurniture';
 import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PointLight, type Side as Facing, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './cellarPlan';
+import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
 import { Fugu } from './fugu';
 import { apart, dice } from './kit';
-import { ARENA, DEN, DOORS, found, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';
+import { ARENA, DEN, DOORS, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';
 import { copyGeo, G, mesh, paint, scene } from './render';
 import { BEAM_R, CABINET, CELLAR_SCALE_COUNT, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_X_THRESHOLD_2, CELLAR_Y_THRESHOLD, CY, DAIS, GUESTS, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, PLANT, RACK, RING, SHOW_VENUE_TIME_LIMIT, STRAW, TANK, VAULT, WOOD, WOOD_DARK, add, box, cellar, compute, glow, later, log, parts } from './cellarFloor';
 
@@ -289,7 +290,7 @@ later(() =>
     beam.renderOrder = 2;
 });
 // ---------- the drummers' drums (the Underground Arena's) ----------
-export const DRUMS = [compute(-9.9, CY, RING.z - 2.6), compute(-9.9, CY, RING.z + 2.6)];
+export const DRUMS = DRUM_SPOTS.map(({ x, z }) => compute(x, CY, z));
 later(() =>
 {
     for (const at of DRUMS)
@@ -315,14 +316,10 @@ export function showVenue(time: number)
     parts.vip.visible = time >= SHOW_VENUE_TIME_LIMIT;
 }
 
-export const southDoor = { shut: true };
-export const stallTape = { up: true };
-
 export function showDen(on = true)
 {
     parts.den.visible = on;
     parts.denHidden.visible = !on;
-    found.den = on;
     lights[9].intensity = on ? DEN_GLOW[0] : 0;
     lights[10].intensity = on ? DEN_GLOW[1] : 0;
     lights[11].intensity = on ? DEN_GLOW[2] : 0;
@@ -333,7 +330,6 @@ export function showGrowRoom(on = true)
 {
     parts.grow.visible = on;
     parts.hidden.visible = !on;
-    found.grow = on;
     lights[7].intensity = on ? GROW_GLOW : 0;
 }
 

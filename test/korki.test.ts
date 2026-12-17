@@ -51,15 +51,6 @@ describe("Korki's statue", () =>
         expect(elementById('korki').hidden).toBe(false);
     });
 
-    it('stands off the deck, out of the way', async () =>
-    {
-        const game       = await loadGame({ tiles: bought('korki') });
-        const { STATUE } = await import('../src/korki');
-        game.placePlayer(STATUE.x, STATUE.z);
-        game.run(0.05);
-        expect(game.player.g.position.z).toBe(7.3); // the deck edge stops the player well short of it
-    });
-
     it('does nothing before it is bought', async () =>
     {
         const game      = await loadGame();

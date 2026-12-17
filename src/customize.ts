@@ -1,3 +1,5 @@
+import { simulation } from './simulation';
+import { poseFor } from './ecs/player';
 import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
@@ -262,6 +264,7 @@ function render()
 export function openLook({ open }: { open: boolean })
 {
     panel.hidden = !open;
+    poseFor(simulation.player, open ? CAM_YAW : null);
     dressPlayer();
 
     if (open)
@@ -340,23 +343,12 @@ elementById('lookDice').addEventListener('click', () =>
     });
 });
 
-export function updLook(dt: number)
+export function updLook()
 {
-    if (panel.hidden)
-    {
-        return;
-    }
-
-    if (player.moving)
+    if (!panel.hidden && player.moving)
     {
         openLook({ open: false });
-
-        return;
     }
-
-    let distance = CAM_YAW - player.h;
-    distance = Math.atan2(Math.sin(distance), Math.cos(distance));
-    player.h += distance * Math.min(1, dt * 8);
 }
 
 export const CLOSE     = V(0, 0, 0);

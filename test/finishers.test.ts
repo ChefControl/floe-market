@@ -1,3 +1,4 @@
+import { BELLY_BOMB, FALLS } from '../src/ecs/finishTimes';
 import { Vector3 } from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Kind } from '../src/creatures';
@@ -350,15 +351,27 @@ afterAll(async () =>
         ((await import('node:fs')) as unknown as { writeFileSync(path: string, text2: string): void }).writeFileSync(process.env.PROBE_OUT, OVERLAP.join('\n'));
     }
 });
+describe('every finisher', () =>
+{
+    it.each(Object.keys(FALLS) as (keyof typeof FALLS)[])('has %s down when the rules say so', who =>
+    {
+        const { theirs, yours }                        = FALLS[who];
+        const { tight, heavy, champTight, champGrand } = MOVES.MOVES[who];
+        expect(tight.anim.lands).toBeCloseTo(theirs.tight, 2);
+        expect(heavy.anim.lands).toBeCloseTo(theirs.heavy, 2);
+        expect(champTight.anim.lands).toBeCloseTo(yours.tight, 2);
+        expect(champGrand.anim.lands).toBeCloseTo(yours.grand, 2);
+        expect(MOVES.EPIC[who].lands).toBeCloseTo(yours.epic, 2);
+        expect(MOVES.EPIC[who].hits).toBe(who === 'catfish' ? BELLY_BOMB : undefined);
+    });
+});
+
 describe('the push-out (finishers/push.ts)', () =>
 {
     it('lands at fight.LANDS, and is done in time', async () =>
     {
         const fight = await import('../src/fight');
         expect(MOVES.PUSH.lands).toBe(fight.LANDS);
-        expect(PAY).toBe(fight.BOUT.pay);
-        expect(FINISHER_PAY).toBe(fight.FINISHER_PAY);
-        expect(EPIC_PAY).toBe(fight.EPIC_PAY);
     });
 
     for (const width of [0, 1] as const)

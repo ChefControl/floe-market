@@ -1,4 +1,5 @@
 // What the repeatable upgrades look like: every level bought shows somewhere in the world.
+import { buyMod } from './atTheShop';
 import { Box3, Mesh, MeshBasicMaterial, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
@@ -6,7 +7,7 @@ import { bought, loadGame, MARKET } from './helpers';
 type Game = Awaited<ReturnType<typeof loadGame>>;
 const shown     = (os: { visible: boolean }[]) => os.filter(object => object.visible).length;
 const beltColor = (game: Game) => game.player.g.bandOn;
-const hatTop    = (game: Game) => new Box3().setFromObject(game.restaurant.sushi.chefs[0].g).max.y;
+const hatTop    = (game: Game) => new Box3().setFromObject(game.chefs.chefs[0].g).max.y;
 
 const offFrom = (game: Game, os: Object3D[]) =>
 {
@@ -23,8 +24,8 @@ describe('upgrade looks', () =>
         const adBoards = game.looks.marketAds.map(ad => ad.g);
         game.run(0.05);
         expect(shown(adBoards)).toBe(0);
-        game.shop.buyMod('marketing');
-        game.shop.buyMod('marketing');
+        buyMod(game, 'marketing');
+        buyMod(game, 'marketing');
         game.run(0.05);
         expect(shown(adBoards)).toBe(2);
         expect(adBoards[1].scale.x).toBeLessThan(1); // still popping in
@@ -44,7 +45,7 @@ describe('upgrade looks', () =>
 
         for (let i = 0; i < 8; i++)
         {
-            game.shop.buyMod('marketing');
+            buyMod(game, 'marketing');
         }
 
         game.run(3);
@@ -60,7 +61,7 @@ describe('upgrade looks', () =>
         const version2 = tex.version;
         game.run(0.05);
         expect(tex.version).toBe(version2); // nothing changed, so no redraw
-        game.shop.buyMod('fillets');
+        buyMod(game, 'fillets');
         game.run(0.05);
         expect(tex.version).toBeGreaterThan(version2);
     });
@@ -70,13 +71,13 @@ describe('upgrade looks', () =>
         const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
         game.run(0.05);
         expect(game.player.g.band).toBeUndefined();
-        game.shop.buyMod('training');
+        buyMod(game, 'training');
         game.run(0.05);
         expect(beltColor(game)).toBe(game.looks.BELTS[0]);
 
         for (let i = 0; i < 7; i++)
         {
-            game.shop.buyMod('training');
+            buyMod(game, 'training');
         }
 
         game.run(0.05);
@@ -88,7 +89,7 @@ describe('upgrade looks', () =>
         const game = await loadGame({ money: 1e9, mods: { training: 3 } });
         game.run(0.05);
         expect(game.player.g.band?.visible).toBe(true);
-        game.layout.stage.n = 2;
+        game.simulation.places.stage.n = 2;
         game.run(0.05);
         expect(game.player.g.band?.visible).toBe(false);
     });
@@ -108,7 +109,7 @@ describe('upgrade looks', () =>
 
         for (let i = 0; i < 3; i++)
         {
-            game.shop.buyMod('specials');
+            buyMod(game, 'specials');
         }
 
         game.run(0.05);
@@ -119,8 +120,8 @@ describe('upgrade looks', () =>
     it("puts the restaurant's campaigns up along its west aisle", async () =>
     {
         const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
-        game.shop.buyMod('promo');
-        game.shop.buyMod('promo');
+        buyMod(game, 'promo');
+        buyMod(game, 'promo');
         game.run(0.05);
         expect(shown(game.looks.restaurantAds.map(ad => ad.g))).toBe(2);
     });
@@ -130,8 +131,8 @@ describe('upgrade looks', () =>
         const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
         game.run(0.05);
         const before = hatTop(game);
-        game.shop.buyMod('crew');
-        game.shop.buyMod('crew');
+        buyMod(game, 'crew');
+        buyMod(game, 'crew');
         game.run(0.3);
         const growing = hatTop(game);
         game.run(1);
@@ -147,12 +148,12 @@ describe('upgrade looks', () =>
         const focus                     = view.focus.clone();
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         game.run(0.05);
-        game.shop.buyMod('marketing');
+        buyMod(game, 'marketing');
         game.run(SPOT_WAIT2 + 0.8);
         expect(view.k).toBeCloseTo(1);
         expect(view.close).toBeCloseTo(0.6);
         expect(offFrom(game, [game.looks.marketAds[0].g])).toBeLessThan(0.1); // the posters on the fence
-        game.shop.buyMod('marketing');
+        buyMod(game, 'marketing');
         game.run(SPOT_WAIT2 + 1);
         expect(offFrom(game, [game.looks.marketAds[1].g])).toBeLessThan(0.1); // on to the promoter with the flyers
         game.run(3);
@@ -168,7 +169,7 @@ describe('upgrade looks', () =>
         const looked = (id: Parameters<Game['shop']['buyMod']>[0], at: () => Object3D[]) =>
         {
             game.run(4); // the last one's over
-            game.shop.buyMod(id);
+            buyMod(game, id);
             game.run(SPOT_WAIT2 + 0.8);
             expect(game.stage.view.close, id).toBeCloseTo(0.6);
             expect(offFrom(game, at()), id).toBeLessThan(0.1);
@@ -179,7 +180,7 @@ describe('upgrade looks', () =>
         game.unlocks.applyUnlock({ id: 'sushi', silent: true });
         looked('specials', () => [game.looks.tags[0]]);
         looked('promo', () => [game.looks.restaurantAds[0].g]);
-        const { chefs, cooks } = game.restaurant.sushi;
+        const { chefs, cooks } = game.chefs;
         looked('crew', () => [...chefs, ...cooks].map(cook => cook.g));
     });
 

@@ -1,25 +1,25 @@
+import { QUAY_CRATES as CRATES, TICKET_BOOTH as BOOTH } from './ecs/salonPlan';
 import {
     BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
     MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
     type Material, type Object3D, type Vector3,
 } from 'three';
-import { collideBlackjack, updBlackjack } from './blackjackTable';
-import { updTweens, visits } from './casinoKit';
-import { buildRestroom, collideRestroom, updRestroom } from './casinoRestroom';
+import { updTweens } from './casinoKit';
+import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
-import { buildSalon, carpet, collideSalon, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
-import { aboard, casinoBoat, DECKS, hullHalf, pushOutOfBox, QUAY, SHIP, UPPER } from './layout';
-import { headless } from './headless';
+import { buildSalon, carpet, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
+import { SAIL } from './ecs/casinoBoat';
+import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
-import { collideRoulette, enableRoulette, updRoulette } from './rouletteTable';
+import { enableRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
-import { collideSlots, updSlots } from './slotMachine';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stageView';
-import { FY, V, type XZ } from './util';
+import { FY, V } from './util';
 import { openQuayGap, planks } from './world';
+import { simulation } from './simulation';
 
 const BUILD_QUAY_STEP_COUNT   = 6;
 const RIM_POINTS_STEP_COUNT   = 10;
@@ -67,8 +67,6 @@ const LAMPS_X = [-10.6, -16.4, -22.2];
 
 const BOLLARDS_X = Array.from({ length: 6 }, (_, i) => QUAY.x0 + 1.0 + i * 2.8)
     .filter(x => Math.abs(x - (SHIP.x + DECKS.gangway)) > 1.0);
-const BOOTH  = { x: -12.6, z: -4.35, w: 1.3, d: 0.9 };
-const CRATES = { x: -23.3, z: -4.45, w: 1.9, d: 1.0 };
 
 function buildQuay()
 {
@@ -469,9 +467,7 @@ let pieces: Object3D[]                              = [];
 
 export const casinoPieces = () => pieces;
 
-const ARRIVE  = 9;
-const EDGE_T  = 3;
-const PLANK_T = 0.8;
+const ALONGSIDE_AT = SAIL.in + SAIL.alongside;
 
 const OFF = 3;
 
@@ -482,6 +478,7 @@ const HORN_IN = 0.6;
 const SHOW   = { close: 1.3 };
 const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
 
+// While it's seen coming in: how far in it was drawn last, and what rides along.
 let sailing: { t: number; riders: Object3D[] } | null = null;
 
 function place(time: number)
@@ -489,56 +486,52 @@ function place(time: number)
     const group     = ship!.g;
     const { plank } = gangway!;
 
-    if (time < ARRIVE)
+    if (time < SAIL.in)
     {
     // in at a steady speed, easing off as it lines up
-        const { x, z, dx, dz } = IN(1 - (1 - time / ARRIVE) ** 2);
+        const { x, z, dx, dz } = IN(1 - (1 - time / SAIL.in) ** 2);
         group.position.set(x, 0, z);
         group.rotation.y = Math.atan2(-dz, dx); // its bow's to the east (+x) as it's built
     }
     else
     {
-        group.position.set(SHIP.x, 0, SHIP.z - OFF * (1 - smooth(Math.min(1, (time - ARRIVE) / EDGE_T))));
+        group.position.set(SHIP.x, 0, SHIP.z - OFF * (1 - smooth(Math.min(1, (time - SAIL.in) / SAIL.alongside))));
         group.rotation.y = 0;
     }
 
-    plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ARRIVE - EDGE_T) / PLANK_T)));
-    plank.visible = time > ARRIVE + EDGE_T;
-    gangway!.ropes.visible = time >= ARRIVE + EDGE_T;
+    plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ALONGSIDE_AT) / SAIL.gangway)));
+    plank.visible = time > ALONGSIDE_AT;
+    gangway!.ropes.visible = time >= ALONGSIDE_AT;
 }
 
-function moor()
+function showMoored()
 {
     place(Infinity);
     ship!.g.updateMatrixWorld(true);
     sailing?.riders.forEach(object => scene.attach(object));
     sailing = null;
-    casinoBoat.docked = true;
 }
 
-function sail(dt: number)
+function showSailing({ t: before }: { t: number })
 {
-    const scale2 = sailing!;
-    const t0     = scale2.t;
-    scale2.t += dt;
-    const past = (time: number) => t0 < time && scale2.t >= time;
-
-    // (the stage-up's show finds it moored)
-    if (staging() || scale2.t >= ARRIVE + EDGE_T + PLANK_T)
+    if (casinoBoat.docked)
     {
-        moor();
+        showMoored();
 
         return;
     }
 
-    place(scale2.t);
+    const { sailed } = simulation.casino;
+    const past       = (time: number) => before < time && sailed >= time;
+    sailing!.t = sailed;
+    place(sailed);
 
-    if (past(HORN_IN * ARRIVE))
+    if (past(HORN_IN * SAIL.in))
     {
         shipHorn({ at: ship!.g.position, long: true });
     }
 
-    if (past(ARRIVE + EDGE_T))
+    if (past(ALONGSIDE_AT))
     {
         shipHorn({ at: ship!.g.position, long: false });
     }
@@ -546,7 +539,6 @@ function sail(dt: number)
 
 export function enableCasino({ silent = false }: { silent?: boolean } = {}): Object3D[]
 {
-    casinoBoat.open = true;
     openQuayGap();
     const quay     = buildQuay();
     const roulette = enableRoulette();
@@ -556,18 +548,18 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
 
     if (silent)
     {
-        moor();
+        showMoored();
 
         return [];
     }
 
-    const show = !headless.on && spotlight([ship.g], {
-        close: SHOW.close, wait: 0, hold: ARRIVE + EDGE_T + PLANK_T - SPOT.over, leave: () => player.moving,
+    const show = spotlight([ship.g], {
+        close: SHOW.close, wait: 0, hold: ALONGSIDE_AT + SAIL.gangway - SPOT.over, leave: () => player.moving,
     });
 
     if (!show)
     {
-        moor();
+        showMoored();
 
         return [...pieces, ...roulette];
     }
@@ -579,40 +571,6 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
     return [quay];
 }
 
-// Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time.
-let wasAboard = false;
-
-function updVisit()
-{
-    const on = aboard(player.g.position);
-
-    if (wasAboard && !on)
-    {
-        visits.n++;
-    }
-
-    wasAboard = on;
-}
-
-export function collideCasino(point: XZ)
-{
-    if (!ship)
-    {
-        return;
-    }
-
-    collideRoulette(point);
-    collideBlackjack(point);
-    collideSlots(point);
-    collideSalon(point);
-    collideRestroom(point);
-
-    for (const object of [BOOTH, CRATES])
-    {
-        pushOutOfBox({ point, cx: object.x, cz: object.z, hx: object.w / 2 + 0.3, hz: object.d / 2 + 0.3 });
-    }
-}
-
 export function updCasino(dt: number)
 {
     if (!ship)
@@ -622,15 +580,11 @@ export function updCasino(dt: number)
 
     if (sailing)
     {
-        sail(dt);
+        showSailing(sailing);
     }
 
-    updVisit();
     updSalon(dt, player.g.position, staging());
     updRestroom(dt);
     updShame(dt);
     updTweens(dt);
-    updRoulette(dt);
-    updBlackjack(dt);
-    updSlots(dt);
 }

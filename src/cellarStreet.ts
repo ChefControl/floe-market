@@ -1,6 +1,6 @@
 import { CylinderGeometry, DoubleSide, Mesh, MeshLambertMaterial, PlaneGeometry, TorusGeometry, Vector3 } from 'three';
 import { CY, PIT_STEPS, type Place, places, RING, RING_HALF, RING_R } from './cellar';
-import { BAR, TUNNELS } from './cellarPlan';
+import { BAR, TUNNELS } from './ecs/cellarPlan';
 import { Build, detail, K, rbox, tube } from './kit';
 import { ARENA } from './layout';
 import { canvasTex, FONT, G, MINCHO } from './render';

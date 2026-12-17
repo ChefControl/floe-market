@@ -1,6 +1,6 @@
 import { AdditiveBlending, DoubleSide, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { CY, WALL } from './cellar';
-import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES, TILL } from './cellarPlan';
+import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES, TILL } from './ecs/cellarPlan';
 import { belowGround, crowdModel } from './characters';
 import { flatten, mama, settle } from './family';
 import { ARENA, CRAFT, DOORS, LOO, RESTO, WING } from './layout';

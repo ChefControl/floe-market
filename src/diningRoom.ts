@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { cellar, CY } from './cellar';
-import { MAMA_COUNTER as kitShapes, RISE, STOOLS, TABLE_SEAT, TABLES } from './cellarPlan';
+import { MAMA_COUNTER as kitShapes, RISE, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import type { Person } from './characters';
 import type { Hood } from './family';
 import { apart, dice } from './kit';
@@ -22,7 +22,6 @@ export const WEB_ANGLE_LIMIT                     = 8;
 export const WEB_FIRST_LIMIT                     = 8;
 export const TILES_STEP_COUNT                    = 4;
 export const STAGE_OF_COUNT                      = 6;
-export const STAGE_OF_COUNT_2                    = 5;
 export const LOOK_OF_COUNT                       = 8;
 export const LOOK_OF_COUNT_2                     = 7;
 export const DRESS_ST_LIMIT                      = 3;

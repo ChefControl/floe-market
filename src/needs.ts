@@ -1,11 +1,13 @@
+import { cooks } from './chefs';
 import { Sprite, SpriteMaterial, type Object3D } from 'three';
 import { drawNeed, type OrderIcon } from './bubble';
 import { pileHasRoom } from './fishing';
 import { canvasTex, scene } from './render';
-import { fishTray, ricePot, sushi } from './restaurant';
+import { fishTray, ricePot } from './restaurant';
 import { staging } from './stageView';
 import { PAD } from './stations';
 import { FY } from './util';
+import { simulation } from './simulation';
 
 // Seconds something has to stay short before its bubble comes up, so a moment between deliveries shows nothing.
 export const NEED_AFTER = 1.5;
@@ -33,7 +35,7 @@ interface Need {
 export const asks: Need[] = [
     { sprite: needSprite('fish', '?'), t: 0, short: () => !fishTray.items.length },
     // a bag of rice makes two plates, so an open bag still has one in it
-    { sprite: needSprite('rice', '?'), t: 0, short: () => !sushi.portions && !ricePot.items.length },
+    { sprite: needSprite('rice', '?'), t: 0, short: () => !simulation.restaurant.portions && !ricePot.items.length },
 ];
 
 function show(need: Need, on: boolean, dt: number)
@@ -52,10 +54,10 @@ function show(need: Need, on: boolean, dt: number)
 export function updNeeds(dt: number)
 {
     // chefs only stand idle when there's nothing to make a plate from: a full belt keeps them holding one instead
-    const waiting = !staging() && sushi.built && sushi.chefs.some(chef => chef.state === 'idle');
+    const waiting = !staging() && simulation.restaurant.open && simulation.restaurant.chefs.some(chef => chef.state === 'idle');
     asks.forEach((need, i) =>
     {
-        const cook: Object3D | undefined = sushi.cooks[i]?.g;
+        const cook: Object3D | undefined = cooks[i]?.g;
 
         if (cook && need.sprite.parent !== cook)
         {

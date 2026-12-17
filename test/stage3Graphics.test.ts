@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { BoxGeometry, type InstancedMesh, Mesh, type Object3D, type PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
@@ -43,12 +44,12 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {})
     spy.mockRestore();
     const [cellarMod, graphics, family, levelCull, render, plan] = await Promise.all([
         import('../src/cellar'), import('../src/graphics'), import('../src/family'), import('../src/levelCull'), import('../src/render'),
-        import('../src/cellarPlan'),
+        import('../src/ecs/cellarPlan'),
     ]);
 
     const draw = () =>
     {
-        const point                = game.player.g.position;
+        const point                = game.standing;
         const { camera, sun, OFF } = render;
         camera.position.copy(point).add(OFF);
         camera.lookAt(point);
@@ -271,7 +272,7 @@ describe('stage 3, Low and High', () =>
         expect(hire.limbShadows).toBe(true);
         hire.removeFromParent();
         // a boss's crowd: their shadows from a plainer copy on High (after their own shape), none on Low
-        const { ringGong } = await import('../src/fight');
+        const { ringGong } = await cellarRules();
         ringGong();
         g.run(8);
 
@@ -412,7 +413,7 @@ describe('stage 3, Low and High', () =>
     {
         const { levelCull, draw, g, plan, cellar: cellar2 } = await cellar('high');
         const up                                            = levelCull.shadowBox();
-        g.player.g.position.set(plan.BAR_PAD.x, cellar2.CY, plan.BAR_PAD.z);
+        g.standing.set(plan.BAR_PAD.x, cellar2.CY, plan.BAR_PAD.z);
         g.run(1);
         draw();
         const down = levelCull.shadowBox();
@@ -422,7 +423,7 @@ describe('stage 3, Low and High', () =>
         // the Undertow's figures, off screen from the bar, cast no shadow; in the club, the ones in sight do
         const casting = levelCull.figuresCasting();
         const { DEN } = await import('../src/layout');
-        g.player.g.position.set((DEN.x0 + DEN.x1) / 2, cellar2.CY, (DEN.z0 + DEN.z1) / 2 + 2);
+        g.standing.set((DEN.x0 + DEN.x1) / 2, cellar2.CY, (DEN.z0 + DEN.z1) / 2 + 2);
         g.run(2);
         draw();
         expect(levelCull.figuresCasting()).toBeGreaterThan(casting);

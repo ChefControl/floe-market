@@ -1,199 +1,56 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion, Shape, ShapeGeometry, Sprite, Vector3 as V3, type Object3D, type Path, type Vector3 } from 'three';
-import { Person, type Walker } from './characters';
-import { TAKEOUT } from './counters';
+import { platePrice as priceFor, sushiBoost as boostFor } from './ecs/kitchen';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion, Shape, ShapeGeometry, Vector3 as V3, type Object3D, type Path } from 'three';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
-import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
+import { BAR, BAR_H, BAR_OUT, barPoint, DESK, GARDEN_Y, KITCHEN, PASS, PERIM, SP, STEP } from './ecs/restaurantPlan';
+import { DROP_REACH, FISH_DROP as FISH_AT, RICE_DROP as RICE_AT} from './ecs/marketPlan';
 import { isHigh } from './graphics';
 import { Holder } from './holder';
 import { detail, pack, quietly, rbox } from './kit';
 import { steamer } from './fx';
 import { stage } from './layout';
 import { beltSlat, chefBoard, kitchenLine, registerDesk, stool as roundStool, sushiBar } from './propsKitchen';
-import { G, mat, mesh, painted, scene, type CanvasTex } from './render';
-import { d2xz, FY, V, type XZ } from './util';
+import { G, mat, mesh, painted, scene } from './render';
+import { clink } from './sfx';
+import { simulation } from './simulation';
+import { FY, V } from './util';
 
-export const COLLIDE_DISTANCE_THRESHOLD = 1e-6;
-const CLOCKWISE                         = true;
-export const BAR                        = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
-const BAR_IN                            = 0.7;
-export const BAR_OUT                    = 1.95;
-export const BAR_H                      = 0.85;
-const BELT_HALF                         = 0.22;
-const SEAT_R                            = 2.45;
-const LEDGE_R                           = 1.7;
-export const KITCHEN                    = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
-export const FISH_DROP                  = V(2.6, FY, 1.05);
-export const RICE_DROP                  = V(-2.6, FY, 1.05);
-export const DROP_R                     = 1.0;
-export const REGISTER                   = V(5.0, 0, 13.7);
-export const DESK                       = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
-export const STREET                     = V(0.5, 0, 34);
-export const GARDEN                     = V(0.4, 0, 18.6);
-export const GATE                       = V(0.2, 0, 15.6);
-export const ENTRANCE                   = V(0, 0, 14.0);
-export const HOME                       = [V(-0.4, 0, 18.6), V(-0.6, 0, 34)];
-export const SLOTS                      = 30;
-export const STEP                       = 1.0;
-const PERIM                             = 4 * BAR.L + 2 * Math.PI * BAR.R;
-const SP                                = PERIM / SLOTS;
-export const SLICE                      = 0.8;
-export const EAT                        = 1.5;
-export const SPAWN_EVERY                = 3.5;
-export const PLATES_PER_BAG             = 2;
-export const PATIENCE                   = 40;
-// Rice delivered with the restaurant, so the first plates can be made before there's money for more.
-export const STARTER_RICE = 6;
+export { DESK, KITCHEN };
 
-function barPoint(scale2: number)
-{
-    const { x, z, L, R } = BAR;
-    scale2 = ((scale2 % PERIM) + PERIM) % PERIM;
+const { restaurant } = simulation;
 
-    if (scale2 < 2 * L)
-    {
-        return V(x - L + scale2, 0, z - R);
-    }
-
-    scale2 -= 2 * L;
-
-    if (scale2 < Math.PI * R)
-    {
-        const angle = -Math.PI / 2 + scale2 / R;
-
-        return V(x + L + R * Math.cos(angle), 0, z + R * Math.sin(angle));
-    }
-
-    scale2 -= Math.PI * R;
-
-    if (scale2 < 2 * L)
-    {
-        return V(x + L - scale2, 0, z + R);
-    }
-
-    const first = Math.PI / 2 + (scale2 - 2 * L) / R;
-
-    return V(x - L + R * Math.cos(first), 0, z + R * Math.sin(first));
-}
-
-export function slotNear(point: XZ)
-{
-    let best = 0;
-    let bd   = Infinity;
-
-    for (let index = 0; index < SLOTS; index++)
-    {
-        const distance = d2xz(barPoint(index * SP), point);
-
-        if (distance < bd)
-        {
-            bd = distance;
-            best = index;
-        }
-    }
-
-    return best;
-}
-
-export const axisX = (x: number) => Math.min(BAR.x + BAR.L, Math.max(BAR.x - BAR.L, x));
-export const PASS  = { x: 5.2, z: 15.95, w: 1.7, d: 0.5, h: 0.9 };
-
-// ---------- state ----------
-export interface Seat {
-
-    pos: Vector3;
-    h:   number;
-
-    q: number;
-
-    ledge: Vector3;
-
-    via:     Vector3[];
-    diner:   Diner | null;
-    // At a garden table: a waiter brings the plates instead of the belt.
-    garden?: boolean;
-}
-
-export interface Chef {
-    g:     Person;
-    q:     number;
-    board: Vector3;
-    state: 'idle' | 'fetch' | 'slice' | 'ready';
-    t:     number;
-
-    parts:  Mesh[];
-    landed: number;
-    plate:  Mesh | null;
-}
-export interface Cook { g: Person; t: number }
-
-export interface Diner extends Walker {
-    g:     Person;
-    seat:  Seat;
-    state: 'walk' | 'wait' | 'eat' | 'leave';
-    want:  number;
-    // Prices of the plates eaten so far, paid on the way out.
-    bill:  number[];
-
-    wait:  number;
-    t:     number;
-    path:  Vector3[];
-    plate: Mesh | null;
-
-    stack: Mesh[];
-
-    served: Mesh[];
-    coming: number;
-    bubble: Sprite;
-    bt:     CanvasTex;
-    drawn:  number;
-}
-
-export const sushi = {
-
-    built:   false,
-    premium: false,
-
-    slots:  Array<Mesh | null>(SLOTS).fill(null),
-    // Slots moved so far (mod SLOTS), and time into the current move.
-    offset: 0,
-    t:      0,
-    seats:  [] as Seat[],
-    chefs:  [] as Chef[],
-    cooks:  [] as Cook[],
-    diners: [] as Diner[],
-    spawnT: 3,
-
-    flip:     false,
-    passFlip: false,
-
-    portions: 0,
-};
+const CLOCKWISE        = true;
+const BAR_IN           = 0.7;
+const BELT_HALF        = 0.22;
+export const FISH_DROP = V(FISH_AT.x, FY, FISH_AT.z);
+export const RICE_DROP = V(RICE_AT.x, FY, RICE_AT.z);
+export const REGISTER  = V(simulation.tills.register.at.x, 0, simulation.tills.register.at.z);
 
 export const fishTray = new Holder(i =>
 {
     const j = i % 12;
 
     return V(FISH_DROP.x + ((j % 4) - 1.5) * 0.42, FY + KITCHEN.h + 0.04 + Math.floor(i / 12) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 1) * 0.28);
-}, 48);
+}, simulation.stores.fishTray);
 
 export const ricePot = new Holder(i =>
 {
     const j = i % 8;
 
     return V(RICE_DROP.x + ((j % 4) - 1.5) * 0.34, FY + KITCHEN.h + 0.04 + Math.floor(i / 8) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 0.5) * 0.3);
-}, 48);
-export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, 0.02 + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), 15);
+}, simulation.stores.ricePot);
+export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, GARDEN_Y + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), restaurant.pass);
+servingPass.onLand = plate => clink(plate.position);
 
 export const register = new Holder(i =>
 {
     const j = i % 6;
 
     return V(REGISTER.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, REGISTER.z + (Math.floor(j / 2) - 1) * 0.28);
-}, 90);
+}, simulation.tills.register.cash);
 
 export const pads = [
-    decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🐟' })), decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🍚' })),
+    decal(DROP_REACH * 2, (context, width, height) => drawPad({ context, width, height, icon: '🐟' })), decal(DROP_REACH * 2, (context, width, height) => drawPad({ context, width, height, icon: '🍚' })),
 ];
 pads.forEach((decal2, i) =>
 {
@@ -201,23 +58,24 @@ pads.forEach((decal2, i) =>
     decal2.mesh.position.set(at.x, FY + 0.01, at.z);
     decal2.mesh.visible = false;
 });
-export const sushiBoost = () => boost('specials') * (sushi.premium ? PREMIUM : 1);
-export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
+export const sushiBoost = () => boostFor(restaurant);
+export const platePrice = () => priceFor(restaurant);
 
-export const repriceSushi = () =>
+function slotPos(j: number)
 {
-    TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost());
-};
+    const { x, z } = barPoint((j + restaurant.belt.offset + restaurant.belt.t / STEP) * SP);
 
-export const slotAt = (other: number) => (((other - sushi.offset) % SLOTS) + SLOTS) % SLOTS;
-
-export function slotPos(j: number)
-{
-    const vector = barPoint((j + sushi.offset + sushi.t / STEP) * SP);
-    vector.y = FY + BAR_H + 0.03;
-
-    return vector;
+    return V(x, FY + BAR_H + 0.03, z);
 }
+
+// Each place on the belt, with its plate.
+export const beltSlots = restaurant.belt.slots.map((slot, j) =>
+{
+    const holder = new Holder(() => slotPos(j), slot);
+    holder.onLand = plate => clink(plate.position);
+
+    return holder;
+});
 
 // ---------- furniture ----------
 function stadium(point: Path, radius: number)
@@ -344,16 +202,21 @@ const slatP = new V3();
 const ONE   = new V3(1, 1, 1);
 const UP    = new V3(0, 1, 0);
 
-// Moves the belt's slats on with the plates (High only: on Low the belt is flat).
-export function moveBelt()
+// The belt with its plates. Its slats move on with them (High only: on Low the belt is flat).
+export function drawBelt()
 {
+    for (const slot of beltSlots)
+    {
+        slot.layout();
+    }
+
     if (!slats || !isHigh())
     {
         return;
     }
 
     slats.count = SLATS;
-    const run = (sushi.offset + sushi.t / STEP) * SP;
+    const run = (restaurant.belt.offset + restaurant.belt.t / STEP) * SP;
     const gap = PERIM / SLATS;
 
     for (let index = 0; index < SLATS; index++)
@@ -429,7 +292,7 @@ export const desk = group(DESK.x, DESK.z);
 
 export const ROUND = quietly(() => ({ stool: pack(roundStool().pieces), board: pack(chefBoard().pieces) }));
 
-function stool(x: number, z: number)
+export function stool(x: number, z: number)
 {
     const group2 = new Group();
     group2.position.set(x, FY, z);
@@ -451,29 +314,3 @@ function stool(x: number, z: number)
 
     return group2;
 }
-
-const SEAT_X     = [-4.2, -3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.15, 4.2];
-const AISLE      = 7.4;
-const NORTH_WALK = 5.3;
-const SOUTH_WALK = 12.9;
-type SeatSpec = [x: number, side: -1 | 1];
-const rows               = (xs: number[]): SeatSpec[] => xs.flatMap((x): SeatSpec[] => [[x, 1], [x, -1]]);
-export const FIRST_SEATS = rows(SEAT_X.slice(2, 7));
-export const MORE_SEATS  = rows([...SEAT_X.slice(0, 2), ...SEAT_X.slice(7)]);
-
-export function addSeat([x, side]: SeatSpec)
-{
-    const z     = BAR.z + side * SEAT_R;
-    const aisle = x < 0 ? -AISLE : AISLE;
-    const via   = side > 0 ? [V(x, 0, SOUTH_WALK)] : [V(aisle, 0, SOUTH_WALK), V(aisle, 0, NORTH_WALK), V(x, 0, NORTH_WALK)];
-    sushi.seats.push({
-        pos:   V(x, FY + 0.25, z), h:     side > 0 ? Math.PI : 0,
-        q:     slotNear({ x: axisX(x), z: BAR.z + side * BAR.R }),
-        ledge: V(x, FY + BAR_H + 0.02, BAR.z + side * LEDGE_R),
-        via, diner: null,
-    });
-
-    return stool(x, z);
-}
-
-export const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 }];

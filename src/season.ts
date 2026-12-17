@@ -1,7 +1,10 @@
 import {
     AdditiveBlending, BufferAttribute, BufferGeometry, Color, MeshLambertMaterial, NormalBlending, Points, PointsMaterial,
 } from 'three';
+import * as rules from './ecs/season';
+import { currentSeason, SEASON_LEN, SEASONS, type Season } from './ecs/season';
 import { camera, canvasTex, scene } from './render';
+import { simulation } from './simulation';
 import { FY, type XZ } from './util';
 
 const EASE_FACTOR_THRESHOLD        = .5;
@@ -9,14 +12,11 @@ const HALF_SEASON_K_THRESHOLD      = 0.5;
 const UPD_WEATHER_FACTOR_THRESHOLD = 0.01;
 const UPD_WEATHER_SCALE_C_VALUE    = 0xFFFFFF;
 
-export type Season = 'winter' | 'spring' | 'summer' | 'fall';
-export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'fall'];
+export { BLEND, SEASON_LEN, SEASONS, type Season } from './ecs/season';
 
-export const SEASON_LEN = 300;
-export const BLEND      = 6;
-
-export const season  = { i: 0, t: 0, k: 1, from: 0 };
-export const current = () => SEASONS[season.i];
+export const { season } = simulation;
+export const current    = () => currentSeason(season);
+export const setSeason  = (how: Parameters<typeof rules.setSeason>[1]) => rules.setSeason(season, how);
 
 // What each season is called, its icon, and the message when it comes round.
 export const SEASON_INFO: Record<Season, { name: string; icon: string; news: string }> = {
@@ -217,31 +217,23 @@ function showChip()
     shownPct = -1;
 }
 
-export function setSeason({ index: i, time: time2 = 0, silent = false }: { index: number; time?: number; silent?: boolean })
+// How far the turn from one season to the next was as it was last painted.
+let paintedK = 1;
+
+season.watch.set = () =>
 {
-    season.from = silent ? i : season.i;
-    season.i = i;
-    season.t = time2;
-    season.k = silent ? 1 : 0;
     showChip();
     swaps.forEach(callback => callback());
     paint();
-}
+    paintedK = season.k;
+};
 
-export function updSeason(dt: number, at: XZ, clear: number)
+export function drawSeason(dt: number, at: XZ, clear: number)
 {
-    season.t += dt;
-    const turn = season.t >= SEASON_LEN;
-
-    if (turn)
+    if (season.k !== paintedK)
     {
-        setSeason({ index: (season.i + 1) % SEASONS.length, time: season.t - SEASON_LEN });
-    }
-
-    if (season.k < 1)
-    {
-        season.k = Math.min(1, season.k + dt / BLEND);
         paint();
+        paintedK = season.k;
     }
 
     const pct = Math.floor(season.t / SEASON_LEN * 100);
@@ -253,8 +245,6 @@ export function updSeason(dt: number, at: XZ, clear: number)
     }
 
     updWeather(dt, at, clear);
-
-    return turn;
 }
 
 showChip();

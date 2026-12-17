@@ -1,35 +1,35 @@
+import { ROULETTE_TABLE } from './ecs/salonPlan';
 import {
     BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial,
     MeshLambertMaterial, Object3D, PlaneGeometry, TorusGeometry, Vector2,
 } from 'three';
 import { every } from './audio';
-import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tally, tween } from './casinoKit';
+import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
-import { GAMES, pushOutOfBox } from './layout';
+import { GAMES } from './layout';
 import { bake, canvasTex, FONT, G, mat, mesh, rr, scene, type Part } from './render';
-import { colorOf, multiplier, resultLine, startRound, WHEEL, type Bet, type RouletteRound } from './roulette';
-import type { Moves } from './round';
+import { rouletteLine } from './casinoWords';
+import { colorOf, multiplier, spinWheel, SPIN_TIME, WHEEL, type Bet, type RouletteRound } from './ecs/roulette';
 import { lose, tick, win } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
-import { money, V, type XZ } from './util';
-import { addMoney, wallet } from './wallet';
+import { money, V } from './util';
 import { scoreBet } from './worstBet';
+import { simulation } from './simulation';
 
 const COUNTERCLOCKWISE = true;
 
 const AT    = GAMES.roulette;
-const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
+const TABLE = { ...ROULETTE_TABLE, y: AT.y + 0.5 };
 
 const TOP      = 0.68;
-const HALF     = { x: 0.78, z: 0.82 };
+const HALF     = ROULETTE_TABLE.half;
 const WHEEL_AT = { z: -0.3 };
 // Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
-const SPIN_TIME = 5.6;
-const LAND      = 4.3;
-const TAU       = Math.PI * 2;
-const SEG       = TAU / WHEEL.length;
-const mod       = (x: number, model: number) => ((x % model) + model) % model;
+const LAND = 4.3;
+const TAU  = Math.PI * 2;
+const SEG  = TAU / WHEEL.length;
+const mod  = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the wheel's face ----------
 const POCKET = { red: '#D8394B', black: '#22303C', green: '#2E9E49' };
@@ -285,13 +285,11 @@ let table: ReturnType<typeof buildTable> | null = null;
 let bet: Bet                                    = 'red';
 
 let angle = 0;
-interface Spin { t: number; from: number; to: number; round: RouletteRound; chips: Group }
+interface Spin { from: number; to: number; round: RouletteRound; chips: Group }
 let spin: Spin | null = null;
 
 let lastPocket          = 0;
 const history: number[] = [];
-
-let owed = 0;
 
 const stacks = new Set<Group>();
 
@@ -333,28 +331,6 @@ spinBtn.addEventListener('click', startSpin);
 
 const boxAt = (pocketColor: Bet) => V(BETS.find(x => x.bet === pocketColor)!.x, TOP, BOX.z);
 
-// Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win.
-function apply(moves2: Moves)
-{
-    tally(moves2);
-
-    if (moves2.take)
-    {
-        wallet.money -= moves2.take;
-    }
-
-    if (moves2.owed !== undefined)
-    {
-        wallet.inFlight += moves2.owed - owed;
-        owed = moves2.owed;
-    }
-
-    if (moves2.pay)
-    {
-        addMoney(moves2.pay);
-    }
-}
-
 function startSpin()
 {
     if (spin || !table)
@@ -362,15 +338,13 @@ function startSpin()
         return;
     }
 
-    const started = startRound({ bet, stake: stakes.value, cash: wallet.money, rng: Math.random });
+    const round = spinWheel(simulation.casino, { bet, stake: stakes.value });
 
-    if (!started)
+    if (!round)
     {
         return;
     }
 
-    const { round } = started;
-    apply(started.moves);
     const factor = WHEEL.indexOf(round.pocket as typeof WHEEL[number]);
     // the chips go down on the box first
     const chips = chipStack(round.stake);
@@ -378,7 +352,7 @@ function startSpin()
     table.g.add(chips);
     stacks.add(chips);
     slide({ object: chips, to: boxAt(bet), dur: 0.35, lift: 0.05 });
-    spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-factor * SEG - angle, TAU), round, chips };
+    spin = { from: angle, to: angle + 5 * TAU + mod(-factor * SEG - angle, TAU), round, chips };
     table.ball.visible = true;
     msg.textContent = 'No more bets…';
     refresh();
@@ -414,12 +388,11 @@ function settle()
     }
 
     const { pocket, win: won, bet: on } = spin2.round;
-    apply(spin2.round.settle());
     scoreBet({ game: 'roulette', staked: spin2.round.stake, paid: won, on });
 
     applyHistory();
 
-    msg.textContent = resultLine(spin2.round);
+    msg.textContent = rouletteLine(spin2.round);
     refresh();
 
     function applyHistory()
@@ -492,35 +465,31 @@ function payChips(spin2: Spin)
         }) });
 }
 
-const pad = gamePad({ at:     AT, icon:   '🎡', panel, height: {
-    opened()
-    {
-        if (!history.length)
-        {
-            msg.textContent = greeting('Pick a colour and spin');
-        }
+const game = simulation.casino.roulette;
 
-        refresh();
-    },
-    closed()
-    {
-        if (spin)
+const pad = gamePad({
+    seat: game.seat, at:   AT, icon: '🎡', panel,
+    game: {
+        opened()
         {
-            settle();
-            settleTweens();
-        }
-    }, // still spinning when the wait for the player ran out: pay out now
-    greet()
-    {
-        table!.voice.say('Welcome aboard!');
+            if (!history.length)
+            {
+                msg.textContent = greeting('Pick a colour and spin');
+            }
+
+            refresh();
+        },
+        greet()
+        {
+            table!.voice.say('Welcome aboard!');
+        },
+        say:  text => table!.voice.say(text),
+        away: 'Still rolling!',
+        ask:  elementById('rouletteAsk'),
     },
-    live: () => !!spin,
-    say:  text => table!.voice.say(text),
-    away: 'Still rolling!',
-    ask:  elementById('rouletteAsk'),
-}, view: {
-    at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z - 0.02), from: V(0, 1.7, 1).normalize(), wide: 1.6, tall: 1.25,
-} });
+    view: {
+        at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z - 0.02), from: V(0, 1.7, 1).normalize(), wide: 1.6, tall: 1.25,
+    } });
 
 export function enableRoulette()
 {
@@ -531,47 +500,41 @@ export function enableRoulette()
     return [table.g, pad.mark];
 }
 
-export function collideRoulette(point: XZ)
+game.watch.turning = () =>
 {
-    if (table)
+    if (game.spin)
     {
-        pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z, hx: HALF.x + 0.06 + 0.3, hz: HALF.z + 0.06 + 0.3 });
+        drawSpin(game.spin.t);
     }
-}
+};
 
-export function updRoulette(dt: number)
+export const updCroupier = (dt: number) => table?.voice.upd(dt);
+
+game.watch.landed = (_, { rushed }) =>
 {
-    if (!table)
+    settle();
+
+    if (rushed)
     {
-        return;
+        settleTweens();
+    }
+};
+
+function drawSpin(time: number)
+{
+    const { from, to } = spin!;
+    const factor       = Math.min(1, time / SPIN_TIME);
+    angle = from + (to - from) * (1 - Math.pow(1 - factor, 3));
+    table!.face.rotation.y = -angle;
+    // the ball clatters past the pockets, slower and slower, until it's in
+    const pocket = Math.floor(placeBall(spin!, time) / SEG);
+
+    if (time < LAND && pocket !== lastPocket && every('pocket', 0.035))
+    {
+        tick();
     }
 
-    pad.upd(dt);
-
-    if (spin)
-    {
-        spin.t += dt;
-        const factor = Math.min(1, spin.t / SPIN_TIME);
-        angle = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - factor, 3));
-        table.face.rotation.y = -angle;
-        // the ball clatters past the pockets, slower and slower, until it's in
-        const behind = placeBall(spin, spin.t);
-        const pocket = Math.floor(behind / SEG);
-
-        if (spin.t < LAND && pocket !== lastPocket && every('pocket', 0.035))
-        {
-            tick();
-        }
-
-        lastPocket = pocket;
-
-        if (factor >= 1)
-        {
-            settle();
-        }
-    }
-
-    table.voice.upd(dt);
+    lastPocket = pocket;
 }
 
 export const croupierSays = () => table?.voice.text ?? '';

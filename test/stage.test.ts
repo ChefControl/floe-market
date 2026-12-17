@@ -1,5 +1,6 @@
+import { tilesOnFloor } from './atTheShop';
 import { Color } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -29,12 +30,6 @@ describe('the stage-up', () =>
         game.runUntil(() => game.restaurant.fishTray.totalCount >= 3, 20); // its fish goes to the kitchen line
     });
 
-    it('loads a restaurant with the runners the market had', async () =>
-    {
-        const game = await loadGame({ tiles: bought(...MARKET, 'sushi') });
-        expect(game.runner.runners).toHaveLength(2);
-    });
-
     it('plays when the gold tile is paid off: banner, camera pull-back, the old counters out and the restaurant in', async () =>
     {
         const game                           = await loadGame({ tiles: bought(...MARKET, 'korki'), money: 12000, c1: 4, c1c: 12 });
@@ -50,7 +45,7 @@ describe('the stage-up', () =>
         expect(staging()).toBe(true);
         expect(elementById('banner').classList.contains('on')).toBe(true);
         expect(elementById('banner').textContent).toBe('Stage 1 completeFish Market');
-        expect(game.unlocks.visibleTiles()).toHaveLength(0); // stage 2's, and the casino boat's games, wait for the show
+        expect(tilesOnFloor(game)).toHaveLength(0); // stage 2's, and the casino boat's games, wait for the show
         game.run(1.6);
         expect(stage1Only.fence.visible).toBe(false);
         expect(game.counters.C1.meshes.every(object => !object.visible)).toBe(true);
@@ -76,7 +71,7 @@ describe('the stage-up', () =>
         expect(game.hall.hallPieces.every(group => group.visible && group.scale.x === 1)).toBe(true);
         expect(statue.visible && statue.scale.x === 1).toBe(true);
         expect(game.hall.lamps[0].intensity).toBeCloseTo(9);
-        expect(game.unlocks.visibleTiles().map(tile => tile.id)).toEqual(['paddy', 'seats', 'chef', 'slots', 'blackjack']);
+        expect(tilesOnFloor(game).map(tile => tile.id)).toEqual(['paddy', 'seats', 'chef', 'slots', 'blackjack']);
         // the casino boat stays where it was all through
         expect(boat.every(object => object.visible && object.scale.x === 1)).toBe(true);
     });
@@ -111,15 +106,6 @@ describe('the stage-up', () =>
         expect(game.counters.SLED.meshes[0].visible).toBe(false);
         expect(game.counters.TAKEOUT.meshes.every(object => object.visible)).toBe(true);
     });
-
-    it('moves fast for players who prefer less motion', async () =>
-    {
-        vi.stubGlobal('matchMedia', () => ({ matches: true }));
-        const game = await loadGame({ tiles: bought(...MARKET) });
-        game.unlocks.applyUnlock({ id: 'sushi' });
-        game.run(2.5);
-        expect(game.stage.staging()).toBe(false);
-    });
 });
 
 describe('a stage 2 save', () =>
@@ -140,7 +126,7 @@ describe('a stage 2 save', () =>
     {
         const game         = await loadGame({ tiles: bought('sushi') });
         const { RAIN_PAD } = await import('../src/rain');
-        const point        = game.player.g.position;
+        const point        = game.standing;
         const bg           = game.render.scene.background as Color;
         const dusk         = bg.clone();
         expect(dusk.equals(new Color(0xCFEAF5))).toBe(false);

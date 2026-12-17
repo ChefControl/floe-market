@@ -1,14 +1,17 @@
 export { FLOE_SIZE } from './season';
 import { Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { roadOn } from './backdrop';
+import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
 import { at as atXZ, Build, quietly, seasonLayer } from './kit';
-import { HOUSE_PATH_Z, QUAY } from './layout';
+import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
 import { fenceLog, logSnow } from './props';
 import { bake, G, mat, mesh, scene, type Part } from './render';
 import { bush, pineTier, pineTrunk, road as roadProp } from './propsWorld';
 import { PAL, seasonal } from './season';
 import { FY, rand } from './util';
 import { GAP_Z_THRESHOLD, GROUP_Z_THRESHOLD, HOUSE_PATH_X_THRESHOLD, MESH_STEP_COUNT, NEXT_THRESHOLD, ROAD_Z_LIMIT, SNOWY, TREE_OK_X_LIMIT, TREE_OK_X_THRESHOLD, TREE_OK_X_THRESHOLD_2, TREE_OK_X_THRESHOLD_3, TREE_OK_X_THRESHOLD_4, TREE_OK_X_THRESHOLD_5, TREE_OK_X_THRESHOLD_6, TREE_OK_X_THRESHOLD_7, TREE_OK_Z_LIMIT, TREE_OK_Z_LIMIT_2, TREE_OK_Z_THRESHOLD, TREE_OK_Z_THRESHOLD_2, TREE_OK_Z_THRESHOLD_3, TREE_OK_Z_THRESHOLD_4, TREE_OK_Z_THRESHOLD_5, WORLD_PLACED_LIMIT, WORLD_STEP_COUNT, WORLD_THRESHOLD, WORLD_TREE_SPOTS_COUNT, WORLD_X_THRESHOLD_2, WORLD_X_THRESHOLD_3, WORLD_X_THRESHOLD_4, WORLD_Z_LIMIT, WORLD_Z_THRESHOLD, WORLD_Z_THRESHOLD_2, deck1, deck2, high } from './marketGround';
+
+export { ROAD1_X, ROAD2_X, ROAD_HALF };
 
 export { planks, updFloes } from './marketGround';
 
@@ -205,11 +208,8 @@ function road(x: number)
     return group2;
 }
 
-export const ROAD1_X   = 9.75;
-export const ROAD2_X   = 14.2;
-export const ROAD_HALF = 1.3;
-const road1            = road(ROAD1_X);
-const road2            = road(ROAD2_X);
+const road1 = road(ROAD1_X);
+const road2 = road(ROAD2_X);
 road2.visible = false;
 // past its two ends, each carries on, bends east and joins the road behind the hills (backdrop.ts)
 road1.add(roadOn(ROAD1_X));
@@ -376,8 +376,16 @@ function treeOK1(x: number, z: number)
     return z > -6.2;
 }
 
+// In the way on the beach, where the player walks.
+const onTheSand = (x: number, z: number) => x > BEACH.x0 - 0.5 && x < BEACH.x1 + 0.5 && z < BEACH.z1 + 0.5;
+
 function treeOK2(x: number, z: number)
 {
+    if (onTheSand(x, z))
+    {
+        return false;
+    }
+
     if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < 2)
     {
         return false;

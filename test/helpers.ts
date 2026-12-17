@@ -1,44 +1,12 @@
+import type { Game } from '../src/ecs/game';
+import type { Wallet } from '../src/ecs/money';
+import type { CellarRules } from './cellarRules';
 import { vi } from 'vitest';
 import { resetDom } from './dom';
+import { saveText, type SaveFixture } from './saves';
+import { Standing } from './standing';
 
-export interface SaveFixture {
-    money?:    number;
-    tiles?:    { id: string; paid: number; done: boolean }[];
-    reviews?:  unknown[];
-    pile?:     number;
-    back?:     number;
-    backRice?: number;
-    c1?:       number;
-    c1c?:      number;
-    c2?:       number;
-    c2c?:      number;
-    fish?:     number;
-    rice?:     number;
-    plates?:   number;
-    cash?:     number;
-    boxes?:    number;
-    tcash?:    number;
-    field?:    number;
-    mods?:     Record<string, number>;
-    season?:   number;
-    seasonT?:  number;
-    fugu?:     number;
-
-    level?:       number;
-    hands?:       Record<string, number>;
-    ring?:        Record<string, unknown>;
-    presents?:    number;
-    presentPaid?: number;
-    learnt?:      string[];
-
-    till?: number | null;
-}
-
-export const FLOE_SUSHI = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
-
-export const RING_DONE = { beaten: 5, tier: 3, slide: true, fast: true, hires: { washer: true, salter: true, picker: true, cook: true, attendant: true } };
-
-export const bought = (...ids: string[]) => ids.map(id => ({ id, paid: 999, done: true }));
+export * from './saves';
 
 export async function overHall()
 {
@@ -56,7 +24,21 @@ export async function resizeTo(width: number, height: number)
     Object.assign((await import('../src/viewSize')).viewSize, { w: width, h: height });
 }
 
-export const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'runner2', 'net'];
+let rules: { next: () => number } | null = null;
+
+// The rules of the game loaded last draw this number from now on.
+export function rigLuck(value: number)
+{
+    rules!.next = () => value;
+}
+
+// They draw these numbers next, one each, and then go on as they were.
+export function rigNext(...values: number[])
+{
+    const { next } = rules!;
+    const left     = [...values];
+    rules!.next = () => left.shift() ?? next();
+}
 
 export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {})
 {
@@ -64,20 +46,9 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     resetDom();
     localStorage.clear();
 
-    if (typeof save === 'string')
+    if (save)
     {
-        localStorage.setItem('floe-market-v1', save);
-    }
-    else if (save)
-    {
-        const empty = {
-            v:        7, money:    0, tiles:    [], reviews:  [], pile:     0, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0, fish:     0, rice:     0,
-            plates:   0, cash:     0, boxes:    0, tcash:    0, field:    0, till:     0,
-        };
-
-        const ring: Record<string, unknown> = { sparred: true, ...save?.ring };
-        ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
-        localStorage.setItem('floe-market-v1', JSON.stringify({ ...empty, ...save, ring }));
+        localStorage.setItem('floe-market-v1', typeof save === 'string' ? save : saveText(save));
     }
 
     let frame: FrameRequestCallback | undefined;
@@ -99,6 +70,8 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     const stations   = await import('../src/stations');
     const counters   = await import('../src/counters');
     const fishing    = await import('../src/fishing');
+    const chefs      = await import('../src/chefs');
+    const diners     = await import('../src/diners');
     const runner     = await import('../src/runner');
     const unlocks    = await import('../src/unlocks');
     const walletMod  = await import('../src/wallet');
@@ -154,7 +127,10 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         throw new Error(`condition not met within ${maxSeconds}s`);
     };
 
-    const placePlayer = (x: number, z: number) => player.g.position.set(x, util.FY, z);
+    const { simulation, luck } = await import('../src/simulation');
+    rules = luck;
+    const standing    = new Standing(simulation.player, playerMod.placePlayer);
+    const placePlayer = (x: number, z: number) => standing.set(x, util.FY, z);
 
     const play = () =>
     {
@@ -162,7 +138,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         run(0.05);
     };
 
-    const cashAt = (colors: { cash: { items: import('three').Object3D[] } }) =>
+    const cashAt = (colors: { cash: { items: readonly import('three').Object3D[] } }) =>
         colors.cash.items.reduce((total, object) => total + items.billValue(object), 0);
 
     const press = (key: string, type: 'keydown' | 'keyup' = 'keydown') =>
@@ -182,14 +158,14 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     };
 
     return {
-        game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
+        game, saveMod, stations, counters, fishing, chefs, diners, runner, unlocks, ui, input, render, items, util,
         rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
-        player, wallet, frame: () => frame,
+        player, wallet: wallet as Wallet, simulation: simulation as Game, standing, frame: () => frame,
         run, runUntil, placePlayer, play, cashAt, press, rate,
     };
 }
 
-export function fillStall(fight: typeof import('../src/fight'), target?: number)
+export function fillStall(fight: CellarRules, target?: number)
 {
     const state = fight.currentFight();
 

@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, Matrix4, Quaternion, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CY, placeBuilt, places, RING } from './cellar';
-import { BAR_PAD, BAR_SPOTS, FLOOR, fromBar, GONG_PAD, TUNNELS, WATCH } from './cellarPlan';
+import { BAR_PAD, BAR_SPOTS, FLOOR, fromBar, GONG_PAD, TUNNELS, WATCH } from './ecs/cellarPlan';
 import { PARKAS } from './characters';
 import { currentFight, REACH } from './fight';
 import { ARENA } from './layout';

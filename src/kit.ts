@@ -1,3 +1,4 @@
+import { seededLuck } from './ecs/luck';
 import {
     Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, ExtrudeGeometry,
     type ExtrudeGeometryOptions, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, type Material, Matrix3, Matrix4,
@@ -38,17 +39,7 @@ export function mix(color2: number, to: number, factor: number)
     return ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 
-export function dice(seed: number)
-{
-    return () =>
-    {
-        seed = seed + 0x6D2B79F5 | 0;
-        let time = Math.imul(seed ^ seed >>> 15, 1 | seed);
-        time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
-
-        return ((time ^ time >>> 14) >>> 0) / 4294967296;
-    };
-}
+export const dice = seededLuck;
 
 let scenery = dice(0x5CE4E);
 

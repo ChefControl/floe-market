@@ -1,19 +1,21 @@
+import { LOAN_SHARE } from './ecs/chips';
 import { between, tone } from './audio';
 import { CY } from './cellar';
-import { type Booth, BOOTH_PADS, BOOTHS } from './cellarPlan';
+import { type Booth, BOOTHS } from './ecs/cellarPlan';
+import { endMeeting } from './ecs/clubWay';
 import { currentFight } from './fight';
+import { simulation } from './simulation';
 import { family } from './family';
-import { cardUp } from './gong';
-import { found, level } from './layout';
 import { player } from './player';
 import { camera, cameraScale } from './render';
 import { requestSave } from './deviceSave';
-import { staging } from './stageView';
-import { wayPlaying } from './southDoor';
-import { d2xz, V } from './util';
+import { V } from './util';
 import { viewSize } from './viewSize';
 
+const { clubWay } = simulation;
+
 const UPD_MEET_SCALE_T_THRESHOLD = 0.8;
+const PERCENT                    = 100;
 
 export const INTRO: Record<Booth, string[]> = {
     eddie: [
@@ -28,7 +30,7 @@ export const INTRO: Record<Booth, string[]> = {
         "Hammerhead Harry. Samehada's my nephew.",
         'Short on chips? I lend.',
         'You pay back a quarter more.',
-        "I take 30% of sales till it's paid.",
+        `I take ${LOAN_SHARE * PERCENT}% of sales till it's paid.`,
     ],
     tommy: [
         'Hey, new face! Step right up.',
@@ -66,7 +68,7 @@ export const met = (booth: Booth) => currentFight().den.met[booth];
 
 let scene: { k: Booth; t: number; line: number; text: string; n: number; wait: number } | null = null;
 // True while one's on: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts).
-export const meetPlaying = () => !!scene;
+export const meetPlaying = () => !!clubWay.meeting;
 
 export const meetTalking = (booth: Booth) => !!scene && scene.k === booth && scene.line >= 0 && scene.n < scene.text.length;
 
@@ -85,22 +87,16 @@ const whoEl       = elementById('meetWho');
 const lineEl      = elementById('meetLine');
 const liveEl      = elementById('meetLive');
 
-function begin(booth: Booth)
+clubWay.watch.meets = booth =>
 {
     scene = { k: booth, t: 0, line: -1, text: '', n: 0, wait: 0 };
     shotOf = booth;
     creep = 0;
-    player.held = true;
-    player.moving = false;
-    // (facing him)
-    const point     = BOOTHS[booth];
-    const position2 = player.g.position;
-    player.h = Math.atan2(point.x - position2.x, point.z - position2.z);
     player.g.rotation.y = player.h;
     whoEl.textContent = NAME[booth];
     root.hidden = false;
     document.body.classList.add('meet');
-}
+};
 
 function sayLine(i: number)
 {
@@ -120,8 +116,7 @@ function end()
 {
     const booth = scene!.k;
     scene = null;
-    currentFight().den.met[booth] = true;
-    player.held = false;
+    endMeeting(simulation);
     sayEl.classList.remove('on', 'done');
     root.hidden = true;
     document.body.classList.remove('meet');
@@ -158,36 +153,13 @@ export function advanceMeet()
     }
 }
 
-const free = () => level.down && found.den && !player.held && !staging() && !wayPlaying() && !cardUp();
-
 export function updMeet(dt: number)
 {
     if (!scene)
     {
         meetCam.k = Math.max(0, meetCam.k - dt / 0.8);
 
-        if (!free())
-        {
-            return;
-        }
-
-        const point = player.g.position;
-
-        for (const booth of Object.keys(BOOTHS) as Booth[])
-        {
-            const pad = BOOTH_PADS[booth];
-
-            if (!met(booth) && d2xz(point, pad) < pad.r * pad.r)
-            {
-                begin(booth);
-                break;
-            }
-        }
-
-        if (!scene)
-        {
-            return;
-        }
+        return;
     }
 
     const scale = scene;

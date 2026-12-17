@@ -93,9 +93,9 @@ jobs:
           mkdir -p _site/fonts
           cp site/index.html site/art.jpg public/privacy.html public/favicon.svg public/apple-touch-icon.png _site/
           cp public/fonts/baloo2-800.woff2 public/fonts/OFL-Baloo2.txt _site/fonts/
-      - if: github.event_name != 'pull_request'
+      - if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v6
-      - if: github.event_name != 'pull_request'
+      - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -118,7 +118,7 @@ jobs:
       - run: npm run test:rules
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

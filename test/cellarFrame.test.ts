@@ -51,7 +51,7 @@ describe('a frame in the cellar', () =>
     it("never reads the window's size: viewSize.ts keeps it, from the window's resize", async () =>
     {
         const game                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) }, { main: true });
-        const [plan, fight, swarm, { viewSize }] = await Promise.all([import('../src/cellarPlan'), import('../src/fight'), import('../src/swarm'), import('../src/viewSize')]);
+        const [plan, fight, swarm, { viewSize }] = await Promise.all([import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/swarm'), import('../src/viewSize')]);
         const frame                              = game.frame()!;
         let now                                  = 0;
 
@@ -66,7 +66,7 @@ describe('a frame in the cellar', () =>
         frames(0.5);
         expect(game.layout.level.down).toBe(true);
         // a boss's crowd on the floor, the strip up, and fans talking over their heads
-        game.player.g.position.set(plan.GONG_PAD.x, game.player.g.position.y, plan.GONG_PAD.z);
+        game.standing.set(plan.GONG_PAD.x, game.standing.y, plan.GONG_PAD.z);
         frames(0.2);
         expect(fight.ringGong()).toBe(true);
         const width  = countReads(window, 'innerWidth');
@@ -161,10 +161,10 @@ describe('a frame in the cellar', () =>
             expect(you.reads()).toBe(changes);
             expect(them.reads()).toBe(changes);
             // hidden and shown again, it's fitted afresh
-            g.layout.level.down = false;
+            g.simulation.places.level.down = false;
             g.run(1 / 60);
             expect($('rush').hidden).toBe(true);
-            g.layout.level.down = true;
+            g.simulation.places.level.down = true;
             g.run(1 / 60);
             expect($('rush').hidden).toBe(false);
             expect(you.reads()).toBe(changes + 1);

@@ -1,5 +1,5 @@
 import { BufferGeometry, Mesh, Vector3 } from 'three';
-import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './cellarPlan';
+import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, VIP, WING } from './layout';
 import { CHIP_STEP_COUNT, CY, DIRT_STEP_COUNT, DIRT_STEP_COUNT_2, DIRT_STEP_COUNT_3, DIRT_STEP_COUNT_4, WOOD_DARK, boards, box, cellar, denBoards, earth, flags, floor, later, looTiles, parquet, parts, tiling, type Rect } from './cellarFloor';
 import { FRAME_H, TALL, WALL, bars, denWall, lantern, line, officeWall, planks, reach, stands, stoneWall, tallWall, wall } from './cellarWalls';

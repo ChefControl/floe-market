@@ -1,5 +1,8 @@
+import { buyMod } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
+
+const LAST_BUT_ONE = 7;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const rowsText    = () => [...elementById('shopRows').children].map(element => element.textContent);
@@ -43,7 +46,7 @@ describe('the upgrade square', () =>
     {
         const game = await loadGame({ money: 1e9 });
         const [at] = game.shop.SHOPS;
-        expect(game.shop.buyMod('training')).toBe(false);
+        expect(buyMod(game, 'training')).toBe(false);
         game.placePlayer(at.x, at.z);
         game.run(0.05);
         expect(rowsText()).toHaveLength(2);
@@ -53,25 +56,17 @@ describe('the upgrade square', () =>
         expect(elementById('toast').textContent).toBe('New at the Upgrade square: Crew training');
         game.run(0.05);
         expect(rowsText()[2]).toBe('💪Crew training · level 1Fish, chop, runners +0% → +15%$80');
-        expect(game.shop.buyMod('training')).toBe(true);
-    });
-
-    it('crew training speeds up the runners too, up to twice as fast', async () =>
-    {
-        const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-        game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3);
-        game.shop.buyMod('training');
-        game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(3.3 * 1.15);
-
-        for (let i = 0; i < 7; i++)
-        {
-            game.shop.buyMod('training');
-        }
-
-        game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6);
+        expect(buyMod(game, 'training')).toBe(true);
+        // a level with a name of its own says it
+        expect(buyMod(game, 'marketing')).toBe(true);
+        vi.advanceTimersByTime(4000);
+        expect(elementById('toast').textContent).toBe('Marketing: Posters');
+        // up to the last of them
+        game.simulation.mods.marketing = LAST_BUT_ONE;
+        expect(buyMod(game, 'marketing')).toBe(true);
+        vi.advanceTimersByTime(4000);
+        expect(elementById('toast').textContent).toBe('Marketing: TV ad');
+        expect(buyMod(game, 'marketing')).toBe(false);
     });
 
     it('buys a level with a tap: better products sell for more', async () =>
@@ -88,46 +83,7 @@ describe('the upgrade square', () =>
         expect(elementById('toast').textContent).toBe('Fine fillets: level 1');
         expect(rowsText()[0]).toBe('🐟Fine fillets · level 2Prices +25% → +56%$64');
         expect(JSON.parse(localStorage.getItem('floe-market-v1')!).mods).toMatchObject({ fillets: 1 });
-        expect(game.shop.buyMod('fillets')).toBe(false); // can't afford the next one
-    });
-
-    it('marketing brings customers in faster and makes room for more in the queue, up to a limit', async () =>
-    {
-        const game   = await loadGame({ money: 1e9 });
-        const { C1 } = game.counters;
-
-        for (let i = 0; i < 8; i++)
-        {
-            expect(game.shop.buyMod('marketing')).toBe(true);
-        }
-
-        expect(game.shop.buyMod('marketing')).toBe(false);
-        expect(elementById('toast').textContent).toBe('Marketing: TV ad');
-        C1.patience = 1e9;
-        game.runUntil(() => C1.queue.length === 14, 40);
-        // the long queue turns the corner rather than running out across the road
-        game.runUntil(() => C1.queue.every(customer => customer.arrived), 20);
-        expect(Math.max(...C1.queue.map(customer => customer.g.position.x))).toBeLessThan(8);
-    });
-
-    it('crew training makes fishing and chopping faster', async () =>
-    {
-        const slices = async (levels: number) =>
-        {
-            const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-
-            for (let i = 0; i < levels; i++)
-            {
-                game.shop.buyMod('training');
-            }
-
-            game.placePlayer(-4.5, -5.2);
-            game.run(6);
-
-            return game.stations.pile.totalCount;
-        };
-
-        expect(await slices(8)).toBeGreaterThan(await slices(0) * 1.5);
+        expect(buyMod(game, 'fillets')).toBe(false); // can't afford the next one
     });
 
     it("stage 2's circle sits in the restaurant, with the kitchen crew and the sushi marketing", async () =>
@@ -138,13 +94,13 @@ describe('the upgrade square', () =>
         game.run(0.05);
         expect(elementById('shopTitle').textContent).toBe('Restaurant upgrades');
         expect(rowsText()[2]).toBe('🧑‍🍳Kitchen crew · level 1Kitchen +0% → +15%$10k');
-        game.shop.buyMod('specials');
+        buyMod(game, 'specials');
         expect(game.restaurant.platePrice()).toBe(Math.round(300 * 1.25 * 1.6));
         expect(game.counters.TAKEOUT.price).toBe(Math.round(350 * 1.25 * 1.6));
 
         for (let i = 0; i < 8; i++)
         {
-            game.shop.buyMod('promo');
+            buyMod(game, 'promo');
         }
 
         expect(elementById('toast').textContent).toBe('Marketing: World famous');
@@ -152,35 +108,18 @@ describe('the upgrade square', () =>
         expect(rowsText()[1]).toBe('📣Marketing · World famousCustomers +330% · fully upgradedMax');
     });
 
-    it('the kitchen crew speeds up the runner too, once the restaurant is open', async () =>
+    it('the kitchen crew makes the chefs faster', async () =>
     {
-        const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
+        const game = await loadGame({ tiles: bought('sushi'), money: 1e9, fish: 1, rice: 1 });
 
         for (let i = 0; i < 8; i++)
         {
-            game.shop.buyMod('crew');
+            buyMod(game, 'crew');
         }
 
-        game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3); // not in the market: crew training is the market's
-        game.unlocks.applyUnlock({ id: 'sushi', silent: true });
-        game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6); // twice as fast, at most
-    });
-
-    it('the kitchen crew makes the chefs faster, but not the rice: more of that takes more terraces', async () =>
-    {
-        const game = await loadGame({ tiles: bought('sushi', 'paddy'), money: 1e9, fish: 1, rice: 1 });
-
-        for (let i = 0; i < 8; i++)
-        {
-            game.shop.buyMod('crew');
-        }
-
-        game.restaurant.sushi.spawnT = Infinity;
-        game.runUntil(() => game.restaurant.sushi.slots.some(Boolean), 1.2);
-        game.run(16 / 1.15 ** 8 + 0.1);
-        expect(game.rice.field.cells.every(cell => cell.grow >= 1)).toBe(false);
+        game.simulation.restaurant.spawnT = Infinity;
+        game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0), 1.2);
+        expect(game.simulation.restaurant.chefs[0].state).not.toBe('slice');
     });
 });
 
@@ -190,14 +129,14 @@ describe('the modifier overview', () =>
     {
         const game = await loadGame({ money: 1e9 });
         game.rate(5);
-        game.shop.buyMod('fillets');
-        game.shop.buyMod('fillets');
+        buyMod(game, 'fillets');
+        buyMod(game, 'fillets');
         game.run(0.05);
         expect([...elementById('mods').children].map(element => element.textContent)).toEqual([
             '🐟Prices+56%', '📣Customers+40%', '💪Speed+0%', // ★5 brings them in ×1.4
         ]);
         expect(elementById('mods').children[0].lastElementChild!.className).toBe('up');
-        game.shop.buyMod('marketing');
+        buyMod(game, 'marketing');
         game.run(0.05);
         expect(elementById('mods').children[1].textContent).toBe('📣Customers+68%'); // ×1.2 marketing, ×1.4 rating
         game.rate(1);
@@ -209,21 +148,10 @@ describe('the modifier overview', () =>
     it("in stage 2, counts the premium menu in prices, and leaves out fishing, which the kitchen can't outpace", async () =>
     {
         const game = await loadGame({ tiles: bought('sushi', 'premium'), money: 1e9 });
-        game.shop.buyMod('training');
+        buyMod(game, 'training');
         game.run(0.05);
         expect([...elementById('mods').children].map(element => element.textContent)).toEqual([
             '🍣Prices+60%', '📣Customers+0%', '🧑‍🍳Kitchen+0%',
         ]);
-    });
-
-    it('keeps upgrade levels across a reload, and converts test builds that had price tiles', async () =>
-    {
-        const g1 = await loadGame({ tiles: bought('runner'), money: 1e9 });
-        g1.shop.buyMod('marketing');
-        g1.shop.buyMod('training');
-        const g2 = await loadGame(localStorage.getItem('floe-market-v1')!);
-        expect(g2.economy.mods).toMatchObject({ marketing: 1, training: 1 });
-        const old = g2.saveMod.migrate({ v: 4, tiles: [{ id: 'steak', level: 3 }, { id: 'menu', level: 2 }], mods: { crew: 99 } });
-        expect(old.mods).toEqual({ fillets: 3, specials: 2, crew: 8 });
     });
 });

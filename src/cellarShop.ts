@@ -1,5 +1,5 @@
 import { Group, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, TorusGeometry } from 'three';
-import { BENCH } from './cellarPlan';
+import { BENCH } from './ecs/cellarPlan';
 import { Build, K, rbox, shade, tube } from './kit';
 import { CRAFT } from './layout';
 import { canvasTex, FONT, G, mesh } from './render';

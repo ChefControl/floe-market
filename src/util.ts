@@ -1,21 +1,21 @@
+import { between, wholeBetween } from './ecs/luck';
 import { Vector3 } from 'three';
+import { FY } from './ecs/floorPlan';
+import type { Spot } from './ecs/marketPlan';
+
+export { FY };
 
 const SHORT_FORMAT_THRESHOLD = 10_000;
 const UNITS_PER_MAGNITUDE    = 1000;
 const WHOLE_UNIT_THRESHOLD   = 100;
 
-export interface XZ {
-    x: number;
-    z: number;
-}
+export type XZ = Spot;
 
-export const rand  = (first: number, second: number) => first + Math.random() * (second - first);
-export const randi = (first: number, second: number) => Math.floor(rand(first, second + 1));
+export const rand  = (first: number, second: number) => between(Math.random, first, second);
+export const randi = (first: number, second: number) => wholeBetween(Math.random, first, second);
 export const pick  = <Item>(items: readonly Item[]): Item => items[Math.floor(Math.random() * items.length)];
 const vector       = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const UP    = vector(0, 1, 0);
-
-export const FY = 0.15;
 
 export const fwd = (heading: number) => vector(Math.sin(heading), 0, Math.cos(heading));
 const UNITS      = [[1e3, 'k'], [1e6, 'M'], [1e9, 'B']] as const;

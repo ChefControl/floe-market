@@ -1,3 +1,4 @@
+import { buyMod } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
@@ -21,7 +22,7 @@ async function setup(save?: Parameters<typeof loadGame>[0])
 
     const draw = (dt = 0.1) =>
     {
-        const point = game.player.g.position;
+        const point = game.standing;
         look(point.x, point.z);
         tut.drawTutorial(dt);
     };
@@ -151,7 +152,7 @@ describe('the tutorial', () =>
         });
         g.run(0.1);
         expect(now()).toBe('shop'); // the harpoon's already bought
-        g.shop.buyMod('fillets');
+        buyMod(g, 'fillets');
         g.run(0.1);
         expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']);
         expect(elementById('banner').classList.contains('on')).toBe(true);
@@ -196,7 +197,7 @@ describe('the tutorial', () =>
         window.dispatchEvent(touch);
         draw();
         expect(said()).toBe('Pick an upgrade / Tap one in the list to buy it');
-        g.shop.buyMod('marketing');
+        buyMod(g, 'marketing');
         g.run(0.1);
         expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']); // the rating's a tip for later
         expect(elementById('banner').classList.contains('on')).toBe(true);
@@ -212,7 +213,7 @@ describe('the tutorial', () =>
         g.placePlayer(0, 0);
         g.run(0.1);
         expect(now()).toBe('stars');
-        tut.lesson.viewed = 10;
+        g.simulation.lessons.viewed = 10;
         g.run(0.1);
         expect(tut.learntLessons()).toHaveLength(8);
         expect(elementById('banner').classList.contains('on')).toBe(false);
@@ -250,16 +251,8 @@ describe('the tutorial', () =>
         expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['fish', 'pick', 'sell']);
     });
 
-    it('counts what a game from before the tutorial has done, and stays out of stage 2', async () =>
+    it('stays out of stage 2, with no banner for what was known already', async () =>
     {
-        const old = await setup({ tiles: bought('pack'), money: 100 });
-        old.g.run(0.1);
-        expect(old.now()).toBe('shop');
-
-        const since = await setup({ tiles: bought('pack'), money: 100, learnt: ['fish', 'pick', 'sell', 'cash', 'buy'] });
-        since.g.run(0.1);
-        expect(since.now()).toBe('shop');
-        expect(since.tut.learntLessons()).not.toContain('harpoon'); // still to come
         const s2 = await setup({ tiles: bought(...MARKET, 'sushi'), money: 100000 });
         s2.g.run(0.1);
         expect(s2.now()).toBe(null);

@@ -1,12 +1,13 @@
+import { RAIL_STOOLS } from './ecs/cellarFurniture';
 import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
-import { ARCH_HALF, ARCHES, BAR_STOOLS, BOOTH_SEAT, BOOTH_TABLE, DANCE, LOUNGE, WALL_BOOTHS, BARRELS, BANDSTAND, BOOTHS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS } from './cellarPlan';
+import { ARCH_HALF, ARCHES, BAR_STOOLS, BOOTH_SEAT, BOOTH_TABLE, DANCE, LOUNGE, WALL_BOOTHS, BARRELS, BANDSTAND, BOOTHS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS } from './ecs/cellarPlan';
 import { DEN } from './layout';
 import { FACE } from './icons/bosses';
 import { canvasTex, FONT, G, mesh, rr } from './render';
 import type { XZ } from './util';
 import { CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_4, CY, IOU_BOARD_STEP_COUNT, VELVET_STEP_COUNT, WOOD_DARK, add, box, glow, later, parts } from './cellarFloor';
 import { DEN_TALL, line } from './cellarWalls';
-import { DEN_STOOLS, buildDanceFloor } from './clubDanceFloor';
+import { buildDanceFloor } from './clubDanceFloor';
 import { buildClubBooths } from './clubBooths';
 
 later(() =>
@@ -340,7 +341,6 @@ later(() =>
                     add(point, mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 14), material: IRONS, x, y: CY + 0.04, z, cast: false }));
                     add(point, mesh({ geo: G.cyl, material: IRONS, x, y: CY + height / 2, z })).scale.set(0.03, height, 0.03);
                     add(point, mesh({ geo: new CylinderGeometry(0.17, 0.15, 0.07, 14), material: LEATHER, x, y: CY + height + 0.035, z }));
-                    DEN_STOOLS.push({ x, z });
                 };
 
                 for (const point2 of BAR_STOOLS)
@@ -618,8 +618,7 @@ later(() =>
                 bill.position.set(0, 1.0, 0.012);
                 // the round table just inside the lounge's rail, a stool either side
                 ironTable(distance3.rail);
-                stool(distance3.rail.x - 0.62, distance3.rail.z);
-                stool(distance3.rail.x + 0.62, distance3.rail.z);
+                RAIL_STOOLS.forEach(({ x, z }) => stool(x, z));
 
                 // barrels in the corner, standing in a pair, iron hoops round them
                 for (const dz of [-0.36, 0.36])

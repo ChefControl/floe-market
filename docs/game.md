@@ -299,13 +299,15 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | `npm run lint` | Lint: fails on problems the code didn't have before ([AGENTS.md](../AGENTS.md)) |
 | `npm run fix` | Tidies the layout of new files ([TASTE.md](../TASTE.md)) |
 | `npm run check` | Type-check and lint |
+| `npm run sim:balance`, `sim:stage2`, `sim:capacity` | What a bot buys and earns, what holds Floe Sushi up, and how many fans each kitchen turns: see below |
+| `npm run sim:speed` | How fast the whole game runs in plain Node, with nothing drawn (on a quiet machine) |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build |
 | `npm test` | Unit tests with coverage (fails below the thresholds in `vite.config.ts`) |
 | `npm run test:watch` | Unit tests in watch mode |
 | `npm run test:rules` | `firestore.rules`' tests, in the Firestore emulator (needs Java 21; CI runs them on every pull request) |
 
-`SIM=1 SIM_MINUTES=60 SIM_OUT=sim.txt npx vitest run test/balance.sim.test.ts` has a bot (`test/bot.ts`) play a fresh game for an hour of game time, in a few seconds, and writes when it bought each upgrade and how its money and earnings grew minute by minute. Use it to check the balance after changing prices; `test/softlock.test.ts` also uses the bot to check a whole game never stalls. Add `SIM_STAGE=3` to play the ring from just after the buy-in instead: down in the cellar the bot runs whichever lines have no hire yet, cooks, carries bowls to the soup bar, buys the cellar's tiles, rings the gong once it says the boss's whole crowd will turn, and finds its way round the cellar's furniture.
+`npm run sim:balance` has a bot (`test/bot.ts`) play the rules of a fresh game for an hour of game time, in about a second, and says when it bought each upgrade and how its money and earnings grew minute by minute. Use it to check the balance after changing prices; `test/ecs/neverStuck.test.ts` also uses the bot to check a whole game never stalls. `SIM_MINUTES=90` plays longer, and `SIM_OUT=sim.txt` writes to a file. Add `SIM_STAGE=3` to play the ring from just after the buy-in instead: down in the cellar the bot runs whichever lines have no hire yet, cooks, carries bowls to the soup bar, buys the cellar's tiles, rings the gong once it says the boss's whole crowd will turn, and finds its way round the cellar's furniture.
 
 ### Feature flags
 
@@ -329,13 +331,24 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 
 [Vitest](https://vitest.dev/) in jsdom. `test/setup.ts` stubs the two things jsdom lacks (the WebGL renderer and 2D canvas drawing) and seeds `Math.random`; everything else, three.js included, runs for real. `loadGame()` in `test/helpers.ts` loads a fresh copy of the whole game, optionally from a save, and steps it with `tick()`, so most tests read as "set up a situation, run a few seconds, check the outcome".
 
+`test/parity` replays short scenarios, two long games the bot plays on the rules alone and every old save, and compares them with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. The rules draw from luck of their own, so nothing that's drawn can change a recording: one test plays the same day on High and on Low, with other looks, and gets the same customers. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
+
+The scenes are played twice. The first play is compared with its recording, and with a second game beside it that has the rules alone and no graphics. The second play is drawn another way: less detail, other looks and slower animations. All of them have to go the same way, so nothing that's drawn can change what happens.
+
+`test/ecs` tests the simulation by itself, and plays one delivery in plain Node and in the browser's game side by side. `Playing` (`test/ecs/playing.ts`) starts the rules from a save and plays them: stand, walk, hold Buy, wait. A test that only checks a rule belongs here, because loading the whole drawn game takes seconds.
+
+When a change is meant to alter how the game plays, record again with `PARITY_RECORD=1 npx vitest run test/parity` and say so in the pull request. If a fact moves to another module, change where `test/parity/gameState.ts` reads it, and leave the recordings alone.
+
 ### Source layout
 
 | File | Contents |
 | --- | --- |
 | `src/main.ts` | Entry point: boot, restart button, camera and render loop; takes the loading screen away on the first frame |
 | `src/levelCull.ts` | Leaves the world up top out of each frame's render while the player's down in the cellar (it keeps running) |
-| `src/game.ts` | `tick()`: one simulation step for the whole world |
+| `src/game.ts` | `tick()`: one simulation step for the whole world. Hands the simulation in `src/ecs` what to draw between its steps |
+| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `parts.ts` is what one game is made of, `game.ts` the order of a tick, `player.ts` where the player is, `floorPlan.ts` where people can walk, `obstacles.ts` what is in their way, with `salonPlan.ts`, `beachPlan.ts`, `giftPile.ts`, `cellarFurniture.ts` and `cellarBoxes.ts` for where the furniture stands, `hands.ts` what the player picks up, puts down, collects and pays, `money.ts` the wallet and the tills, `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `customers.ts` the customers at the three counters (each counter is an entry in `counterPlan.ts`), `traffic.ts` the drivers on the roads, `fishing.ts` the fish, the harpoon, the net and the chopping block, `farm.ts` the rice terraces and the farmer, `porter.ts` the rice porter, `restaurant.ts` the restaurant and its order of work, `restaurantPlan.ts` where everything in it is, `diners.ts`, `belt.ts` and `waiters.ts` what each does, `gardenOrders.ts` which plates go to the garden, `kitchen.ts` the chefs, `upgradePlan.ts` every upgrade, `upgrades.ts` what's for sale, `purchase.ts` paying and what each upgrade changes, `stageChange.ts` going from stage to stage, `pauses.ts` what makes everybody wait, `finishTimes.ts` when each finisher lands, `resultCard.ts` the card a fight ends with, `casinoBoat.ts` the yacht sailing in, `casino.ts`, `seats.ts` and `rounds.ts` the casino's visits, seats and money, with a file for each game, `champagne.ts` and `restroom.ts` its waiter and its crying stall (`yachtPlan.ts` where they are), `cooking.ts` the cooking game at the pot (`cookingPlan.ts` its numbers, `cookingSteps.ts` how each step is scored), `offer.ts` Mr. Fugu's offer, `clubWay.ts` the way into the Undertow and meeting its hosts, `clubTables.ts` their tables and the bar (`loan.ts` and `monte.ts` the loans' and the cards' own rules), `lessons.ts` the tutorial's lessons (`lessonPlan.ts` lists them, `lessonFacts.ts` is what they go by), `season.ts` the seasons, `rally.ts` the paddle game on the beach, `home.ts` the player in front of her house, `cellarPlan.ts` and `cellarNumbers.ts` where the cellar's things are and what they cost, `gong.ts` striking the gong and the coin, `closeness.ts` how small the cellar's little rooms are, `bins.ts` the bins, `marketPlan.ts` the places, `saveData.ts` what a save holds and what older ones are worth, `save.ts` saving and loading a game (`marketSave.ts` the goods in it). Plain objects throughout, with no library |
+| `src/simulation.ts` | The one game the browser plays, for the modules that draw it. They may read it and listen to it, but only the commands in `src/ecs` change it: the type check refuses the rest, and `test/sameWithoutGraphics.test.ts` plays it with and without them, compares, and refuses a command the player didn't give. `test/sameOnOtherGraphics.test.ts` plays it with less detail and slower animations |
+| `src/seen.ts` | The game as the drawing sees it: everything can be read and handed to a command, and nothing changed |
 | `src/kit.ts` | Drawing things the way the people are drawn: rounded boxes and posts, baking many shapes into one small mesh (with a plainer copy for its shadow), High and Low versions side by side, layers that come and go with the seasons, building off the game's luck |
 | `src/batch.ts` | Fewer draw calls on either setting: whatever has stood still for a moment is drawn merged with its neighbours, one mesh per material (all the plain colours as one) in each patch of the map, and drops back out the moment it moves, hides or goes |
 | `src/pooled.ts` | Fewer draw calls for what comes and goes by the hundred (the items carried and stacked, the chips, the fish): each frame, every piece that's showing is drawn in one instanced mesh for its shape and material, while the piece itself isn't drawn; what draws its own way (the fish being chopped) draws itself meanwhile |
@@ -349,50 +362,52 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 | `src/render.ts` | Renderer, scene, camera, lights, shared materials/geometry, canvas helpers |
 | `src/viewSize.ts` | The window's size, kept as it's resized: read it from here, never from `window.innerWidth`/`innerHeight` (asking the window makes the browser lay the page out) |
 | `src/world.ts` | Static scenery: water, the dock (both stages') and its pier (`PIER` in `src/layout.ts`), fences, roads, trees |
-| `src/layout.ts` | The current stage and level (the world, or the cellar), where people can walk in each (the cellar's rooms and doorways too), and the ground height (terraces, bridge, garden) |
-| `src/stage.ts` | The stage-up shows (banner, camera pull-back, pieces in and out; down the hatch; the buyout), the ladder between the levels, and the light: each season's sky, by day, at stage 2's dusk and at night (Mr. Fugu's), and the cellar's |
+| `src/layout.ts` | The floor plan in `src/ecs/floorPlan.ts`, for the current game: the stage and level (the world, or the cellar), where people can walk, and how high the ground is |
+| `src/stage.ts` | The ladder between the levels, and the light: each season's sky, by day, at stage 2's dusk and at night (Mr. Fugu's), and the cellar's |
+| `src/stageScenes.ts` | The stage-up shows as the player sees them: banner, camera pull-back, pieces in and out; down the hatch; the buyout |
 | `src/hall.ts` | The Floe Sushi building: floor, roof ring (fading when it would hide the player), walls, lanterns, gate, garden, kiosk booth |
 | `src/farm.ts` | The terraces, hillside and hot spring, farmhouse and water wheel, drying racks, channel, path and bridge |
 | `src/stations.ts` | Fishing pad, chopping block and cleaver, fish pile |
-| `src/fishing.ts` | Fish swimming, hooking, chopping into slices (three cuts, the fish clipped at each) |
+| `src/fishing.ts` | Draws the fish, the lines they're caught on and the chopping (three cuts, the fish clipped at each). What happens to them is in `src/ecs/fishing.ts` |
 | `src/fishModel.ts` | The whole fish's model, shared by the water and the kitchen |
 | `src/machines.ts` | The auto harpoon's and the ice net's models |
-| `src/counters.ts` | The walk-up fish counter, drive-up window and takeout kiosk, and their customers (patience, reviews) |
-| `src/economy.ts` | Sale prices, and the repeatable upgrades (price, marketing, crew) and what they multiply |
+| `src/counterService.ts` / `src/counters.ts` | Draws the walk-up fish counter, drive-up window and takeout kiosk / their customers. What they do is in `src/ecs/customers.ts` |
+| `src/ecs/economy.ts` | Sale prices, and the repeatable upgrades (price, marketing, crew) and what they multiply |
+| `src/ecs/shopPlan.ts` | The squares upgrades are sold at, and which one the player's on |
 | `src/shop.ts` | The upgrade squares (and the fertilizer shed's, and the cellar's crafting bench, which sells every room's upgrades too) and their panel, and the modifier list in the HUD |
 | `src/looks.ts` | What each upgrade level looks like: price board, menu tags, headband, toques, fertilizer sacks, and putting up the campaigns |
 | `src/ads.ts` | The marketing campaigns, built for real (TV commercial, radio, lanterns, food critic, ...) and animated |
-| `src/rating.ts` | Reviews and the market rating |
+| `src/ecs/rating.ts` | Reviews and the market rating |
 | `src/bubble.ts` | Order bubbles with patience rings, and mood faces |
-| `src/restaurant.ts` | The sushi bar: kitchen line and cooks, chefs, the plate belt, diners, register |
-| `src/garden.ts` | The garden tables, the serving counter by the gate, and the waiters who carry plates from it |
-| `src/rice.ts` | The starting rice patch, planting the terraces, the farmer and the rice porter |
+| `src/restaurant.ts` | Opens the sushi bar, and draws it with everybody in it |
+| `src/chefs.ts` / `src/diners.ts` | Draws the chefs and cooks / the diners |
+| `src/garden.ts` | Draws the garden tables, the serving counter by the gate, and the waiters who carry plates from it |
+| `src/rice.ts` | Draws the rice terraces, the farmer and the rice porter. What they do is in `src/ecs/farm.ts` and `porter.ts` |
 | `src/shed.ts` | The fertilizer shed by the water wheel: its deck, the storehouse, its props and its sacks |
-| `src/player.ts` / `src/playerUpdate.ts` | Player entity / per-frame player logic |
-| `src/runner.ts` | Runner AI, for all three runners |
+| `src/player.ts` / `src/playerUpdate.ts` | Draws the player / what they do where they stand, each frame. Where they are, and the scenes holding them, is in `src/ecs/player.ts` |
+| `src/runner.ts` | Draws the runners (what they do is in `src/ecs/runners.ts`) |
 | `src/pointers.ts` | Arrows at the edge of the screen pointing the way to new upgrade tiles, and where on screen something is (the tutorial uses it too) |
-| `src/tutorial.ts` | Stage 1's tutorial: one idea at a time, a gold arrow and ring where to go and a bubble saying what to do, goals to save up for in the HUD, each shown once a player |
-| `src/unlocks.ts` | Upgrade tiles for every stage and the machines they build |
-| `src/offer.ts` / `src/fugu.ts` | Mr. Fugu's offer at the hatch (the peek, nightfall, the encounter, his lines, the answers, his sound) / his model and the hatch, with the real shaft under it (cut through the deck with the stencil) |
+| `src/tutorial.ts` | Stage 1's tutorial: one idea at a time, a gold arrow and ring where to go and a bubble saying what to do, goals to save up for in the HUD, each shown once a player. What it says is in `tutorialWords.ts`, and which lesson is up and when it's learnt in `src/ecs/lessons.ts` |
+| `src/unlocks.ts` / `src/upgradeTiles.ts` | What a bought upgrade builds and says / the upgrade tiles on the floor |
+| `src/offer.ts` / `src/fugu.ts` | Mr. Fugu's offer at the hatch (the peek, nightfall, the encounter, his lines, the answers, his sound; when he knocks and comes up is in `src/ecs/offer.ts`) / his model and the hatch, with the real shaft under it (cut through the deck with the stencil) |
 | `src/hatchFx.ts` | The smoke and light of his entrance: dust from the shoves, the blast's smoke, the shaft of light out of the hole |
 | `src/horizon.ts` | The world past the bay, for the low views out to sea: the open sea out into the haze, islands and a lighthouse, and at night a moon and stars |
 | `src/backdrop.ts` / `src/village.ts` / `src/beachEdge.ts` | The world past the playable area, for the wide shots: a sky that deepens overhead, hills with pines, far mountains, icebergs, summer sailboats, clouds and gulls, the roads carried on behind the hills / the village east past her house / the beach's sand blended into the land and the water (docs/graphics.md, The backdrop) |
-| `src/fight.ts` | Fight night's cellar as plain data (stage 3): the lines and their machines, the ledge, the pot, the counter and the soup bar, the fans, the crew, the bosses' rushes and the gong's forecast, the fights, buying, and saving |
-| `src/cellarPlan.ts` | Where everything in the cellar is: the rooms' furniture, pads and machine slots, and the way from room to room |
+| `src/fight.ts` | The cellar of the game being played (stage 3), for the parts that draw it. Its rules are in `src/ecs`: `fightRecord.ts` is all that's remembered and saved, `cellar.ts` what can be read off it, `cellarDay.ts` the order of its tick, `cellarKitchen.ts` the machines, the pot and the stall, `cellarCrew.ts` the crew, `bout.ts` the fans and the fights, `rush.ts` the bosses and Eddie's fix, `finish.ts` the push and the slam, `forecast.ts` the gong's forecast, played on a copy |
 | `src/cellar.ts` | The cellar under the dock (stage 3), room by room: the arena (the ring, the stands, the soup bar, the gong, the cashier's window), the landing and its ladder, the hearth room, the prep hall, its stone wall and gate, and the hidden grow room, the office, the hidden Undertow (its tunnel, the club's bar, arches, stage and tables, and the Family's places: Eddie's room through its south wall, and Harry's office and Tommy's card room through its west wall), their walls and doorways, the earth they're dug into, the lights, walking round the furniture, and the still furniture baked into a few meshes |
-| `src/ring.ts` | Fight night in the game: runs fight.ts every frame, draws it, and answers it (chips, the gong's crash, the card, the grow room found, Mr. Fugu's word about the way south once the second boss's card is away), and holds the cellar still while a scene on the way south plays |
-| `src/chipPiles.ts` | The chips piling up on the cellar's floor: against the hearth room's west wall and Mama Moray's hall's, drawn a chip per 2, and scooped up by walking over them (a boss's prize goes straight to the wallet) |
-| `src/southDoor.ts` | The way south: the doorman's door in the arena's south wall (knocking with nobody answering, "Password?" … "Beat it.", and once you're in, opening as you come up to it), Mr. Fugu handing over his matchbook at his desk and the matchbook up close to turn about, and the doorman letting you in, with their camera, "!", speech bubble and voices |
-| `src/cellarHands.ts` | The player's work in the cellar (the bins, the machines, the pot, the counter, the soup bar) and what each place says |
+| `src/ring.ts` | Fight night in the game: draws it, and answers it (chips, the gong's crash, the card, the grow room found, Mr. Fugu's word about the way south once the second boss's card is away) |
+| `src/forecastCard.ts` | The next fight's forecast on the gong's card, kept for half a second. Working it out is in `src/ecs/forecast.ts`, and what it means for the player's chances in `src/ecs/verdict.ts` |
+| `src/chipPiles.ts` | The chips piling up on the cellar's floor: against the hearth room's west wall and Mama Moray's hall's, drawn a chip per 2. What falls into them and scooping them up is in `src/ecs/chips.ts` |
+| `src/southDoor.ts` / `src/doorScene.ts` | Draws the way south (when each thing happens is in `src/ecs/clubWay.ts`): the doorman's door in the arena's south wall (knocking with nobody answering, "Password?" … "Beat it.", and once you're in, opening as you come up to it), Mr. Fugu handing over his matchbook at his desk and the matchbook up close to turn about, and the doorman letting you in, with their camera, "!", speech bubble and voices |
+| `src/cellarHands.ts` | Draws the player's work in the cellar, and what each place says. What their hands do there is in `src/ecs/cellarHands.ts`, and the way up and down in `src/ecs/ladder.ts` |
 | `src/ringKitchen.ts` | The kitchen drawn: the machines and what's in them, the ledge, the bowls flying to the counter and set out round the soup bar (its pot steaming while there are any), the pot's stew (as high as the bowls waiting), its tag and steam, the dumbwaiters tipping their trays onto the chutes, down which what they bring slides into the stores, the floor markings, the crew, and the bubbles |
 | `src/office.ts` | Mr. Fugu at his desk: the 💬 pad, his lines by how the ring's doing, his bubble, and his tank's fish swimming |
 | `src/undertow.ts` / `src/family.ts` | The Undertow: the Family's pads, their lines and their bubbles, watching whoever's in the room / the Family's three, Slick Eddie, Hammerhead Harry and Three-Card Tommy, built like Mr. Fugu |
 | `src/meet.ts` | The Family introducing themselves, once each, the first time you step up to them: the scene, its camera, their lines and their blip voices |
 | `src/guards.ts` | Slick Eddie's two bodyguards: sharks in black suits, narrow ties and wraparound sunglasses, one with an earpiece and one with a scar, standing either side of him in his room |
-| `src/eddie.ts` | Slick Eddie's fixed fights: his panel (how big a fix, its fee and the chance he's caught), paying him and rolling it; fight.ts keeps the fix and the scandal, and the gong forecasts both ways |
-| `src/loan.ts` / `src/loanDesk.ts` | Hammerhead Harry's loans: the rules (up to five of the next boss's stakes, held from when you walk in; a quarter again back, 30% of the stall's sales till it's paid; one at a time) / his desk: his controls and the IOU chip in the HUD |
-| `src/monte.ts` / `src/monteTable.ts` | Three-Card Tommy's monte: the rules (his swaps, where the queen ends up, double for finding her, his limit and his 3 rounds a fight) / his table: the three cards on his crate, gathered, shown, swapped and turned over, his controls and the stake in Fugu Chips |
-| `src/stake.ts` | The Undertow hosts' yardstick: the next boss's stake (about a minute of the stall's takings in his stretch), held from when you walk in (Tommy plays up to one, Harry lends up to five, Eddie charges one a tenth) |
+| `src/eddie.ts` | Slick Eddie's fixed fights: his panel (how big a fix, its fee and the chance he's caught), drawn. Paying him and rolling it is in `src/ecs/clubTables.ts`, the fix and the scandal in `src/ecs/rush.ts`, and the gong forecasts both ways |
+| `src/ecs/loan.ts` / `src/loanDesk.ts` | Hammerhead Harry's loans: the rules (up to five of the next boss's stakes; a quarter again back, 30% of the stall's sales till it's paid; one at a time), and the Undertow hosts' yardstick, the next boss's stake (about a minute of the stall's takings in his stretch), held from when you walk in (Tommy plays up to one, Harry lends up to five, Eddie charges one a tenth) / his desk: his controls and the IOU chip in the HUD |
+| `src/ecs/monte.ts` / `src/monteTable.ts` | Three-Card Tommy's monte: the rules (his swaps, where the queen ends up, double for finding her, his limit and his 3 rounds a fight) / his table: the three cards on his crate, gathered, shown, swapped and turned over, his controls and the stake in Fugu Chips |
 | `src/doorway.ts` / `src/clubFog.ts` | The way into the Undertow: the tunnel's flickering bulbs, drips and steam, the dark and the view closing in, the club's doors (shut, then opening as you come up to them, on a burst of light and smoke the first time), and the doorman's slot, eyes and bubble, hung on his door (southDoor.ts) / the smoke over the club till the doors first open, rolling back off it when they do |
 | `src/regulars.ts` / `src/club.ts` | The Undertow's barman and regulars: Angler Al, Gus, the trench coat, Doc Murk, Velvet and Inky (Harry's bookkeeper), built like the Family, breathing, looking and swaying / the club: their lines as you come near, Velvet's song, Al's drinks at the bar and Gus's rumours |
 | `src/band.ts` | The Undertow's house band on the bandstand: a seahorse (muted trumpet), a grouper (tenor sax), a sea turtle (piano), a crab (upright bass) and an octopus (drums with brushes, and the vibes for the bridge), playing along with the club's music eighth by eighth (noir.ts's `noirScore`, music.ts's `noirHeard`) |
@@ -405,25 +420,25 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 | `src/swarm.ts` | The fans in the arena: in from their tunnels, crowding round the soup bar and stepping up to it for their bowls, walking round the furniture to their seats on the benches and the floor, each side in its colour, acting each on their own and shouting in speech bubbles (a dozen yakuza and hooligan looks made like the game's people, each body part instanced, with a shadow fallback) |
 | `src/rikishi.ts` | The wrestlers' model |
 | `src/dohyo.ts` | The fights, the champion and his opponent, the referee, and the drummers |
-| `src/front.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
+| `src/ecs/takings.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
 | `src/ringSound.ts` | The ring's crowd reacting to each moment of a fight (recorded, with a synthesised stand-in) |
 | `src/casino.ts` / `src/casinoSalon.ts` / `src/casinoKit.ts` | The harbor quay and the yacht's hull / its salon, roof and guests / what its games share (and Tommy's monte, down in the Undertow): the pads that open their controls, the camera at the table, the stake chips (buttons and stacks on the felt; a table can have its own chips and a limit), moves for cards, chips and the ball, total badges and speech bubbles |
-| `src/roulette.ts` / `src/rouletteTable.ts` | Roulette rules / the table, its wheel and ball, the board of last numbers, and the controls |
-| `src/blackjack.ts` / `src/blackjackTable.ts` | Blackjack rules / the table, its dealer, shoe and tray, and the hand as it's dealt and played on the felt |
-| `src/slots.ts` / `src/slotMachine.ts` | Slot machine rules / the bank of machines, the reels on the middle one's screen and the paytable on its glass |
+| `src/rouletteTable.ts` | The roulette table, its wheel and ball, the board of last numbers, and the controls |
+| `src/blackjackTable.ts` / `src/blackjackDeal.ts` | The blackjack table, its dealer, shoe and tray, and the hand as it's dealt and played on the felt |
+| `src/slotMachine.ts` | The bank of slot machines, the reels on the middle one's screen and the paytable on its glass |
 | `src/korki.ts` | Korki's golden statue (a NAMI Klima One) and its memoir panel |
 | `src/korkiTune.ts` | Korki's tune at his statue, "5,000 km", in the game's own sound |
 | `src/rainTune.ts` | The song in the rain at her house, "Caesarea", in the game's own sound |
 | `src/score.ts` | Tunes written out as text (notes, octaves and lengths), for the songs at Korki's statue and her house |
-| `src/rain.ts` | Her house, the path to it, and the rain, tears and song in the circle out front |
-| `src/beach.ts` | The paddle beach from stage 2 (its game in spring and summer): the sand and what stands on it, the regular, and the rally (its card, its camera, the best saved as `matkot`). Its plan is `BEACH` in `src/layout.ts` |
+| `src/rain.ts` | Her house, the path to it, and the rain, tears and song in the circle out front (who's crying is in `src/ecs/home.ts`) |
+| `src/beach.ts` | The paddle beach from stage 2 (its game in spring and summer): the sand and what stands on it, the regular, and the rally drawn (its card, its camera, the ball's flight). When the ball can be hit and the best so far (saved as `matkot`) are in `src/ecs/rally.ts`. Its plan is `BEACH` in `src/layout.ts` |
 | `src/singer.ts` | The heartbroken chef's look (whites, toque and flowers), swapped onto the player in the rain |
-| `src/holder.ts` | Item stacks and arcing item flights |
+| `src/holder.ts` / `src/cargo.ts` | Draws the stacks of goods and whatever flies in an arc / what a model stands for |
 | `src/pop.ts` | The pop-in animation for new things |
 | `src/characters.ts` | People and sleds: their bodies, faces and clothes for each season (the cellar's yakuza and hooligans, and its staff, the same all year), baked into one mesh each for those who move (its arms and legs swung by bones, on the graphics chip) and a few for those who stand still for good; a sled's body in one mesh beside its windscreen; how they walk and breathe |
 | `src/wardrobe.ts` | The men's and women's wardrobes the crowd is mixed from (hair, faces, clothes, colours), with dice of their own |
 | `src/customize.ts` | Your look: the 👕 panel, the close-up camera, and keeping the player's look in the save and on the device |
-| `src/season.ts` | The seasons: their clock, the scenery's colours for each, what falls from the sky, and the season chip |
+| `src/season.ts` | The seasons (their clock is in `src/ecs/season.ts`): the scenery's colours for each, what falls from the sky, and the season chip |
 | `src/decals.ts` | Deck markings (pads, drop zones, price tiles) |
 | `src/items.ts` | Fish slice, rice, plate, box, bowl and bill meshes |
 | `src/input.ts` | Virtual joystick and keyboard |
@@ -445,7 +460,7 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 | `src/uiShowcase.ts` | `?ui=kit` in dev and demo builds: every piece of the UI kit in each skin |
 | `src/hazard.ts` | Cooking Hazard, the arcade cabinet's game to come ([design](cooking-hazard.md)): the rules of its fight (six tastes as elements, a coat and a second taste cooking a zombie into one of 15 techniques, dishes served by a recipe code, special zombies' order tickets, the Fresh → Stale → Expired → BIOHAZARD clock) |
 | `src/hazardPlay.ts` / `src/hazard.css` | `?arcade=on` in dev and demo builds: a greybox of that fight on a full screen over the game, mouse and keyboard only (WASD, aim and hold to fire, F shove, R reload, hold 1–2 and type a dish's code, then click to throw; Esc leaves) |
-| `src/save.ts` | Per-device save/load, migration, autosave, one-tab-at-a-time guard |
+| `src/save.ts` | Keeping the save on this device, drawing a game that has just been loaded, autosave, one-tab-at-a-time guard. What a save holds, and the one way to load it, are in `src/ecs/saveData.ts` and `src/ecs/save.ts` |
 | `src/cloud.ts` | Cloud saves: the sign-in button, syncing with the account, asking which game to keep |
 | `src/report.ts` | Report a bug or idea: its window, opened from the settings, the picture of the game, the notice of what's sent, and reports waiting for the cloud |
 | `src/sketch.ts` | Draw-a-Bug: the report's picture big over the game, to circle what's wrong in red (yellow for an idea) |

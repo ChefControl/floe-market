@@ -4,11 +4,11 @@ import { loadGame } from './helpers';
 const elementById = (id: string) => document.getElementById(id)!;
 const stored      = () => localStorage.getItem('floe-market-v1') ?? '';
 
-it('boots from a save, renders, autosaves and restarts', async () =>
+it('boots from a save, renders, saves when the page goes away and restarts', async () =>
 {
     const game = await loadGame({ money: 7 }, { main: true });
     expect(elementById('hint').hidden).toBe(false); // how to walk, the first time on this device
-    expect(stored()).toContain('"v":7');
+    expect(stored()).toContain('"savedAt":');
 
     // render loop
     const render = vi.spyOn(game.render.renderer, 'render');

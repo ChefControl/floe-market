@@ -13,6 +13,10 @@
     "test:rules": "npx -y firebase-tools@15.33.0 emulators:exec --only firestore --project demo-floe-market 'vitest run --config vitest.rules.config.ts'",
     "lint": "node scripts/lint.mjs",
     "check": "tsc && node scripts/lint.mjs",
+    "sim:speed": "node scripts/nodeSpeed.mjs",
+    "sim:balance": "node scripts/sim.mjs balance",
+    "sim:stage2": "node scripts/sim.mjs stage2",
+    "sim:capacity": "node scripts/sim.mjs capacity",
     "fix": "node scripts/lint.mjs --fix"
   },
   "dependencies": {

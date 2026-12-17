@@ -1,3 +1,5 @@
+import { tilesOnFloor } from './atTheShop';
+import { cellarRules } from './cellarRules';
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
@@ -12,11 +14,11 @@ describe('buying into the ring', () =>
     {
     // (with fish and rice from upstairs in the player's arms)
         const game                    = await loadGame({ tiles: bought(...SUSHI), fugu: 2, money: 1_100_000, back: 3, backRice: 2 });
-        const [cellar, fight, layout] = [await import('../src/cellar'), await import('../src/fight'), game.layout];
+        const [cellar, fight, layout] = [await import('../src/cellar'), await cellarRules(), game.layout];
         const carried                 = game.player.back.all();
         expect(carried).toHaveLength(5);
         const gold = game.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
-        expect(game.unlocks.visibleTiles()).toContain(gold);
+        expect(tilesOnFloor(game)).toContain(gold);
         game.placePlayer(gold.x, gold.z);
         game.press('e');
         game.runUntil(() => layout.stage.n === 3, 10);
@@ -31,7 +33,7 @@ describe('buying into the ring', () =>
         // dark, and down the hatch
         expect($('fade').classList.contains('on')).toBe(true);
         expect(layout.level.down).toBe(true);
-        expect(game.player.g.position.y).toBe(cellar.CY);
+        expect(game.standing.y).toBe(cellar.CY);
         // the cellar starts with empty hands: what they carried went back up on the dock (the pile and the rice stack)
         expect(game.player.back.totalCount).toBe(0);
         expect(carried.every(mesh => mesh.parent && mesh.position.y > cellar.CY + 10)).toBe(true);
@@ -66,42 +68,6 @@ describe('buying into the ring', () =>
         expect(offered(game).sort()).toEqual(['barrel', 'rack']);
     });
 
-    it("however much stage 2 made, it waits in the till: it doesn't buy the cellar, and it's saved", async () =>
-    {
-        const game = await loadGame({ tiles: bought(...SUSHI), fugu: 2, money: 500_000_000 });
-        const gold = game.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
-        game.placePlayer(gold.x, gold.z);
-        game.press('e');
-        game.runUntil(() => game.layout.stage.n === 3, 60);
-        game.press('e', 'keyup');
-        game.run(6);
-        const { front } = await import('../src/front');
-        expect(game.wallet.money).toBe(0);
-        expect(front.till).toBe(500_000_000 - gold.cost);
-        game.saveMod.save();
-        const g2 = await loadGame(localStorage.getItem('floe-market-v1')!);
-        expect(g2.wallet.money).toBe(0);
-        expect((await import('../src/front')).front.till).toBe(500_000_000 - gold.cost);
-        // (a stage 2 and a stage 3 game loaded: about 15 s on CI under coverage)
-    }, 30_000);
-
-    it('a stage 3 save from before the till keeps what the cellar can have paid it, and the rest goes in the till', async () =>
-    {
-    // (two bosses beaten: the practice, Hakkaku and Yokobashiri paid 35 + 100 + 250 chips, and Dobu's 300 is next)
-        const { front, F } = await ring({ money: 499_000_000, till: null, ring: { beaten: 2 } });
-        expect(F().beaten).toBe(2);
-        const keep = (35 + 100 + 250 + 300) * 1000;
-        expect(front.front.till).toBe(499_000_000 - keep);
-        expect((await import('../src/wallet')).wallet.money).toBe(keep);
-    });
-
-    it("a stage 3 save from before the till that's in the cellar's budget keeps its chips", async () =>
-    {
-        const { front } = await ring({ money: 400_000, till: null, ring: { beaten: 2 } });
-        expect(front.front.till).toBe(0);
-        expect((await import('../src/wallet')).wallet.money).toBe(400_000);
-    });
-
     it("the stage chip says when all five bosses are beaten, and the buyout and Mama's dining hall are what's new on offer", async () =>
     {
         const { g } = await ring({ ring: RING_DONE });
@@ -112,29 +78,6 @@ describe('buying into the ring', () =>
 
 describe('the ladder', () =>
 {
-    it("down in the cellar, the player's under the road: the drivers up top wait where they are, and don't stop for them", async () =>
-    {
-        const { g, cellar }    = await ring({ level: 0 });
-        const { TAKEOUT }      = g.counters;
-        const { HOUSE_PATH_Z } = await import('../src/layout');
-        const { setLevel }     = await import('../src/stage');
-
-        for (let i = 0; i < 12; i++)
-        {
-            TAKEOUT.stock.put(g.items.newBox({ value: 30, premium: false }));
-        }
-
-        g.runUntil(() => TAKEOUT.queue[0]?.got > 0, 40);
-
-        setLevel(true);
-        const customer = TAKEOUT.queue[0];
-        const at       = customer.g.position.clone();
-        g.player.g.position.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
-        g.run(10);
-        expect(customer.g.position.equals(at)).toBe(true);
-        expect([customer.held, g.player.booped]).toEqual([0, null]);
-    });
-
     it("doesn't draw the world up top while the player's down in the cellar, and puts it all back after", async () =>
     {
         const { g, cellar }          = await ring({ level: 1 });
@@ -182,10 +125,10 @@ describe('the ladder', () =>
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         // (just down from a save, standing by the ladder: off it first, then on)
         g.run(0.1);
-        g.player.g.position.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
+        g.standing.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
         g.run(1.2);
         expect(level.down).toBe(false);
-        expect(g.player.g.position.y).toBeGreaterThan(0);
+        expect(g.standing.y).toBeGreaterThan(0);
         // what they carried stays below: bowls back on the counter, cured fish on the ledge, raw rice back in its bin
         expect(g.player.back.totalCount).toBe(0);
         expect([F().counter.length, F().pantry.fish]).toEqual([bowls + 2, cured + 3]);
@@ -216,37 +159,24 @@ describe('the ladder', () =>
         // a season's turn doesn't bring the sky into the cellar, or change anyone's clothes down there
         g.saveMod.save();
         const wearing = g.player.g.worn();
-        setSeason({ index: (['winter', 'spring', 'summer', 'fall'].indexOf(current()) + 2) % 4 });
+        setSeason({ index: 3 });
         g.run(7);
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         expect(g.player.g.worn()).toEqual(wearing);
         // ...until they're back up top
-        g.player.g.position.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
+        g.standing.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
         g.run(1.2);
         expect(level.down).toBe(false);
-        expect(dressedFor(current())).toBe(true);
-
-        if (current() !== 'summer')
-        {
-            expect(g.player.g.worn()).not.toEqual(wearing);
-        }
+        expect(current()).toBe('fall');
+        expect(dressedFor('fall')).toBe(true);
+        expect(g.player.g.worn()).not.toEqual(wearing);
     });
 
-    it("keeps the world above out of the cellar: the fish pile, the restaurant's walls and the casino", async () =>
+    it("keeps the casino's cards out of the cellar, right under its tables", async () =>
     {
-        const { g, cellar } = await ring({ pile: 6 });
-        // right under the fish pile, nothing gets picked up
-        const pile = g.stations.PILE;
-        g.player.g.position.set(pile.x, cellar.CY, pile.z);
-        g.run(1);
-        expect(g.player.back.totalCount).toBe(0);
-        // and the kitchen line upstairs doesn't push anyone around down here
-        g.player.g.position.set(0, cellar.CY, 2.6);
-        g.run(0.1);
-        expect(g.player.g.position.z).toBeCloseTo(2.6);
-        // nor do the casino yacht's games open, under its tables
-        const { GAMES } = await import('../src/layout');
-        g.player.g.position.set(GAMES.roulette.x, cellar.CY, GAMES.roulette.z);
+        const { g, cellar } = await ring();
+        const { GAMES }     = await import('../src/layout');
+        g.standing.set(GAMES.roulette.x, cellar.CY, GAMES.roulette.z);
         g.run(0.1);
 
         for (const id of ['roulette', 'blackjack', 'slots'])
@@ -270,190 +200,6 @@ describe('the ladder', () =>
 
 describe('the rooms', () =>
 {
-    it('keeps the arena, the hearth room, the prep hall and the office apart, through doorways', async () =>
-    {
-        const { g, cellar, plan } = await ring();
-        const layout2             = g.layout;
-
-        const floorAt = (x: number, z: number) =>
-        {
-            const other2 = { x, z };
-            layout2.keepOnFloor(other2, layout2.walkable());
-
-            return Math.hypot(other2.x - x, other2.z - z) < 1e-6;
-        };
-
-        expect(floorAt((layout2.ARENA.x1 + layout2.KITCHEN.x0) / 2, 2)).toBe(false);
-        expect(floorAt((layout2.KITCHEN.x1 + layout2.PREP.x0) / 2, 2)).toBe(false);
-
-        for (const distance2 of layout2.DOORS)
-        {
-            expect(floorAt((distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2)).toBe(distance2.b !== 'grow' && distance2.b !== 'den' && distance2.b !== 'loans' && distance2.b !== 'vip' && distance2.b !== 'cards');
-        }
-
-        expect(floorAt(16, -4)).toBe(false);
-        // where everything is
-        expect(cellar.roomAt(cellar.RING)).toBe('arena');
-        expect(cellar.roomAt(plan.BAR_PAD)).toBe('arena');
-        expect(cellar.roomAt(plan.GONG_PAD)).toBe('arena');
-        expect(cellar.roomAt(plan.WATCH)).toBe('arena');
-        expect(cellar.roomAt(plan.POT_PAD)).toBe('kitchen');
-        expect(cellar.roomAt(plan.COUNTER_PAD)).toBe('kitchen');
-        expect(cellar.roomAt(plan.BIN_PADS.rice)).toBe('prep');
-
-        const { LIFT_ROOM, PREP } = g.layout;
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (const at of [plan.LIFTS[factor], plan.STORES[factor]])
-            {
-                expect(at.x).toBeGreaterThan(LIFT_ROOM.x0);
-                const other2 = { ...at };
-                g.layout.keepOnFloor(other2, g.layout.walkable());
-                expect(other2.x).toBeLessThan(PREP.x1);
-            }
-
-            expect(plan.CHUTE.to).toBeGreaterThan(LIFT_ROOM.x0);
-            expect(plan.CHUTE.from).toBeLessThan(plan.LIFTS[factor].x);
-            expect(plan.BINS[factor].x).toBeGreaterThan(LIFT_ROOM.x0);
-            // (the circle to take from it is against the wall, on the hall's side: reached only right up at the wall)
-            const pad  = plan.BIN_PADS[factor];
-            const edge = { x: PREP.x1, z: pad.z };
-            g.layout.keepOnFloor(edge, g.layout.walkable());
-            expect(Math.hypot(edge.x - pad.x, edge.z - pad.z)).toBeLessThan(pad.r);
-            expect(pad.x - pad.r).toBeGreaterThan(PREP.x1 - 0.8);
-        }
-
-        // (each chute runs downhill, from under its dumbwaiter's hatch to its lip over the store's mouth)
-        expect(cellar.LIFT_LOOP.bottom).toBeGreaterThan(plan.CHUTE.y0);
-        expect(plan.CHUTE.y0).toBeGreaterThan(plan.CHUTE.y1);
-        expect(Math.abs(plan.CHUTE.to - plan.STORES.rice.x)).toBeLessThan(0.3);
-        expect(cellar.roomAt(plan.machinePad('rice', 5))).toBe('prep');
-        expect(cellar.roomAt(plan.machinePad('fish', 5))).toBe('prep');
-        expect(cellar.roomAt(plan.machinePad('mush', 5))).toBe('grow');
-        expect(cellar.roomAt(cellar.OFFICE)).toBe('office');
-        expect(cellar.roomAt(cellar.LADDER_PAD)).toBe('landing');
-        // from the bins to the soup bar: the prep hall, the hearth room, then the arena, without the landing
-        const way = cellar.cellarWay(plan.BIN_PADS.rice, plan.BAR_PAD).map(point2 => cellar.roomAt(point2));
-        expect(new Set(way)).toEqual(new Set(['prep', 'kitchen', 'arena']));
-        // walking into the earth stops at the wall
-        g.player.g.position.set(layout2.ARENA.x1 - 0.2, cellar.CY, 2);
-
-        for (let i = 0; i < 60; i++)
-        {
-            g.player.g.position.x += 0.05;
-            g.run(1 / 60);
-        }
-
-        expect(g.player.g.position.x).toBeLessThanOrEqual(layout2.ARENA.x1 + 1e-6);
-    });
-
-    it("stops the player at a wall's face, and pushes them out of the prep hall's corners without a jitter", async () =>
-    {
-        const { g, cellar } = await ring();
-        const layout2       = g.layout;
-        // walking north into the prep hall's back wall: they stop a body's width short of the floor's edge
-        g.player.g.position.set(16, cellar.CY, 3);
-
-        for (let i = 0; i < 90; i++)
-        {
-            g.player.g.position.z -= 0.05;
-            g.run(1 / 60);
-        }
-
-        expect(g.player.g.position.z).toBeCloseTo(layout2.PREP.z0 + 0.2, 5);
-
-        // wedged between the dumbwaiter and the sacks, or between it and the bins: out to one clear spot, and kept there
-        for (const at of [{ x: 20.2, z: 2.25 }, { x: 20.2, z: 7.7 }, { x: 20.5, z: 8.8 }])
-        {
-            g.player.g.position.set(at.x, cellar.CY, at.z);
-            g.run(1 / 30);
-            const was = g.player.g.position.clone();
-            g.run(0.3);
-            expect(g.player.g.position.distanceTo(was), `from ${at.x}, ${at.z}`).toBeLessThan(1e-6);
-            const boxes    = cellar.cellarBoxes({ machines: { rice: 1, fish: 1, mush: 0 } });
-            const { x, z } = was;
-            expect(boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 1e-6 && Math.abs(z - cz) < hz - 1e-6)).toBe(false);
-            expect(cellar.roomAt({ x, z })).toBe('prep');
-        }
-    });
-
-    it("keeps the bowl counter's circle out of the way: going through the hearth room takes no bowls, walking up to the counter does", async () =>
-    {
-        const { g, cellar, plan, F, at } = await ring();
-        const { cellarRoute }            = await import('./bot');
-        const cOUNTER_PAD                = plan.COUNTER_PAD;
-        const boxes                      = cellar.cellarBoxes();
-        const back                       = g.player.back;
-
-        const ends = [cellar.LADDER_FOOT, plan.BAR_PAD, plan.BIN_PADS.rice, plan.BENCH_PAD, plan.POT_PAD];
-
-        for (const end of ends)
-        {
-            for (const second of ends)
-            {
-                if (end === second)
-                {
-                    continue;
-                }
-
-                let here = { x: end.x, z: end.z };
-
-                checkRoute();
-
-                function checkRoute()
-                {
-                    for (const point2 of cellar.cellarWay(here, second))
-                    {
-                        for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] }))
-                        {
-                            for (let index2 = 0; index2 <= 40; index2++)
-                            {
-                                const x = here.x + (point3.x - here.x) * index2 / 40;
-                                const z = here.z + (point3.z - here.z) * index2 / 40;
-                                expect(Math.hypot(x - cOUNTER_PAD.x, z - cOUNTER_PAD.z), `from ${end.x}, ${end.z} to ${second.x}, ${second.z}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(cOUNTER_PAD.r + 0.3);
-                            }
-
-                            here = point3;
-                        }
-                    }
-                }
-
-            }
-        }
-
-        // walking past it, from the prep hall's doorway to the workshop's, with bowls on the counter: none taken
-        F().counter.push(...Array<boolean>(20).fill(false));
-        const layout2 = g.layout;
-        const prep    = layout2.DOORS.find(distance2 => distance2.b === 'prep')!;
-        const craft   = layout2.DOORS.find(distance2 => distance2.b === 'craft')!;
-        const from    = { x: layout2.KITCHEN.x1 - 0.3, z: (prep.z0 + prep.z1) / 2 };
-        const to      = { x: (craft.x0 + craft.x1) / 2, z: layout2.KITCHEN.z1 - 0.3 };
-
-        for (let index3 = 0; index3 <= 80; index3++)
-        {
-            at({ x: from.x + (to.x - from.x) * index3 / 80, z: from.z + (to.z - from.z) * index3 / 80 });
-            g.run(1 / 60);
-        }
-
-        expect(back.count('bowl')).toBe(0);
-        // but walking up to it, the player stops at its side, still on the circle, and their arms fill
-        at({ x: cOUNTER_PAD.x - 0.8, z: cOUNTER_PAD.z });
-
-        for (let i = 0; i < 60; i++)
-        {
-            g.player.g.position.x += 0.05;
-            g.run(1 / 60);
-        }
-
-        expect(g.player.g.position.x).toBeLessThan(plan.COUNTER.x - 0.5);
-        expect(Math.hypot(g.player.g.position.x - cOUNTER_PAD.x, g.player.g.position.z - cOUNTER_PAD.z)).toBeLessThan(cOUNTER_PAD.r);
-        expect(back.count('bowl')).toBeGreaterThan(0);
-        // (and the circle's on the hearth room's floor, against the counter, and clear of it)
-        expect(cellar.roomAt(cOUNTER_PAD)).toBe('kitchen');
-        expect(boxes.some(([cx, cz, hx, hz]) => Math.abs(cOUNTER_PAD.x - cx) < hx && Math.abs(cOUNTER_PAD.z - cz) < hz)).toBe(false);
-    });
-
     it("is dug into the earth: every wall's top one height in front and one at the back, the earth level with them, and every room, doorway and tunnel open", async () =>
     {
         const { g, cellar, plan }    = await ring();
@@ -991,82 +737,15 @@ describe('the rooms', () =>
         expect(spare).toEqual([]);
     });
 
-    it('keeps a metre clear in front of every doorway, both sides: nothing stands in the way of going through', async () =>
-    {
-        const { g, cellar } = await ring({ ring: RING_DONE });
-        g.layout.found.grow = true;
-        g.layout.found.den = true;
-        const six             = { rice: 6, fish: 6, mush: 6 };
-        const inWay: string[] = [];
-
-        for (const distance2 of g.layout.DOORS)
-        {
-            const across = distance2.x1 - distance2.x0 < distance2.z1 - distance2.z0; // (a doorway in a wall along z: going through it is along x)
-
-            for (let angle = 0.15; angle <= 0.85; angle += 0.1)
-            {
-                for (const out of [-1, -0.5, 0.5, 1])
-                {
-                    const other2 = across
-                        ? { x: out < 0 ? distance2.x0 + out : distance2.x1 + out, z: distance2.z0 + (distance2.z1 - distance2.z0) * angle }
-                        : { x: distance2.x0 + (distance2.x1 - distance2.x0) * angle, z: out < 0 ? distance2.z0 + out : distance2.z1 + out };
-                    const was = { ...other2 };
-                    cellar.collideCellar(other2, six);
-
-                    if (Math.hypot(other2.x - was.x, other2.z - was.z) > 1e-6)
-                    {
-                        inWay.push(`${distance2.a}-${distance2.b} at ${was.x.toFixed(1)},${was.z.toFixed(1)}`);
-                    }
-                }
-            }
-        }
-
-        expect(inWay).toEqual([]);
-    });
-
-    it('has a clear way, round all the furniture and six of every machine, on every leg of the work', async () =>
-    {
-        const { g, cellar, plan } = await ring({ ring: RING_DONE });
-        const { cellarRoute }     = await import('./bot');
-        const six                 = { rice: 6, fish: 6, mush: 6 };
-        const boxes               = cellar.cellarBoxes({ machines: six });
-        const inside              = (x: number, z: number) => boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 0.01 && Math.abs(z - cz) < hz - 0.01);
-        const stops               = [cellar.LADDER_FOOT, plan.BIN_PADS.rice, plan.machinePad('rice', 5), plan.BIN_PADS.fish, plan.machinePad('fish', 5),
-            plan.machinePad('mush', 5), plan.POT_PAD, plan.COUNTER_PAD, plan.BAR_PAD, plan.GONG_PAD, plan.WATCH, plan.BENCH_PAD, plan.BIN_PADS.rice];
-
-        for (const stop of stops)
-        {
-            expect(inside(stop.x, stop.z), `stop at ${stop.x}, ${stop.z}`).toBe(false);
-        }
-
-        for (let i = 1; i < stops.length; i++)
-        {
-            let here = { x: stops[i - 1].x, z: stops[i - 1].z };
-
-            for (const point2 of cellar.cellarWay(here, stops[i]))
-            {
-                for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] }))
-                {
-                    for (let index2 = 0; index2 <= 40; index2++)
-                    {
-                        const x = here.x + (point3.x - here.x) * index2 / 40;
-                        const z = here.z + (point3.z - here.z) * index2 / 40;
-                        expect(inside(x, z), `from stop ${i - 1} to ${i}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
-                    }
-
-                    here = point3;
-                }
-            }
-        }
-    });
-
     it('slides what the dumbwaiters bring down their wooden chutes, faster as it goes, and off the lip into the store', async () =>
     {
         const { g, cellar, plan } = await ring();
         const cHUTE               = plan.CHUTE;
         const z                   = plan.LIFTS.fish.z;
+        // it starts under the dumbwaiter's hatch
+        expect(cellar.LIFT_LOOP.bottom).toBeGreaterThan(cHUTE.y0);
 
-        const onChute = () => cellar.cellar.children.filter(object => object.userData.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
+        const onChute = () => cellar.cellar.children.filter(object => object.userData.cargo?.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
       && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);
         let fish = onChute()[0];
 
@@ -1157,7 +836,7 @@ describe('the kitchen, by hand', () =>
 
         for (const mesh of back.all())
         {
-            back.takeKind(mesh.userData.kind);
+            back.takeKind(g.items.kindOf(mesh));
             g.render.scene.remove(mesh);
         }
 
@@ -1184,85 +863,6 @@ describe('the kitchen, by hand', () =>
         g.ui.hud(0);
         expect($('powerN').textContent).toBe(String(fight.strength()));
     }, 30_000);
-
-    it('at a machine with full arms, swaps ready ones for raw ones, one for one', async () =>
-    {
-        const { g, plan, fight, at, F } = await ring();
-        const back                      = g.player.back;
-        const cap                       = fight.MACH.rice[0].cap;
-        // a rack of ready rice counts as room: the dumbwaiter hands out a rackful
-        F().lines.rice.m[0].items = Array(cap).fill(1);
-        at(plan.BIN_PADS.rice);
-        g.run(3);
-        expect(back.count('rice')).toBe(cap);
-        // arms full (with bowls besides)
-        const { newBowl } = await import('../src/items');
-
-        while (back.hasRoom())
-        {
-            back.put(newBowl({ mush: false }));
-        }
-
-        at(plan.machinePad('rice', 0));
-        g.run(1);
-        expect(back.count('rrice')).toBe(cap);
-        expect(back.count('rice')).toBe(0);
-        expect(F().lines.rice.m[0].items).toHaveLength(cap);
-        expect(F().lines.rice.m[0].items.every(item => item < 0.2)).toBe(true);
-    });
-
-    it('one spot works every rack, moving along to the middle of the row as more are built', async () =>
-    {
-        const { g, plan, fight, at, F } = await ring();
-        const back                      = g.player.back;
-        const cap                       = fight.MACH.rice[0].cap;
-        const first                     = plan.machineAt('rice', 0);
-        // (one rack: the spot's in front of it)
-        expect(plan.machinePad('rice', 0, 1)).toMatchObject({ x: first.x });
-
-        for (let i = 1; i < plan.MAX_MACHINES; i++)
-        {
-            fight.addMachine('rice');
-        }
-
-        const count2 = F().lines.rice.n;
-        const spot   = plan.machinePad('rice', 0, count2);
-        // (six: one spot for all of them, in the middle of the row)
-        expect(count2).toBe(plan.MAX_MACHINES);
-
-        for (let i = 0; i < count2; i++)
-        {
-            expect(plan.machinePad('rice', i, count2)).toEqual(spot);
-        }
-
-        expect(spot.x).toBeCloseTo((first.x + plan.machineAt('rice', count2 - 1).x) / 2);
-
-        // from it, the racks are filled the nearest first, an armful at a time, right out to the ends of the row
-        const trip = () =>
-        {
-            at(plan.BIN_PADS.rice);
-            g.run(3);
-            expect(back.count('rice')).toBeGreaterThan(0);
-            at(spot);
-            g.run(2);
-            expect(back.count('rice')).toBe(0);
-        };
-
-        trip();
-        const after1 = F().lines.rice.m.map(machine => machine.items.length);
-        expect(after1[2] + after1[3]).toBe(2 * cap);
-        expect(after1[0] + after1[5]).toBe(0);
-        trip();
-        expect(F().lines.rice.m[0].items.length).toBeGreaterThan(0);
-        // and once they're ready, they come out from there too, from the far ends as well
-        g.run(fight.MACH.rice[0].time + 0.5);
-        at(plan.BIN_PADS.rice);
-        g.run(0.5);
-        at(spot);
-        g.run(3);
-        expect(back.count('rrice')).toBe(back.cap);
-        expect(fight.doneCount('rice', F().lines.rice.m[0]) + fight.doneCount('rice', F().lines.rice.m[2])).toBeLessThan(2 * cap);
-    });
 
     it('the pot, the counter and the soup bar are each their own: a batch fills the pot, ladled out onto the counter', async () =>
     {

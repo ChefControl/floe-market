@@ -20,7 +20,7 @@ const hoodShowing = (game2: Game) => game2.player.g.worn().some(piece => piece.g
 
 describe('seasons', () =>
 {
-    it('starts in winter, then comes round to spring, summer and autumn, and back to winter', async () =>
+    it('starts in winter, and everything changes when spring comes', async () =>
     {
         const game2 = await loadGame();
         const scale = await seasonMod();
@@ -39,32 +39,32 @@ describe('seasons', () =>
         game2.run(scale.BLEND, 0.05);
         expect(groundHex(game2)).toBe(scale.PAL.ground[1]);
 
-        game2.run(scale.SEASON_LEN, 0.25);
-        expect(scale.current()).toBe('summer');
-        game2.run(scale.BLEND, 0.05);
-        game2.run(scale.SEASON_LEN, 0.25);
-        expect(scale.current()).toBe('fall');
-        game2.run(scale.SEASON_LEN, 0.25);
-        expect(scale.current()).toBe('winter');
+        // and it's hoods up again when the winter's back
+        scale.setSeason({ index: 0 });
+        game2.run(0.1);
         expect(hoodShowing(game2)).toBe(true);
     });
 
     it('melts the ice floes by summer and stops the snow; petals fall in spring and leaves in autumn', async () =>
     {
-        const game2 = await loadGame({ season: 1, seasonT: 0 });
+        const game2 = await loadGame();
         const scale = await seasonMod();
         game2.run(0.1);
-        expect(scale.weather.visible).toBe(true); // petals
+        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xFFB7D3: 'petals', 0xE0812E: 'leaves' };
+        const falling                         = () => (scale.weather.visible ? FALLING[scale.weather.material.color.getHex()] : 'nothing');
+        expect(falling()).toBe('snow');
+        scale.setSeason({ index: 1 });
+        game2.run(scale.BLEND);
+        expect(falling()).toBe('petals');
         scale.setSeason({ index: 2 });
         game2.run(scale.BLEND);
         expect(scale.weather.visible).toBe(false);
-        expect(game2.world.FLOE_SIZE[2]).toBe(0);
         const floes = game2.render.scene.children.filter(object => object instanceof Mesh && object.geometry === game2.render.G.cyl && object.position.z < -15);
         expect(floes.length).toBeGreaterThan(0);
         expect(floes.every(object => !object.visible)).toBe(true);
         scale.setSeason({ index: 3 });
         game2.run(scale.BLEND);
-        expect(scale.weather.visible).toBe(true); // leaves
+        expect(falling()).toBe('leaves');
         expect(floes.every(object => object.visible)).toBe(true);
 
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
@@ -189,7 +189,7 @@ describe('seasons', () =>
         expect(outside).toBeGreaterThan(50); // still snowing outside
     });
 
-    it('turns the sky with the season, by day and at dusk', async () =>
+    it('turns the sky and the fog with the season', async () =>
     {
         const game2  = await loadGame();
         const scale  = await seasonMod();

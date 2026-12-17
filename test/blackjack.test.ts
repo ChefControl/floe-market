@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-    BlackjackRound, CUT_CARD, handValue, insuranceCost, isBlackjack, PLAYER_CUT, resultLine, Shoe, type Card, type Suit,
-} from '../src/blackjack';
+    BlackjackRound, CUT_CARD, handValue, insuranceCost, isBlackjack, PLAYER_CUT, Shoe, type Card, type Suit,
+} from '../src/ecs/blackjack';
+import { blackjackLine } from '../src/casinoWords';
 
 const makeColor = (rank: number, suit: Suit = '♠'): Card => ({ rank, suit });
 
@@ -11,7 +12,7 @@ const FILL = Array.from({ length: 60 }, () => makeColor(5, '♣'));
 
 function deal({ player, dealer, rest = [], stake = 10, cash = 100 }: { player: Card[]; dealer: Card[]; rest?: Card[]; stake?: number; cash?: number })
 {
-    const shoe             = Shoe.of([player[0], dealer[0], player[1], dealer[1], ...rest, ...FILL]);
+    const shoe             = Shoe.of([player[0], dealer[0], player[1], dealer[1], ...rest, ...FILL], seeded());
     const { round, moves } = BlackjackRound.deal(shoe, stake, cash)!;
 
     return { round, shoe, moves };
@@ -88,14 +89,14 @@ describe('the shoe', () =>
     it('is due a shuffle once the cut card comes out with a round', () =>
     {
         const cards  = [makeColor(10), makeColor(10), makeColor(9), makeColor(7)];
-        const out    = Shoe.of([...cards, ...FILL.slice(0, CUT_CARD - 1)]);
+        const out    = Shoe.of([...cards, ...FILL.slice(0, CUT_CARD - 1)], seeded());
         const round2 = BlackjackRound.deal(out, 10, 100)!.round;
         round2.afterDeal(100);
         round2.stand();
         round2.settle();
         expect(out.due).toBe('out');
         expect(BlackjackRound.deal(out, 10, 100)).toBeNull(); // no dealing till it's shuffled
-        const plenty = Shoe.of([...cards, ...FILL]);
+        const plenty = Shoe.of([...cards, ...FILL], seeded());
         const round3 = BlackjackRound.deal(plenty, 10, 100)!.round;
         round3.afterDeal(100);
         round3.stand();
@@ -117,7 +118,7 @@ describe('a blackjack round', () =>
 
     it("won't deal for nothing, or for more than the player has; all in is fine", () =>
     {
-        const shoe = () => Shoe.of([makeColor(10), makeColor(9), makeColor(8), makeColor(7), ...FILL]);
+        const shoe = () => Shoe.of([makeColor(10), makeColor(9), makeColor(8), makeColor(7), ...FILL], seeded());
         expect(BlackjackRound.deal(shoe(), 0, 100)).toBeNull();
         expect(BlackjackRound.deal(shoe(), 101, 100)).toBeNull();
         expect(BlackjackRound.deal(shoe(), 100, 100)!.moves.take).toBe(100);
@@ -338,7 +339,7 @@ describe('what the table says once a round is settled', () =>
         play(round);
         round.settle();
 
-        return resultLine(round);
+        return blackjackLine(round);
     };
 
     const stand = (blackjackRound: BlackjackRound) =>

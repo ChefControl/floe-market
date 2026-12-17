@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { fake, type FakeNode, type FakeParam, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
@@ -173,8 +174,8 @@ describe('the crowd', () =>
     it('roars down in the cellar, and is only a murmur through the floor from the dock', async () =>
     {
         const scale           = await ringWithSound();
-        const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
-        scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+        const [cellar, fight] = await Promise.all([import('../src/cellar'), cellarRules()]);
+        scale.g.standing.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
 
         fillStall(fight);
 
@@ -223,7 +224,7 @@ describe('the crowd', () =>
             scale.audio.setClip(key2 as keyof typeof LEN, { duration, name: key2 } as unknown as AudioBuffer);
         }
 
-        scale.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+        scale.g.standing.set(-3.4, -30, 3.6); // by the ring
         scale.play(0.5);
         const named = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
         const loop  = (key3: string) => fake.played.find(point => point.loop && named(point) === key3)!;
@@ -296,7 +297,7 @@ describe('the crowd', () =>
             scale.audio.setClip(factor, { duration: 10, name: factor } as unknown as AudioBuffer);
         }
 
-        scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+        scale.g.standing.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
         const named  = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
         const murmur = () => level(fake.played.find(point => point.loop && named(point) === 'murmur')!);
         // the cellar just opened: nobody's in yet, and there's no murmur
@@ -335,7 +336,7 @@ describe('the crowd', () =>
     it('carries the crowd by room: all of it at the ringside, half across the arena, low in the kitchen, lower in the prep hall, very low in the office', async () =>
     {
         const scale                  = await ringWithSound();
-        const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/cellarPlan')]);
+        const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/ecs/cellarPlan')]);
         const hears                  = ({ x, z, down = true }: { x: number; z: number; down?: boolean }) => scale.ringSound.hearsAt({ point: { x, z }, down });
         const ringside               = hears({ x: cellar.RING.x + 1, z: cellar.RING.z + 5 });
         const stands                 = hears({ x: cellar.RING.x, z: layout.ARENA.z0 + 1.5 }); // the back stands
@@ -363,7 +364,7 @@ describe('the crowd', () =>
     it("plays the recorded crowd's layers at that, easing as the player goes through a doorway", async () =>
     {
         const scale          = await ringWithSound();
-        const [cellar, plan] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan')]);
+        const [cellar, plan] = await Promise.all([import('../src/cellar'), import('../src/ecs/cellarPlan')]);
 
         for (const factor of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const)
         {
@@ -381,7 +382,7 @@ describe('the crowd', () =>
             }
         };
 
-        scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
+        scale.g.standing.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
 
         // (a full hall: the room's the only thing that changes)
         const full = () =>
@@ -396,7 +397,7 @@ describe('the crowd', () =>
         run(1);
         const ringside = roar();
         // into the kitchen: it eases down, rather than dropping at once
-        scale.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+        scale.g.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
         scale.play(1 / 60);
         full();
         scale.ringSound.react('charge');
@@ -407,7 +408,7 @@ describe('the crowd', () =>
         run(0.2);
         expect(roar()).toBeLessThan(ringside * 0.3);
 
-        scale.g.player.g.position.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
+        scale.g.standing.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
         scale.play(2);
         full();
         scale.ringSound.react('charge');
@@ -419,7 +420,7 @@ describe('the crowd', () =>
     {
         const scale  = await ringWithSound();
         const cellar = await import('../src/cellar');
-        scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+        scale.g.standing.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
         scale.play(0.1);
         // every filter an endless sound goes through, watched from here on
         const moved: string[] = [];
@@ -480,7 +481,7 @@ describe('the crowd', () =>
             scale.audio.setClip(key2 as keyof typeof LEN, { duration, name: key2 } as unknown as AudioBuffer);
         }
 
-        scale.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+        scale.g.standing.set(-3.4, -30, 3.6); // by the ring
         scale.play(0.5);
         const named = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
 

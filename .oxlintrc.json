@@ -79,13 +79,6 @@
             "message": "Game code must not import test code."
           },
           {
-            "group": [
-              "**/vendor/koota/*",
-              "!**/vendor/koota/index"
-            ],
-            "message": "Import Koota through src/vendor/koota/index."
-          },
-          {
             "message": "Only src/firebase.ts loads Firebase.",
             "regex": "^firebase(/|$)"
           }
@@ -166,13 +159,6 @@
                   "**/test/**"
                 ],
                 "message": "Game code must not import test code."
-              },
-              {
-                "group": [
-                  "**/vendor/koota/*",
-                  "!**/vendor/koota/index"
-                ],
-                "message": "Import Koota through src/vendor/koota/index."
               }
             ]
           }
@@ -189,55 +175,87 @@
           "error",
           {
             "name": "window",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "document",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "localStorage",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "sessionStorage",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "navigator",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "requestAnimationFrame",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "setTimeout",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "setInterval",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "performance",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "fetch",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "Audio",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "location",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "Date",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "globalThis",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "self",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "matchMedia",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "crypto",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "clearTimeout",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "clearInterval",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "cancelAnimationFrame",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "queueMicrotask",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           }
         ],
         "no-restricted-properties": [
@@ -260,10 +278,13 @@
                   "../*",
                   "!../ecs",
                   "!../ecs/**",
-                  "!../runnerEcs",
-                  "!../vendor",
-                  "!../vendor/koota/index"
+                  "!../runnerEcs"
                 ],
+                "allowTypeImports": true,
+                "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
+              },
+              {
+                "regex": "^\\./(.*/)?\\.\\./",
                 "allowTypeImports": true,
                 "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
               },
@@ -297,20 +318,7 @@
         "vitest/no-disabled-tests": "error",
         "vitest/expect-expect": "error",
         "floe/no-frame-allocation": "off",
-        "typescript/no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": [
-                  "**/vendor/koota/*",
-                  "!**/vendor/koota/index"
-                ],
-                "message": "Import Koota through src/vendor/koota/index."
-              }
-            ]
-          }
-        ],
+        "typescript/no-restricted-imports": "off",
         "max-statements": "off",
         "complexity": [
           "error",

@@ -118,7 +118,10 @@ describe('pooled drawing', () =>
     it('follows them as they move, hide, fly and go, and as the graphics change', async () =>
     {
         const { g, scene, frame, placesOf } = await setUp();
-        const { Holder, updFlights }        = await import('../src/holder');
+        const { drawGoods, Holder }         = await import('../src/holder');
+        const { moveFlights }               = await import('../src/ecs/goods');
+        const { addStock, simulation }      = await import('../src/simulation');
+        const fly                           = (dt: number) => drawGoods(moveFlights(simulation.air, dt));
         const { choose }                    = await import('../src/graphics');
         const plate                         = g.items.newPlate({ value: 10, premium: false });
         const nigiri                        = plate.children[0] as Mesh;
@@ -155,15 +158,15 @@ describe('pooled drawing', () =>
         frame(); // in a group that isn't in the scene
         expect(placesOf(plate)).toHaveLength(0);
         // flying into a stack: where it is in the air
-        const stack = new Holder(i => new Vector3(FAR + 10, 1 + i * 0.05, 0), 5);
+        const stack = new Holder(i => new Vector3(FAR + 10, 1 + i * 0.05, 0), addStock(5));
         loose.remove(plate);
         plate.position.set(FAR, 1, 0);
         stack.receive({ mesh: plate, dur: 1, arc: 2 });
-        updFlights(0.5);
+        fly(0.5);
         frame();
         expect(placesOf(plate)[0].x).toBeCloseTo(at(plate).x);
         expect(placesOf(plate)[0].y).toBeGreaterThan(1.5);
-        updFlights(1);
+        fly(1);
         frame();
         expect(placesOf(plate)[0].x).toBeCloseTo(FAR + 10);
         // High's shape and Low's (items.ts looks): drawn in whichever there is

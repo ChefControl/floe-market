@@ -1,6 +1,6 @@
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { at, Build, rbox, seasonLayer } from './kit';
-import { EAST_DOOR, FARM_DOOR, GATE_W, KIOSK_BOOTH, kioskBooth } from './layout';
+import { EAST_DOOR, FARM_DOOR, GATE_W, KIOSK_BOOTH } from './layout';
 import { floorBoards, HALL, kerb as kerbRun, niwaki, norenRod, post as hallPost, signBoard, steppingStone, torii, toro } from './propsHall';
 import { bake, canvasTex, FONT, G, mesh, scene, type Part } from './render';
 import { FY, rand, type XZ } from './util';
@@ -275,7 +275,6 @@ export const hallPieces = [floor, frame, walls, roof, gate, garden];
 export function showKiosk()
 {
     kiosk.visible = true;
-    kioskBooth.open = true;
 
     return [kiosk];
 }

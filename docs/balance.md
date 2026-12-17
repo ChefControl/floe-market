@@ -29,10 +29,10 @@ The fun extras (the casino boat and its games, Korki's statue) are exempt from 2
 
 | Check | Measured with | A problem when |
 |---|---|---|
-| Time between tiles | The balance sim (`SIM=1 SIM_MINUTES=60 SIM_OUT=sim.txt npx vitest run test/balance.sim.test.ts`) | A gap is more than twice the one before it and over 4 minutes (a wall), or nothing new is bought for 6 minutes (`test/softlock.test.ts` fails) |
+| Time between tiles | The balance sim (`npm run sim:balance`) | A gap is more than twice the one before it and over 4 minutes (a wall), or nothing new is bought for 6 minutes (`test/ecs/neverStuck.test.ts` fails) |
 | Payback | Income just before and just after the tile, with the same repeatable upgrades | It never pays back (adds under 10% income, within the noise of a 5-minute measurement), or pays back far slower than its neighbours |
 | Best route | Every order the tiles can be bought in, weighted by minutes to save up for each | Some other order is much faster than the price-list order, so the prices are out of line with what tiles earn |
-| Bottleneck | What limits income at each point: the bot plays five minutes at each of the 154 points, noting every tick what's waiting on what (see below); for stage 2, `SIM=1 SIM_OUT=s2.txt npx vitest run test/stage2.sim.test.ts` prints it minute by minute through a whole game | A tile adds capacity somewhere that isn't the limit |
+| Bottleneck | What limits income at each point: the bot plays five minutes at each of the 154 points, noting every tick what's waiting on what (see below); for stage 2, `npm run sim:stage2` prints it minute by minute through a whole game | A tile adds capacity somewhere that isn't the limit |
 | Feel | Playing it | Anything the numbers can't see: a bot never gets tired of carrying, so it undervalues automation |
 
 The route, payback and bottleneck numbers come from one-off scripts kept outside the repo; the results are on the [upgrade paths page](https://claude.ai/artifact/TnAT7h44gu5QcTVfU7CQwQ) (private to the owner). Payback and bottlenecks are measured with the repeatable upgrades a typical player has at that point: the levels the balance bot had in a full game when it had spent as much on tiles.
@@ -113,7 +113,7 @@ Income keeps rising mostly from the repeatable upgrades. The bottleneck turns ov
 - Each big tile should feel like a milestone: income visibly jumps, or a new part of the restaurant comes alive.
 - A shortage should cost a little rating, not most of it: rating requirements sit on the same tiles a struggling restaurant needs.
 
-**The price list, in order** (two on offer at a time, plus the chefs, which are always out). Bot times from `test/stage2.sim.test.ts` (24 October 2026), minutes since Floe Sushi opened; "earned" is the minute before the next tile; "short of rice" is the share of the minutes up to the next tile that the chefs stood with diners waiting and no rice.
+**The price list, in order** (two on offer at a time, plus the chefs, which are always out). Bot times from `npm run sim:stage2` (24 October 2026), minutes since Floe Sushi opened; "earned" is the minute before the next tile; "short of rice" is the share of the minutes up to the next tile that the chefs stood with diners waiting and no rice.
 
 | Tile | Price | Needs | Its job | Bought at (bot) | Earned a minute (then) | Short of rice |
 |---|---|---|---|---|---|---|
@@ -220,15 +220,15 @@ In the crate by the bowls' pad, collecting came almost free (about two minutes i
 
 **Principles**
 - The restaurant keeps running upstairs as the front, but its takings are Mr. Fugu's rent until the buyout. Otherwise stage 2's income (about $1 million a minute by then) would make stage 3's first prices meaningless. The playtest also tries a trickle (`?front=trickle`, a fifth of the takings).
-- A rack, a barrel and the pot are enough to start the loop by hand, and the first machines and hires cost tens of chips: a broke player who just plays earns 🐡 10 (in `test/softlock.test.ts`, at least $10,000 in four minutes) and the first rack in a few.
+- A rack, a barrel and the pot are enough to start the loop by hand, and the first machines and hires cost tens of chips: a broke player who just plays earns 🐡 10 (in `test/ecs/neverStuck.test.ts`, at least $10,000 in four minutes) and the first rack in a few.
 
 ## Stage 3: The Dohyo Below
 
 **What it's about:** fight night. The player runs the kitchen by hand (rice and fish from the bins into the racks and barrels, ready ones to the pot, bowls to the stall), hands each job over (washer, salter, attendant, cook), feeds each bout's fans while they buy soup, and rings the gong when the forecast says enough of the next boss's crowd will turn (more than half, or his own share). About 45 minutes from the buy-in to the buyout (stage 2 is about 31). Prices are in Fugu Chips (🐡 1 = $1,000).
 
-**What a boss rush is limited by:** carrying bowls to the stall, not cooking. With the pot, counter, stall and ledge full, your own hands turn about 100 of a crowd in a 30 s bell, whatever lines you have; the attendant turns about 180, and each level of Cellar crew walks him faster (30 fans a step in a 30 s bell). The glowing shelves count only in Fukure's 60 s bell. Steam baskets, the smokehouse, more machines and the cook refill the kitchen sooner between fights but don't raise any ceiling, and neither does the cooking show's bonus at a full kitchen (it helps a kitchen that isn't restocked yet). `SIM=1 SIM_STEPS=crew npx vitest run test/capacity.sim.test.ts` prints the ladder.
+**What a boss rush is limited by:** carrying bowls to the stall, not cooking. With the pot, counter, stall and ledge full, your own hands turn about 100 of a crowd in a 30 s bell, whatever lines you have; the attendant turns about 180, and each level of Cellar crew walks him faster (30 fans a step in a 30 s bell). The glowing shelves count only in Fukure's 60 s bell. Steam baskets, the smokehouse, more machines and the cook refill the kitchen sooner between fights but don't raise any ceiling, and neither does the cooking show's bonus at a full kitchen (it helps a kitchen that isn't restocked yet). `SIM_STEPS=crew npm run sim:capacity` prints the ladder.
 
-**The ladder each boss sits on.** The rule: with everything beating the boss before him has opened (every machine and line upgrade, the hires, the bowl slide once it's open, and the Cellar crew levels open by then: 0, 2, 4, 6 and 8) and the cooking show aced, the kitchen turns his whole crowd; with no cooking show it still wins by a margin. So his crowd is what that kitchen turns at best (`SIM=1 SIM_STEPS=bosses npx vitest run test/capacity.sim.test.ts`, which prints every crew level).
+**The ladder each boss sits on.** The rule: with everything beating the boss before him has opened (every machine and line upgrade, the hires, the bowl slide once it's open, and the Cellar crew levels open by then: 0, 2, 4, 6 and 8) and the cooking show aced, the kitchen turns his whole crowd; with no cooking show it still wins by a margin. So his crowd is what that kitchen turns at best (`SIM_STEPS=bosses npm run sim:capacity`, which prints every crew level; `test/ecs/capacity.test.ts` checks the rule for every boss).
 
 | Boss | Crowd · 💪 to beat him (share) · bell · prize | What's open | Turned: no show, crew 0 → 8 | Turned: perfect show, at his open crew |
 |---|---|---|---|---|

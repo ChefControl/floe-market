@@ -1,8 +1,9 @@
+import { SHOPS } from './ecs/shopPlan';
 import { BoxGeometry, DoubleSide, ExtrudeGeometry, Group, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, type Object3D } from 'three';
 import { glowMats } from './hall';
 import { Build, detail, K, quietly, rbox, tube } from './kit';
 import { farmIcon, type FarmIcon } from './propsFarm';
-import { SHED_YARD, shedYard } from './layout';
+import { SHED_YARD } from './layout';
 import { pointAt } from './pointers';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { seasonal } from './season';
@@ -15,7 +16,7 @@ const SHED_HEAD_COUNT    = 6;
 const SHED_SHOOTS_COUNT  = 5;
 const SHED_SLATS_COUNT   = 3;
 
-export const SHED_AT = { x: -13.6, z: 7.25 };
+export const SHED_AT = SHOPS[3];
 
 const SHED = { x0: -16.45, x1: -14.95, z0: 5.85, z1: 7.5, h: 1.2 };
 
@@ -437,7 +438,6 @@ export const sacks: Object3D[] = SACKS.map(({ color, label }, i) =>
 
 export function openShed({ silent = false }: { silent?: boolean } = {}): Object3D[]
 {
-    shedYard.open = true;
     shed.visible = true;
 
     if (!silent)

@@ -349,8 +349,8 @@ describe('Potato', () =>
     {
         const pile = async (other: 'potato' | 'high') =>
         {
-            const game                          = await loadWith(other);
-            const [{ givePresents }, { Build }] = await Promise.all([import('../src/presents'), import('../src/kit')]);
+            const game                                             = await loadWith(other);
+            const [{ showPresents }, { Build }, { leavePresents }] = await Promise.all([import('../src/presents'), import('../src/kit'), import('../src/ecs/presents')]);
 
             const shapes = () =>
             {
@@ -368,8 +368,10 @@ describe('Potato', () =>
 
             const before = shapes();
             const baking = vi.spyOn(Build.prototype, 'mesh');
-            givePresents({ count: 3, silent: true });
-            givePresents({ count: 1 });
+            leavePresents(game.simulation, 3);
+            showPresents({ silent: true });
+            leavePresents(game.simulation, 4);
+            showPresents();
             const baked = baking.mock.calls.length;
             baking.mockRestore();
 

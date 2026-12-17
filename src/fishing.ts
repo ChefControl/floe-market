@@ -1,118 +1,46 @@
-// Fish swimming in the water, hooking them, and chopping them into slices.
+// Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
+import type { Goods } from './ecs/goods';
 import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
-import { boost } from './economy';
+import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
+import { HARPOON, NET } from './ecs/marketPlan';
 import { bodyMat, newFish } from './fishModel';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
 import { PIER } from './layout';
+import type { Turret } from './machines';
+import { player } from './player';
 import { G, mat, mesh, scene } from './render';
 import { lay, ropeGeometry } from './rope';
 import { cast, chop, flop, splash } from './sfx';
+import { simulation } from './simulation';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
-import { d2xz, FY, rand, type XZ } from './util';
+import { FY, type XZ } from './util';
 
-const FISHING_SCENE_COUNT          = 16;
-const LINE_FLOOR_X_THRESHOLD       = 7.6;
-const DRAW_OTHER_THRESHOLD         = 0.7;
-const UPD_HOOKS_OTHER_THRESHOLD    = 0.55;
-const UPD_CHOPPER_FACTOR_THRESHOLD = 0.5;
-
-export interface Fish {
-    g:     Group;
-    body:  Mesh;
-    tail:  Group;
-    h:     number;
-    sp:    number;
-    state: 'swim' | 'hooked' | 'gone';
-    // Respawn countdown while gone.
-    re:    number;
-
-    dive: number;
-}
-
-const FISH_BOX = { x0: -15, x1: 6, z0: -16, z1: -7.6 };
+const LINE_FLOOR_X_THRESHOLD = 7.6;
+const DRAW_OTHER_THRESHOLD   = 0.7;
 
 const SWIM_Y   = 0.04;
 const SWIM_BOB = 0.03;
 const DIP_Y    = -0.16;
 const DIP_NEAR = 1.0;
 
-function underDeck(vector: Vector3)
-{
-    const near = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) =>
-        vector.x > x0 - DIP_NEAR && vector.x < x1 + DIP_NEAR && vector.z > z0 - DIP_NEAR && vector.z < z1 + DIP_NEAR;
-    const { x0, x1, edge, arm } = PIER;
+const DRIPS_UNTIL = 0.55;
+const DRIP_EVERY  = 0.045;
+const SETTLES_IN  = 0.26;
 
-    return near({ x0, x1, z0: arm.z0, z1: edge }) || near({ x0: arm.x0, x1, z0: arm.z0, z1: arm.z1 });
+// As it waits the harpoon draws back, this long before it fires.
+const WIND = 0.2;
+
+interface FishView {
+    fish: Fish;
+    g:    Group;
+    body: Mesh;
+    tail: Group;
+    // How deep it has dived, from 0 to 1, to swim under the pier.
+    dive: number;
+    away: boolean;
 }
-
-const fish: Fish[] = [];
-
-function placeFish({ fish2, far = false }: { fish2: Fish; far?: boolean })
-{
-    fish2.g.position.set(rand(FISH_BOX.x0, FISH_BOX.x1), SWIM_Y, far ? rand(-16, -12) : rand(FISH_BOX.z0, FISH_BOX.z1));
-    fish2.dive = underDeck(fish2.g.position) ? 1 : 0;
-    fish2.h = rand(0, Math.PI * 2);
-    fish2.state = 'swim';
-    fish2.g.visible = true;
-    fish2.g.scale.setScalar(1);
-    fish2.g.rotation.set(0, 0, 0);
-    // whole again, after being chopped
-    fish2.body.material = bodyMat;
-    fish2.g.children.forEach(object =>
-    {
-        object.visible = true;
-    });
-}
-
-for (let i = 0; i < FISHING_SCENE_COUNT; i++)
-{
-    const fish2: Fish = { ...newFish(), h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
-    scene.add(fish2.g);
-    placeFish({ fish2 });
-    fish.push(fish2);
-}
-
-export function updFish(dt: number, time: number)
-{
-    for (const fish3 of fish)
-    {
-        if (fish3.state === 'swim')
-        {
-            fish3.h += Math.sin(time * 0.7 + fish3.sp * 10) * dt * 0.9;
-            const point  = fish3.g.position;
-            const second = FISH_BOX;
-
-            if (point.x < second.x0 || point.x > second.x1 || point.z < second.z0 || point.z > second.z1)
-            {
-                const cx   = (second.x0 + second.x1) / 2;
-                const cz   = (second.z0 + second.z1) / 2;
-                const want = Math.atan2(cz - point.z, cx - point.x);
-                fish3.h += Math.sin(want - fish3.h) * dt * 3;
-            }
-
-            point.x += Math.cos(fish3.h) * fish3.sp * dt;
-            point.z += Math.sin(fish3.h) * fish3.sp * dt;
-            fish3.dive += ((underDeck(point) ? 1 : 0) - fish3.dive) * Math.min(1, dt * 5);
-            point.y = SWIM_Y + (DIP_Y - SWIM_Y) * fish3.dive + Math.sin(time * 3 + fish3.sp * 7) * SWIM_BOB;
-            fish3.g.rotation.y = -fish3.h;
-            fish3.tail.rotation.y = Math.sin(time * 12 + fish3.sp * 5) * 0.45;
-        }
-        else if (fish3.state === 'gone')
-        {
-            fish3.re -= dt;
-
-            if (fish3.re <= 0)
-            {
-                placeFish({ fish2: fish3, far: true });
-            }
-        }
-    }
-}
-
-// ---------- catching ----------
-export type CatchSource = 'player' | 'turret' | 'net';
 
 export interface Line {
 
@@ -124,56 +52,100 @@ export interface Line {
     done(): void;
 }
 
-export const REACH  = 0.22;
-export const FLIGHT = 0.6;
-interface Hook {
-    f:      Fish;
-    rope:   Mesh | null;
-    line:   Line | null;
-    origin: () => Vector3;
-    src:    CatchSource;
-    t:      number;
-    start: Vector3; airborne: boolean;
+interface CatchView {
+    hooked:   Catch;
+    f:        FishView;
+    rope:     Mesh | null;
+    line:     Line | null;
+    start:    Vector3;
+    airborne: boolean;
     // Which way it was heading when it was pulled out, which comes round to the block's as it flies.
-    yaw:  number;
+    yaw:      number;
     // Seconds until it next drips.
-    drip: number;
+    drip:     number;
 }
 
-let incomingFish    = 0;
-const hooks: Hook[] = [];
+const { fishing } = simulation;
 
-const landed: { f: Fish; t: number }[] = [];
+export const filletsInProgress = () => filletsComing(fishing);
+export const pileHasRoom       = () => pileTakesAFish(fishing);
 
-export function filletsInProgress()
+const views = new Map<Fish, FishView>();
+
+export const viewOf = (fish: Fish) => views.get(fish)!;
+
+for (const fish of fishing.fish)
 {
-    return incomingFish * 3;
+    const view: FishView = { ...newFish(), fish, dive: 0, away: false };
+    scene.add(view.g);
+    swimUp(view);
+    views.set(fish, view);
 }
 
-export const pileHasRoom = () => pile.totalCount + filletsInProgress() + 3 <= pile.cap;
-
-export function nearestFish(from: XZ): Fish | null
+function swimUp(view: FishView)
 {
-    let best: Fish | null = null;
-    let bd                = 1e9;
-
-    for (const fish3 of fish)
+    const { fish, g: group, body } = view;
+    group.position.set(fish.x, SWIM_Y, fish.z);
+    group.scale.setScalar(1);
+    group.rotation.set(0, 0, 0);
+    group.visible = true;
+    view.dive = underDeck(fish) ? 1 : 0;
+    view.away = false;
+    // whole again, after being chopped
+    body.material = bodyMat;
+    group.children.forEach(object =>
     {
-        if (fish3.state !== 'swim')
+        object.visible = true;
+    });
+}
+
+function underDeck(at: XZ)
+{
+    const near = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) =>
+        at.x > x0 - DIP_NEAR && at.x < x1 + DIP_NEAR && at.z > z0 - DIP_NEAR && at.z < z1 + DIP_NEAR;
+    const { x0, x1, edge, arm } = PIER;
+
+    return near({ x0, x1, z0: arm.z0, z1: edge }) || near({ x0: arm.x0, x1, z0: arm.z0, z1: arm.z1 });
+}
+
+export function drawFish(dt: number)
+{
+    for (const view of views.values())
+    {
+        if (view.fish.state !== 'swim')
         {
             continue;
         }
 
-        const distance = d2xz(fish3.g.position, from);
-
-        if (distance < bd)
+        if (view.away)
         {
-            bd = distance;
-            best = fish3;
+            swimUp(view);
+        }
+        else
+        {
+            drawSwimming(view, simulation.clock.time, dt);
         }
     }
+}
 
-    return best && bd <= 11 * 11 ? best : null;
+function drawSwimming(view: FishView, time: number, dt: number)
+{
+    const { fish, g: group, tail } = view;
+    view.dive += ((underDeck(fish) ? 1 : 0) - view.dive) * Math.min(1, dt * 5);
+    group.position.set(fish.x, SWIM_Y + (DIP_Y - SWIM_Y) * view.dive + Math.sin(time * 3 + fish.speed * 7) * SWIM_BOB, fish.z);
+    group.rotation.y = -fish.h;
+    tail.rotation.y = Math.sin(time * 12 + fish.speed * 5) * 0.45;
+}
+
+// ---------- catching ----------
+const catches: CatchView[]                 = [];
+const landed: { f: FishView; t: number }[] = [];
+
+let harpoon: Turret | null = null;
+
+export function showHarpoon(gun: Turret)
+{
+    harpoon = gun;
 }
 
 export const lineFloor = (x: number, z: number) => z > PIER.edge && Math.abs(x) < LINE_FLOOR_X_THRESHOLD ? FY + 0.04 : 0.02;
@@ -232,75 +204,157 @@ function freeRod()
     return radius;
 }
 
-export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): Fish | null
+const origin = new Vector3();
+
+// Where a line is thrown from.
+function originOf(by: CatchSource)
 {
-    if (!pileHasRoom())
+    if (by === 'turret')
     {
-        return null;
+        return origin.set(HARPOON.x, FY + 0.6, HARPOON.z);
     }
 
-    const from = origin();
-    const best = nearestFish(from);
+    const { x, z } = player.g.position;
 
-    if (!best)
+    return by === 'net' ? origin.set(NET.x, 0.3, NET.z) : origin.set(x, FY + 0.85, z);
+}
+
+Object.assign(fishing.watch, {
+    caught: hooked =>
     {
-        return null;
+        catches.push({ hooked, f: viewOf(hooked.fish), ...lineFor(hooked.by), start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
+        cast(originOf(hooked.by), hooked.by);
+    },
+    fired:    (fish, next) => harpoon?.fired(viewOf(fish).g.position, next),
+    chopping: layOnBlock,
+    cut:      drawCut,
+    chopped:  hide,
+} satisfies typeof fishing.watch);
+
+function lineFor(by: CatchSource)
+{
+    if (by === 'net')
+    {
+        return { rope: null, line: null };
     }
 
-    best.state = 'hooked';
-    incomingFish++;
+    const line = by === 'turret' && harpoon ? harpoon.line : freeRod();
+    const rope = mesh({ geo: G.rope, material: GOLD });
+    letGoOf(line);
+    rope.geometry = line.geo;
+    rope.material = line.material;
+    rope.frustumCulled = false;
+    rope.visible = false;
+    scene.add(rope);
 
-    const rope  = src === 'net' ? null : mesh({ geo: G.rope, material: GOLD });
-    const drawn = rope ? line ?? freeRod() : null;
+    return { rope, line };
+}
 
-    addRope();
-
-    hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
-    cast(from, src);
-
-    return best;
-
-    function addRope()
+// A line that's still out on an earlier catch lets go of it.
+function letGoOf(line: Line)
+{
+    for (const view of catches)
     {
-        if (rope && drawn)
+        if (view.line === line)
         {
-            // a line that's still out on an earlier catch lets go of it
-            for (const hook of hooks)
-            {
-                if (hook.line === drawn)
-                {
-                    if (hook.rope)
-                    {
-                        scene.remove(hook.rope);
-                    }
-
-                    hook.rope = hook.line = null;
-                }
-            }
-
-            rope.geometry = drawn.geo;
-            rope.material = drawn.material;
-            rope.frustumCulled = false;
-            rope.visible = false;
-            scene.add(rope);
+            view.rope?.removeFromParent();
+            view.rope = view.line = null;
         }
     }
 }
 
 const wrap = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
 
-const chipOrigin = new Vector3();
-
-export function updHooks(dt: number)
+export function drawHooks(dt: number)
 {
-    addHook3();
+    // the last one first, as they land in src/ecs/fishing.ts
+    for (let i = catches.length - 1; i >= 0; i--)
+    {
+        const view  = catches[i];
+        const flown = Math.min(1, flownBy(view.hooked));
 
-    // a fish that's just landed flattens against the block, springs back a little too far, and settles
+        if (flown < 0)
+        {
+            drawLine(view, null);
+
+            continue;
+        }
+
+        fly(view, flown, dt);
+
+        if (flown >= 1)
+        {
+            land(view);
+            catches.splice(i, 1);
+        }
+    }
+
+    settleLanded(dt);
+}
+
+function drawLine({ hooked, f: fish, rope, line }: CatchView, other: number | null)
+{
+    if (rope && line)
+    {
+        rope.visible = line.draw({ time: hooked.t, from: originOf(hooked.by), fish: fish.g.position, other });
+    }
+}
+
+function fly(view: CatchView, flown: number, dt: number)
+{
+    const { hooked, start, f: { g: group, tail } } = view;
+
+    if (!view.airborne)
+    {
+        leaveWater(view);
+    }
+
+    group.position.lerpVectors(start, chopTop, flown);
+    group.position.y += 2.4 * 4 * flown * (1 - flown);
+    const turn = flown * flown * (3 - 2 * flown);
+    group.rotation.set(0, view.yaw * (1 - turn), turn * Math.PI * 2);
+    tail.rotation.y = Math.sin(hooked.t * 38) * 0.6 * (1 - flown * 0.6);
+    view.drip -= dt;
+
+    if (flown < DRIPS_UNTIL && view.drip <= 0)
+    {
+        view.drip = DRIP_EVERY;
+        pourFx({ at: group.position, color: 0xBDEFF8, count: 1, size: 0.03 });
+    }
+
+    drawLine(view, flown);
+}
+
+function leaveWater(view: CatchView)
+{
+    const { position, rotation } = view.f.g;
+    view.airborne = true;
+    view.start.copy(position);
+    view.yaw = wrap(rotation.y);
+    splash(position);
+    splashFx(position);
+}
+
+// It lands across the block, and waits its turn.
+function land({ f: fish, rope, line }: CatchView)
+{
+    rope?.removeFromParent();
+    line?.done();
+    fish.g.rotation.set(0, 0, 0);
+    fish.tail.rotation.y = 0;
+    flop(chopTop);
+    dripFx(chopTop);
+    landed.push({ f: fish, t: 0 });
+}
+
+// A fish that's just landed flattens against the block, springs back a little too far, and settles.
+function settleLanded(dt: number)
+{
     for (let i = landed.length - 1; i >= 0; i--)
     {
         const left = landed[i];
         left.t += dt;
-        const progress = Math.min(1, left.t / 0.26);
+        const progress = Math.min(1, left.t / SETTLES_IN);
         const squash   = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
         left.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
 
@@ -310,160 +364,77 @@ export function updHooks(dt: number)
             landed.splice(i, 1);
         }
     }
+}
 
-    function addHook3()
+// While it waits the harpoon turns to the fish it'll go for next.
+export function drawHarpoon(dt: number)
+{
+    const gun = fishing.harpoon;
+
+    if (harpoon && gun)
     {
-        for (let i = hooks.length - 1; i >= 0; i--)
-        {
-            const hook = hooks[i];
-            hook.t += dt;
-            const from  = hook.origin();
-            const fp    = hook.f.g.position;
-            const reach = hook.src === 'net' ? 0 : REACH;
-
-            if (hook.t < reach)
-            {
-                if (hook.rope && hook.line)
-                {
-                    hook.rope.visible = hook.line.draw({ time: hook.t, from, fish: fp, other: null });
-                }
-
-                continue;
-            }
-
-            const addHook2 = () =>
-            {
-                if (!hook.airborne)
-                {
-                    hook.airborne = true;
-                    hook.start.copy(fp);
-                    hook.yaw = wrap(hook.f.g.rotation.y);
-                    splash(fp);
-                    splashFx(fp);
-                }
-
-                const other = Math.min(1, (hook.t - reach) / FLIGHT);
-                fp.lerpVectors(hook.start, chopTop, other);
-                fp.y += 2.4 * 4 * other * (1 - other);
-
-                const addHook = () =>
-                {
-                    const turn = other * other * (3 - 2 * other);
-                    hook.f.g.rotation.set(0, hook.yaw * (1 - turn), turn * Math.PI * 2);
-                    hook.f.tail.rotation.y = Math.sin(hook.t * 38) * 0.6 * (1 - other * 0.6);
-                    hook.drip -= dt;
-
-                    if (other < UPD_HOOKS_OTHER_THRESHOLD && hook.drip <= 0)
-                    {
-                        hook.drip = 0.045;
-                        pourFx({ at: fp, color: 0xBDEFF8, count: 1, size: 0.03 });
-                    }
-
-                    if (hook.rope && hook.line)
-                    {
-                        hook.rope.visible = hook.line.draw({ time: hook.t, from, fish: fp, other });
-                    }
-
-                    if (other >= 1)
-                    {
-                        if (hook.rope)
-                        {
-                            scene.remove(hook.rope);
-                        }
-
-                        hook.line?.done();
-                        hook.f.g.rotation.set(0, 0, 0); // lands across the block, waiting its turn
-                        hook.f.tail.rotation.y = 0;
-                        flop(chopTop);
-                        dripFx(chopTop);
-                        landed.push({ f: hook.f, t: 0 });
-                        chopper.queue.push(hook.f);
-                        hooks.splice(i, 1);
-                    }
-                };
-
-                addHook();
-            };
-
-            addHook2();
-        }
+        harpoon.ready(dt, gun.next && viewOf(gun.next).g.position, gun.next ? 1 - gun.t / WIND : 0);
     }
 }
 
-const chopper = { queue: [] as Fish[], cur: null as Fish | null, t: 0, cuts: 0 };
-
-const CUTS = [-0.32, 0.02, 0.36];
-
-const cut        = new Plane(new Vector3(1, 0, 0), Infinity);
+// ---------- the chopping block ----------
+const cutPlane   = new Plane(new Vector3(1, 0, 0), Infinity);
 const choppedMat = bodyMat.clone();
-choppedMat.clippingPlanes = [cut];
+choppedMat.clippingPlanes = [cutPlane];
 
-export function updChopper(dt: number)
+const chipOrigin = new Vector3();
+
+function layOnBlock(fish: Fish)
 {
-    placeChopper2();
+    const { g: group, body } = viewOf(fish);
+    group.position.copy(chopTop);
+    group.rotation.set(0, 0, 0);
+    cutPlane.constant = Infinity;
+    body.material = choppedMat;
+}
 
-    const cur2 = chopper.cur;
+function drawCut(cut: number, fillet: Goods)
+{
+    const x                  = chopTop.x + CUTS[cut];
+    const { g: group, body } = viewOf(fishing.block.fish!);
+    chop(CHOP, cut);
+    chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
+    cutPlane.constant = -x;
+    group.children.forEach(object =>
+    {
+        if (object !== body)
+        {
+            object.visible = object.position.x > CUTS[cut];
+        }
+    });
+    const model = newFillet();
+    model.position.set(x - 0.15, chopTop.y, CHOP.z);
+    pile.show(fillet, model);
+}
 
-    if (!cur2)
+function hide(fish: Fish)
+{
+    const view = viewOf(fish);
+    view.away = true;
+    view.g.visible = false;
+}
+
+let cleaverAtWork = false;
+
+export function drawBlock()
+{
+    const { fish, cutting, through } = fishing.block;
+
+    // the fish has gone by the time its last cut is drawn
+    if (fish || cleaverAtWork)
+    {
+        // the cleaver moves over the next cut and comes down through it
+        blade.position.set(chopTop.x + CUTS[cutting], BLADE_Y - Math.sin(through * Math.PI) * 0.36, CHOP.z);
+    }
+    else
     {
         blade.position.set(BLADE_HOME.x, BLADE_Y, BLADE_HOME.z);
-
-        return;
     }
 
-    chopper.t += dt;
-    const each   = 0.42 / boost('training') / CUTS.length;
-    const i      = Math.min(CUTS.length - 1, Math.floor(chopper.t / each));
-    const x      = chopTop.x + CUTS[i];
-    const factor = Math.min(1, (chopper.t - i * each) / each);
-    // the cleaver moves over the next cut and comes down through it
-    blade.position.set(x, BLADE_Y - Math.sin(factor * Math.PI) * 0.36, CHOP.z);
-    cur2.g.position.copy(chopTop);
-
-    const catchNow = cur2;
-    placeChopper();
-
-    function placeChopper2()
-    {
-        if (!chopper.cur && chopper.queue.length)
-        {
-            const fish3 = chopper.cur = chopper.queue.shift()!;
-            chopper.t = 0;
-            chopper.cuts = 0;
-            fish3.g.position.copy(chopTop);
-            fish3.g.rotation.set(0, 0, 0);
-            cut.constant = Infinity;
-            fish3.body.material = choppedMat;
-        }
-    }
-
-    function placeChopper()
-    {
-        if (chopper.cuts <= i && factor >= UPD_CHOPPER_FACTOR_THRESHOLD)
-        {
-            chopper.cuts++;
-            chop(CHOP, i);
-            chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
-            cut.constant = -x;
-            catchNow.g.children.forEach(object =>
-            {
-                if (object !== catchNow.body)
-                {
-                    object.visible = object.position.x > CUTS[i];
-                }
-            });
-            const mesh2 = newFillet();
-            mesh2.position.set(x - 0.15, chopTop.y, CHOP.z);
-            pile.receive({ mesh: mesh2, dur: 0.32, arc: 1.1 });
-        }
-
-        if (chopper.cuts === CUTS.length && chopper.t >= each * CUTS.length)
-        {
-            incomingFish--;
-            catchNow.state = 'gone';
-            catchNow.re = rand(1, 3);
-            catchNow.g.visible = false;
-            chopper.cur = null;
-        }
-    }
+    cleaverAtWork = fish !== null;
 }

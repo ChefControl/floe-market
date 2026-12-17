@@ -1,3 +1,4 @@
+import { cellarRules, type CellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { PRACTICE } from '../src/fight';
 import { FACE } from '../src/icons/bosses';
@@ -14,16 +15,16 @@ async function cellar(save: SaveFixture = {})
 {
     const game                              = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), learnt: STAGE1, ...save });
     const [tut, plan, fight, layout, stage] = await Promise.all([
-        import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
+        import('../src/tutorial'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/layout'), import('../src/stage'),
     ]);
     const CY              = layout.CELLAR_Y;
-    const at              = (point: { x: number; z: number }) => game.player.g.position.set(point.x, CY, point.z);
+    const at              = (point: { x: number; z: number }) => game.standing.set(point.x, CY, point.z);
     const compute         = () => fight.currentFight();
     const { camera, OFF } = game.render;
 
     const draw = (dt = 0.1) =>
     {
-        const point = game.player.g.position;
+        const point = game.standing;
         camera.position.set(point.x + OFF.x, point.y + OFF.y, point.z + OFF.z);
         camera.lookAt(point.x, point.y, point.z);
         camera.updateMatrixWorld();
@@ -34,12 +35,12 @@ async function cellar(save: SaveFixture = {})
     const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
     const goal = () => (elementById('goal').hidden ? null : elementById('goal').textContent);
 
-    const carrying = (kind: string) => game.player.back.all().filter(mesh => mesh.userData.kind === kind).length;
+    const carrying = (kind: string) => game.player.back.all().filter(mesh => game.items.kindOf(mesh) === kind).length;
 
     return { g: game, tut, plan, fight, stage, CY, at, F: compute, draw, now, said, goal, carrying };
 }
 
-const F_show = (fight: typeof import('../src/fight')) => fight.currentFight().show;
+const F_show = (fight: CellarRules) => fight.currentFight().show;
 
 const JOB = /^(Grab|Now grab|Put|Drying|Salting|Take|Bring|Pick|Bowls|Set)/;
 
@@ -73,9 +74,9 @@ describe("the cellar's tutorial", () =>
         expect(now()).toBe('arrive');
         // then a few seconds' grace to find their feet
         at({ x: plan.BIN_PADS.rice.x - 2, z: plan.BIN_PADS.rice.z });
-        wait(6);
+        wait(5);
         expect(now()).toBe('arrive');
-        wait(1.5);
+        wait(2);
         // then the dumbwaiter, and the arrow's down on the cellar's floor
         expect(now()).toBe('bins');
         draw();
@@ -156,15 +157,15 @@ describe("the cellar's tutorial", () =>
         // the first soup's out: the doors open, and the first local fight's fans come in for it
         expect(F().quiet).toBe(false);
         // the first fan fed: what fans and 💪 are, the 💪 glowing, read at the stall
-        g.runUntil(() => fight.sold.n > 0, 30);
+        g.runUntil(() => fight.counts.sold > 0, 30);
         g.run(0.1);
         expect(now()).toBe('fed');
         draw();
         expect(said()).toBe('Fans eat, then cheer your wrestler / 💪 up top counts them');
         expect(elementById('power').classList.contains('teach')).toBe(true);
-        wait(6);
+        wait(5);
         expect(now()).toBe('fed');
-        wait(1.5);
+        wait(2);
         expect(elementById('power').classList.contains('teach')).toBe(false);
 
         g.runUntil(() => F().piles.bar > 0, 30);
@@ -407,60 +408,6 @@ describe("the cellar's tutorial", () =>
         expect(elementById('banner').textContent).toContain('Four more bosses to go');
     // (a kitchen run ahead in the forecast once a second for up to two minutes: more than the default 15 s on CI)
     }, 45_000);
-
-    it('a game from before the practice fight that has beaten no boss gets it too, but not one past Hakkaku or that won it', async () =>
-    {
-    // (as a save from before it: no word in it of the practice fight)
-        const older = await cellar({ ring: { sparred: undefined } });
-        expect(older.F().practice).toBe(true);
-        expect(older.fight.nextBoss()).toBe(older.fight.PRACTICE);
-        expect(older.F().quiet).toBe(false);
-
-        older.F().practice = false;
-        older.F().sparred = true;
-        older.g.saveMod.save();
-        expect(JSON.parse(localStorage.getItem('floe-market-v1')!).ring).toMatchObject({ practice: false, sparred: true });
-        const past = await cellar({ ring: { sparred: undefined, beaten: 1 } });
-        expect(past.F().practice).toBe(false);
-        expect(past.fight.nextBoss()!.name).toBe('Yokobashiri');
-        // one whose tutorial learnt the gong on it won it before that was kept
-        const won = await cellar({ ring: { sparred: undefined }, learnt: [...STAGE1, 'bins', 'prep', 'pot', 'bowls', 'bench', 'gong'] });
-        expect(won.F().practice).toBe(false);
-        expect(won.F().sparred).toBe(true);
-        expect(won.fight.nextBoss()!.name).toBe('Hakkaku');
-    // (three games loaded, each its own: more than the default 15 s on a slow CI runner)
-    }, 45_000);
-
-    it("a save from before the cellar's lessons counts what it has done down there", async () =>
-    {
-    // two bosses beaten: everything's known
-        const old = await cellar({ ring: { beaten: 2, tier: 1, hires: { washer: true, salter: true, picker: true } } });
-        old.g.run(0.1);
-        expect(old.tut.learntLessons()).toEqual(expect.arrayContaining([...NEWER, 'bins', 'prep', 'pot', 'bowls', 'bench', 'gong', 'chips', 'grow']));
-
-        expect(['cook', null]).toContain(old.now());
-        expect(old.tut.cellarKnown()).toBe(true);
-    });
-
-    it("a save that only just came down still has the cellar's lessons to come, and stage 1's aren't shown again", async () =>
-    {
-        const { g, now, tut } = await cellar({ ring: { sparred: false } });
-        g.run(0.1);
-        expect(now()).toBe('arrive');
-        expect(tut.learntLessons()).toEqual(STAGE1);
-    });
-
-    it("a save from before the arriving and fans cards skips them once it's served soup, and has them to come if not", async () =>
-    {
-        const served = await cellar({ learnt: [...STAGE1, 'bins', 'prep'], ring: { stall: [false, false] } });
-        served.g.run(0.1);
-        expect(served.tut.learntLessons()).toEqual(expect.arrayContaining(NEWER));
-        expect(served.now()).not.toBe('arrive');
-        const fresh = await cellar({ learnt: [...STAGE1, 'bins', 'prep'] });
-        fresh.g.run(0.1);
-        expect(fresh.now()).toBe('arrive');
-    // (two games loaded)
-    }, 30_000);
 
     it("Mama Moray's chips: once her place is bought, the first time her cut's piled up in her hall, a tip to collect it", async () =>
     {

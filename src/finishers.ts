@@ -1,5 +1,5 @@
 import type { Kind } from './creatures';
-import { bossOf, type Finish, finishers, type Rush } from './fight';
+import { bossOf, type Finish, type Rush } from './fight';
 import type { FinishMove } from './finishRig';
 import * as catfish from './finishers/catfish';
 import * as crab from './finishers/crab';
@@ -61,12 +61,3 @@ export function moveOf(rush: Rush | null, finish: Finish): Move | null
 export const animOf = (rush: Rush | null, finish: Finish) => moveOf(rush, finish)?.anim ?? push;
 
 export const landsOf = (rush: Rush | null, finish: Finish) => animOf(rush, finish).lands;
-
-export const hitsOf = (rush: Rush | null, finish: Finish) =>
-{
-    const finishMove = animOf(rush, finish);
-
-    return finishMove.hits ?? finishMove.lands;
-};
-
-finishers.hitsOf = hitsOf;

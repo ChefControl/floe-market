@@ -1,3 +1,4 @@
+import { buyMod } from './atTheShop';
 import { Box3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE, type SaveFixture } from './helpers';
@@ -9,7 +10,7 @@ async function cellar(save: SaveFixture = {})
     const game                = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), money: 1e9, ring: RING_DONE, ...save });
     const looks               = await import('../src/cellarLooks');
     const cellarMod           = await import('../src/cellar');
-    const plan                = await import('../src/cellarPlan');
+    const plan                = await import('../src/ecs/cellarPlan');
     const kitchen             = await import('../src/ringKitchen');
     const { SPOT, SPOT_WAIT } = await import('../src/spotlight');
     game.run(0.1);
@@ -35,7 +36,7 @@ async function cellar(save: SaveFixture = {})
     {
         for (let i = 0; i < count2; i++)
         {
-            expect(game.shop.buyMod(id)).toBe(true);
+            expect(buyMod(game, id)).toBe(true);
         }
 
         game.run(0.05);
@@ -86,7 +87,7 @@ describe('the cellar upgrades\' looks', () =>
         expect(shown('street')).toEqual([1, 2, 3, 3, 3, 3]);
         buy('street', 5);
         expect(shown('street')).toEqual([1, 4, 5, 5, 6, 6, 7, 8]);
-        expect(g.shop.buyMod('street')).toBe(false); // (that's the last)
+        expect(buyMod(g, 'street')).toBe(false); // (that's the last)
     }, 60_000);
 
     it('swaps the soup square\'s bamboo for its own look, and stops at the fourth level', async () =>

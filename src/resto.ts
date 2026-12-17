@@ -1,8 +1,10 @@
+import { RESTO_OPENS } from './ecs/cellar';
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
-import { CY, lights, stallTape } from './cellar';
-import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './cellarPlan';
+import { CY, lights } from './cellar';
+import { isTapeUp } from './ecs/clubWay';
+import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './ecs/cellarPlan';
 import { stallDoor } from './doorway';
-import { currentFight, on, restoLevel } from './fight';
+import { currentFight, restoLevel } from './fight';
 import { apart, dice } from './kit';
 import { lineShows, lineToMama, mamaLeg } from './bowlLine';
 import { CELLAR_STAGE, level, RESTO, stage } from './layout';
@@ -12,11 +14,12 @@ import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { popText } from './ui';
-import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, STAGE_OF_COUNT_2, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
+import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
 
 export { resto, OPENING } from './diningRoom';
 import './diningFixtures';
 import { build } from './diningTables';
+import { simulation } from './simulation';
 
 let built: Built | null = null;
 export interface Ruin { wreck: Group; clearing: Group; patched: Group; mended: Group; closed: Group; crates: number[] }
@@ -31,7 +34,7 @@ let chipsT  = 0;
 let busy    = 0;
 let dressed = -1;
 
-on.resto = (bowls, got) =>
+simulation.cellar.watch.resto = (bowls, got) =>
 {
     // (a bowl down the belt for every few sold: ladled across from the pot onto it, under the floor to her counter)
     sending = Math.min(sending + bowls / 4, 12);
@@ -46,7 +49,7 @@ const stageOf = (count: number) =>
         return 3;
     }
 
-    if (count >= STAGE_OF_COUNT_2)
+    if (count >= RESTO_OPENS)
     {
         return 2;
     }
@@ -338,10 +341,9 @@ export function updResto(dt: number)
         const count = stageOf(restoLevel()) < 2 ? 0 : Math.min(second.diners.length, 2 + Math.round(busy / 8));
         placeSpotNext();
 
-        const torn = currentFight().den.way || stallDoor.torn;
+        const torn = !isTapeUp(simulation);
         second.tapeWhole.visible = !torn;
         second.tapeTorn.visible = torn;
-        stallTape.up = !torn;
         const swing = torn ? 1.25 : 0.55;
         second.stallB.rotation.y += (swing - second.stallB.rotation.y) * Math.min(1, dt * 5);
         const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > LIT_THRESHOLD;

@@ -1,9 +1,11 @@
 import { offerTalk } from './buy';
-import { gamePad, leaveSeat, takeSeat, tipsy } from './casinoKit';
+import { gamePad, leaveSeat, takeSeat } from './casinoKit';
 import { chatter } from './chatter';
 import { CY, parts } from './cellar';
-import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './cellarPlan';
-import { BOSSES, CHIP, currentFight } from './fight';
+import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './ecs/cellarPlan';
+import { canAfford, DRINKS, GUS_DRINK, orderDrink, treatGus, type Drink } from './ecs/clubTables';
+import { simulation } from './simulation';
+import { BOSSES, currentFight } from './fight';
 import { buyHeld } from './input';
 import { found, inUndertow, level } from './layout';
 import { player } from './player';
@@ -12,7 +14,8 @@ import { coin } from './sfx';
 import { bubble, onlyVendor } from './speech';
 import { panel as kitPanel, state } from './uiKit';
 import { d2xz, V } from './util';
-import { wallet } from './wallet';
+
+const { club: tables } = simulation;
 
 for (const regularPart of regularParts)
 {
@@ -39,14 +42,10 @@ export const RUMOURS = [
 ];
 const ALL_BEATEN = 'You beat the lot. They whisper about you.';
 
-export const DRINKS = {
-    tonic: { name: 'Kelp tonic', cost: 2, says: 'Kelp tonic. Clears the head.' },
-    house: { name: 'The Undertow', cost: 10, says: "The house special. Don't stand up too fast." },
-} as const;
-export type Drink = keyof typeof DRINKS;
-
-export const GUS_DRINK = 5;
-export const TIPSY     = 12;
+const MENU: Record<Drink, { name: string; says: string; after: string }> = {
+    tonic: { name: 'Kelp tonic', says: 'Kelp tonic. Clears the head.', after: 'Clear as the deep.' },
+    house: { name: 'The Undertow', says: "The house special. Don't stand up too fast.", after: "Whoa. The floor's moving. Or is it you?" },
+};
 
 const NEAR       = 1.9;
 const WATCH      = 4.5;
@@ -55,8 +54,7 @@ const GUS_OFF    = 0.05;
 // How near Doc or Gus you have to be to speak to them (closer than the others come up to you: they keep to themselves).
 const QUIET_NEAR = 1.1;
 
-const BAR_MARK  = 0.42;
-const BAR_REACH = 0.6;
+const BAR_MARK = 0.42;
 
 // ---------- who's talking ----------
 const ALL: Regular[] = ['al', 'gus', 'coat', 'doc', 'velvet', 'inky'];
@@ -83,26 +81,25 @@ const gusPanel    = elementById('denGus');
 const gusMsg      = elementById('denGusMsg');
 const gusBtn      = elementById('buyGus') as HTMLButtonElement;
 const drinkBtns   = [...barPanel.querySelectorAll<HTMLButtonElement>('[data-drink]')];
-// A drink on its way: which, and how long since Al poured it.
-let pour: { kind: Drink; t: number } | null = null;
-const POUR                                  = { slide: 0.6, drink: 1.6 };
-const afford                                = (cost: number) => wallet.money >= cost * CHIP;
+// Seconds for a drink to slide down the bar.
+const SLIDE_S = 0.6;
 
 function refreshBar()
 {
     for (const drinkBtn of drinkBtns)
     {
-        const distance = DRINKS[drinkBtn.dataset.drink as Drink];
-        drinkBtn.textContent = `${distance.name} · 🐡 ${distance.cost}`;
+        const drink    = drinkBtn.dataset.drink as Drink;
+        const { cost } = DRINKS[drink];
+        drinkBtn.textContent = `${MENU[drink].name} · 🐡 ${cost}`;
 
         const chooseState = () =>
         {
-            if (pour)
+            if (tables.pour)
             {
                 return 'busy';
             }
 
-            if (afford(distance.cost))
+            if (canAfford(tables, cost))
             {
                 return 'ok';
             }
@@ -114,24 +111,21 @@ function refreshBar()
     }
 
     gusBtn.textContent = `Buy Gus a drink · 🐡 ${GUS_DRINK}`;
-    state(gusBtn, afford(GUS_DRINK) ? 'ok' : 'broke');
+    state(gusBtn, canAfford(tables, GUS_DRINK) ? 'ok' : 'broke');
 }
 
-export function buyDrink(kind: Drink)
+export function buyDrink(drink: Drink)
 {
-    const distance = DRINKS[kind];
-
-    if (pour || !afford(distance.cost))
+    if (!orderDrink(tables, drink))
     {
         return false;
     }
 
-    wallet.money -= distance.cost * CHIP;
+    const { says } = MENU[drink];
     coin();
-    pour = { kind, t: 0 };
     glass.visible = true;
-    say('al', distance.says);
-    barMsg.textContent = distance.says;
+    say('al', says);
+    barMsg.textContent = says;
     refreshBar();
 
     return true;
@@ -139,36 +133,22 @@ export function buyDrink(kind: Drink)
 
 drinkBtns.forEach(button => button.addEventListener('click', () => buyDrink(button.dataset.drink as Drink)));
 
-function drunk()
+tables.watch.drunk = drink =>
 {
-    const kind = pour!.kind;
-    pour = null;
     glass.visible = false;
-
-    if (kind === 'house')
-    {
-        tipsy.t = TIPSY;
-        barMsg.textContent = 'Whoa. The floor\'s moving. Or is it you?';
-    }
-    else
-    {
-        tipsy.t = 0;
-        barMsg.textContent = 'Clear as the deep.';
-    }
-
+    barMsg.textContent = MENU[drink].after;
     refreshBar();
-}
+};
 
 export const rumour = () => (currentFight().beaten < BOSSES.length ? `${BOSSES[currentFight().beaten].face} ${RUMOURS[currentFight().beaten]}` : ALL_BEATEN);
 
 export function buyGus()
 {
-    if (!afford(GUS_DRINK))
+    if (!treatGus(tables))
     {
         return false;
     }
 
-    wallet.money -= GUS_DRINK * CHIP;
     coin();
     const label = rumour();
     say('gus', label);
@@ -180,27 +160,20 @@ export function buyGus()
 
 gusBtn.addEventListener('click', () => buyGus());
 
-const here   = () => level.down && found.den;
-const barPad = gamePad({ at:     DRINK_PAD, icon:   '🍸', panel:  barPanel, height: {
+const { bar: seat } = tables.seats;
+
+const barPad = gamePad({ seat, at:    DRINK_PAD, icon:  '🍸', panel: barPanel, game:  {
     opened()
     {
         barMsg.textContent = 'Angler Al wipes the counter. "What\'ll it be?"';
         refreshBar();
         say('al', nextLine('al'));
     },
-    closed()
-    {
-        if (pour)
-        {
-            drunk();
-        }
-    },
     greet()
     {},
-    live: () => !!pour,
     say:  text => say('al', text),
     away: 'Hey, your drink!',
-}, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, reach: BAR_REACH });
+}, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 } });
 
 const gus     = BAR_STOOLS[3];
 const gusView = { at: V(gus.x, CY + 1.2, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
@@ -248,7 +221,7 @@ const tmp   = V(0, 0, 0);
 
 export function updClub(dt: number)
 {
-    const atBar = barPad.upd(dt);
+    const atBar = seat.taken;
 
     // (at Al's pad, or talking to Gus, theirs is the only bubble up: speech.ts)
     const chooseOnlyVendor = () =>
@@ -276,17 +249,11 @@ export function updClub(dt: number)
     const point  = player.g.position;
     const inRoom = level.down && inDen(point);
 
-    if (pour)
+    if (tables.pour)
     {
-        pour.t += dt;
-        const factor = Math.min(1, pour.t / POUR.slide);
+        const factor = Math.min(1, tables.pour.t / SLIDE_S);
         const entry  = 1 - (1 - factor) ** 3;
         glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * entry, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * entry);
-
-        if (pour.t >= POUR.drink)
-        {
-            drunk();
-        }
     }
 
     // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)

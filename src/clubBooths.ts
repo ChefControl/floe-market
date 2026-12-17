@@ -1,5 +1,5 @@
 import { AdditiveBlending, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, TubeGeometry } from 'three';
-import { BAND, BANDSTAND, BOOTHS, DESKS, LEDGER, STAGE } from './cellarPlan';
+import { BAND, BANDSTAND, BOOTHS, DESKS, LEDGER, STAGE } from './ecs/cellarPlan';
 import { DEN, DOORS, LOANS, VIP } from './layout';
 import { type CanvasTex, canvasTex, FONT, G, mesh } from './render';
 import { BANQUETTE_POSITION_COUNT, CELLAR_INDEX_LIMIT_2, CELLAR_INDEX_LIMIT_3, CELLAR_ROTATION_COUNT, CELLAR_SCALE_COUNT_5, CELLAR_SCALE_COUNT_6, CELLAR_STEP_COUNT_5, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_THRESHOLD_VALUE, CY, WOOD_DARK, add, box, compute, glow } from './cellarFloor';

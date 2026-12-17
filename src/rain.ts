@@ -5,26 +5,31 @@ import {
 import { decal, drawPad } from './decals';
 import { chimney } from './fx';
 import { at, Build, detail, pack, quietly, seasonLayer } from './kit';
+import { HER_DOOR, RAIN_PAD } from './ecs/home';
 import { player } from './player';
+import { simulation } from './simulation';
 import { HALL_BOX, HOUSE_PATH_Z, YARD } from './layout';
 import { bake, G, hemi, mat, mesh, type Part, scene, sky, sun } from './render';
 import { PAL, seasonal, shelter } from './season';
 import { singerLook } from './singer';
 import { house, type Lit, mailbox, pathEdging, picketFence, streetLamp } from './propsWorld';
 import { popText } from './ui';
-import { d2xz, FY, V } from './util';
+import { FY, V } from './util';
 import { ROAD1_X, ROAD2_X, ROAD_HALF, treeGroup } from './world';
+
+export { RAIN_PAD } from './ecs/home';
+
+const { home } = simulation;
 
 const BUILD_THRESHOLD = 0.6;
 const FREE_THRESHOLD  = 0.1;
 
-const HOUSE = { x: 26.4, z: HOUSE_PATH_Z, w: 4, d: 5.6, h: 2.5 };
+const HOUSE = { ...HER_DOOR, w: 4, d: 5.6, h: 2.5 };
 const FRONT = HOUSE.x - HOUSE.w / 2;
 
 const LAWN_X0 = YARD.x0 - 0.6;
 const DECK_X1 = 8;
 
-export const RAIN_PAD = { x: 21.6, z: HOUSE_PATH_Z, r: 0.95 };
 // The front yard (behind a low picket fence with a gate where the path comes in) and the path are in layout.ts.
 
 const pathMat = seasonal(PAL.path);
@@ -298,8 +303,7 @@ const DROPS  = 1800;
 
 const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 
-const RAIN_IN  = 2.5;
-const RAIN_OUT = 3;
+const SONG_OUT = 3;
 const drops    = new Float32Array(DROPS * 3);
 
 // Spread evenly with a low-discrepancy sequence: no Math.random, so the rest of the game's randomness is untouched.
@@ -321,16 +325,11 @@ scene.add(rain);
 
 const storm = new Color(0x5E6B77);
 
-let rainK = 0;
+export const rainIntensity = () => home.rain;
 
-export function rainIntensity()
+function updRain(dt: number)
 {
-    return rainK;
-}
-
-function updRain(dt: number, on: boolean)
-{
-    rainK = on ? Math.min(1, rainK + dt / RAIN_IN) : Math.max(0, rainK - dt / RAIN_OUT);
+    const rainK = home.rain;
     (scene.background as Color).lerpColors(sky.bg, storm, rainK);
     scene.fog!.color.lerpColors(sky.bg, storm, rainK);
     hemi.intensity = sky.hemi * (1 - 0.45 * rainK);
@@ -389,12 +388,8 @@ const tears   = [0, 1, 2, 3].map(i =>
 const TEAR = 0.8;
 let cryT   = 0;
 let sobT   = 0;
+// Whether they're drawn crying.
 let crying = false;
-
-export function isCrying()
-{
-    return crying;
-}
 
 const dressAsSinger = singerLook(player.g);
 
@@ -428,10 +423,7 @@ function updCrying(dt: number)
     {
         if (!player.moving)
         {
-            // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
-            let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
-            dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-            player.h += dh * Math.min(1, dt * 3);
+            // They face her window, and wipe the tears with one hand, shoulders shaking.
             player.g.rotation.y = player.h;
 
             if (!player.back.totalCount)
@@ -462,7 +454,7 @@ const panel = document.getElementById('rain')!;
 // Rain, tears and the song while the player stands in the circle in front of her house.
 export function updHouse(dt: number)
 {
-    const on = d2xz(player.g.position, RAIN_PAD) < RAIN_PAD.r * RAIN_PAD.r;
+    const on = home.isCrying;
 
     if (on !== crying)
     {
@@ -473,7 +465,7 @@ export function updHouse(dt: number)
         sobT = 0.6;
     }
 
-    updRain(dt, on);
+    updRain(dt);
     updCrying(dt);
-    songK = on ? Math.min(1, songK + dt / SONG_IN) : Math.max(0, songK - dt / RAIN_OUT);
+    songK = on ? Math.min(1, songK + dt / SONG_IN) : Math.max(0, songK - dt / SONG_OUT);
 }

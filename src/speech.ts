@@ -1,12 +1,11 @@
 import { type Object3D, Sprite, SpriteMaterial, Vector3 } from 'three';
+import { readFor } from './ecs/speaking';
 import { camera, canvasTex, FONT, rr } from './render';
 import { viewSize } from './viewSize';
 
 const winner  = 512;
 const height2 = 200;
 const FADE    = 0.25;
-
-export const readFor = (text: string) => 2.5 + text.length * 0.1;
 
 const MOST      = 0.13;
 const MOST_WIDE = 0.5;

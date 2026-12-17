@@ -3,7 +3,7 @@ import { CY, parts } from './cellar';
 import { updCrowd } from './crowd';
 import { updClub } from './club';
 import { updDoorway } from './doorway';
-import { type Booth, BOOTH_PADS, BOOTHS, GUARDS } from './cellarPlan';
+import { type Booth, BOOTH_PADS, BOOTHS, GUARDS } from './ecs/cellarPlan';
 import { chatter } from './chatter';
 import { decal, drawPad } from './decals';
 import { eddieSays, updEddie } from './eddie';
@@ -108,9 +108,9 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
 
     if (!held)
     {
-        updMonte(dt);
-        updEddie(dt);
-        updLoans(dt);
+        updMonte();
+        updEddie();
+        updLoans();
     }
 
     updClub(dt);

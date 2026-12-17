@@ -1,20 +1,7 @@
-export const wallet = {
-    money: 0,
+// The player's money, for the parts of the game that haven't moved to src/ecs.
+import { earn } from './ecs/money';
+import { simulation } from './simulation';
 
-    inFlight: 0,
+export const { wallet } = simulation;
 
-    best: 0,
-
-    bumpT: 0,
-};
-
-export function addMoney(value: number)
-{
-    wallet.money += value;
-    wallet.bumpT = 0.12;
-
-    if (wallet.money > wallet.best)
-    {
-        wallet.best = wallet.money;
-    }
-}
+export const addMoney = (value: number) => earn(wallet, value);

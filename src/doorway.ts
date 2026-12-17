@@ -1,18 +1,18 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
 import { parts } from './cellar';
-import { CLUB_DOOR, CLUB_WAY, STALL } from './cellarPlan';
+import { CLUB_DOOR, STALL } from './ecs/cellarPlan';
+import { closenessAt, isInside } from './ecs/closeness';
 import { updFog } from './clubFog';
 import { CARDS, DEN, found, level, LOANS, LOO, VIP } from './layout';
 import { club } from './noir';
 import { player } from './player';
+import { simulation } from './simulation';
 import { G, mesh } from './render';
 import { bubble } from './speech';
 import { staging, view } from './stageView';
-import type { Vector3 } from 'three';
 
 const DOORWAY_STEP_COUNT               = 16;
 const UPD_DOORWAY_VIEW_CLOSE_THRESHOLD = 0.995;
-const UPD_DOORWAY_THRESHOLD            = 0.005;
 
 const MID = { x: CLUB_DOOR.x, z: (CLUB_DOOR.z0 + CLUB_DOOR.z1) / 2 };
 
@@ -56,12 +56,7 @@ const shade = document.getElementById('tunnelShade')!;
 
 let closer = false;
 
-export const CLOSE = { loo: 0.78, club: 0.55 };
-const inside       = (point: { x: number; z: number }, radius: { x0: number; x1: number; z0: number; z1: number }, model = 0.3) => point.x > radius.x0 - model && point.x < radius.x1 + model && point.z > radius.z0 - model && point.z < radius.z1 + model;
-
-const inClub = (vector: Vector3) => [DEN, LOANS, CARDS, VIP, CLUB_WAY].some(radius => inside(vector, radius));
-
-export const stallDoor = { open: 0, torn: false, flicker: 0 };
+export const stallDoor = { open: 0, flicker: 0 };
 
 export function updDoorway(dt: number)
 {
@@ -69,26 +64,11 @@ export function updDoorway(dt: number)
     const down  = level.down;
     updFog(dt);
     // the dark closing in in the out-of-order stall, once there's something behind it (not while it's open on the club)
-    const inStall = down && found.den && inside(point, STALL, 0);
+    const inStall = down && found.den && isInside(point, STALL, 0);
     shade.style.opacity = String(inStall ? 0.55 * (1 - stallDoor.open * 0.6) : 0);
 
     // the view coming in closer in the restroom, closer still in the club (not while an upgrade has the camera)
-    const chooseClose = () =>
-    {
-        if (down && inside(point, LOO, 0))
-        {
-            return CLOSE.loo;
-        }
-
-        if (down && found.den && inClub(point))
-        {
-            return CLOSE.club;
-        }
-
-        return 0;
-    };
-
-    const close = chooseClose();
+    const close = closenessAt(simulation.places, simulation.player);
 
     // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
     advanceStride();
@@ -100,7 +80,7 @@ export function updDoorway(dt: number)
 
     function advanceStride()
     {
-        if (close && !staging())
+        if (close < 1 && !staging())
         {
             closer = true;
             view.close += (close - view.close) * Math.min(1, dt * 2.5);
@@ -114,15 +94,6 @@ export function updDoorway(dt: number)
                 view.close = 1;
                 closer = false;
             }
-        }
-
-        // the player's stride shortened as the view comes in (eased alongside it), so a room's as big on foot as it looks
-        const stride = close || 1;
-        player.stride += (stride - player.stride) * Math.min(1, dt * 2.5);
-
-        if (Math.abs(player.stride - stride) < UPD_DOORWAY_THRESHOLD)
-        {
-            player.stride = stride;
         }
     }
 }
@@ -154,7 +125,7 @@ export function clubHeard(point: { x: number; z: number })
             return { k: 1, muffle: 0.45, vol: 0.8 };
         }
 
-        if (!inside(point, LOO, 0.3))
+        if (!isInside(point, LOO))
         {
             return { k: 0, muffle: 1, vol: 1 };
         }

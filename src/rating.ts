@@ -1,51 +1,11 @@
-const STARS_FOR_LEFT_THRESHOLD   = 0.6;
-const STARS_FOR_LEFT_THRESHOLD_2 = 0.35;
-const STARS_FOR_LEFT_THRESHOLD_3 = 0.1;
-// Market rating: every customer leaves a 1–5★ review, and the rating is the average of the latest ones.
+// The rating of the game being played (src/ecs/rating.ts), for the parts that haven't moved to src/ecs.
+import * as rules from './ecs/rating';
+import { simulation } from './simulation';
 
-export const WINDOW = 20;
-// Missing reviews count as 3★, so a new market starts at ★3.0 and one happy customer can't max it out.
-const NEUTRAL = 3;
+export { starsFor, WINDOW } from './ecs/rating';
 
-export const reviews: number[] = [];
+export const { reviews } = simulation;
 
-export function addReview(stars: number)
-{
-    reviews.push(stars);
-
-    if (reviews.length > WINDOW)
-    {
-        reviews.shift();
-    }
-}
-
-export function rating()
-{
-    const sum = reviews.reduce((total, radius) => total + radius, 0) + (WINDOW - reviews.length) * NEUTRAL;
-
-    return Math.round(sum / WINDOW * 10) / 10;
-}
-
-export const demand = () => 0.6 + 0.2 * (rating() - 1);
-
-export function starsFor(left: number)
-{
-    {
-        if (left >= STARS_FOR_LEFT_THRESHOLD)
-        {
-            return 5;
-        }
-
-        if (left >= STARS_FOR_LEFT_THRESHOLD_2)
-        {
-            return 4;
-        }
-
-        if (left > STARS_FOR_LEFT_THRESHOLD_3)
-        {
-            return 3;
-        }
-
-        return 2;
-    }
-}
+export const addReview = (stars: number) => rules.addReview(reviews, stars);
+export const rating    = () => rules.ratingOf(reviews);
+export const demand    = () => rules.demandOf(reviews);

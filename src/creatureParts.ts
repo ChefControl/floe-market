@@ -1,5 +1,6 @@
 import { BoxGeometry, CircleGeometry, ConeGeometry, Euler, ExtrudeGeometry, type Group, Matrix4, type Object3D, Quaternion, Shape, SphereGeometry, Vector3 } from 'three';
 import { Build, K, quietly, shade } from './kit';
+import type { Monster } from './ecs/cellarNumbers';
 import type { Pose, RikishiModel } from './rikishi';
 
 const SPOTS_VECTOR2_LENGTH_SQ_THRESHOLD           = 0.05;
@@ -27,7 +28,7 @@ export const PUFFER_VECTOR2_Z_THRESHOLD_2         = 0.4;
 export const KEEP_VECTOR2_Z_THRESHOLD_4           = 0.5;
 export const ANIM_PUFF_THRESHOLD                  = 0.02;
 export const ANIM_RIKISHI_MODEL_AGITATE_THRESHOLD = 0.05;
-export type Kind = 'octopus' | 'crab' | 'catfish' | 'shark' | 'puffer';
+export type Kind = Monster;
 export interface Look { skin: number; belt: number; kind?: Kind; under?: number; shell?: number; back?: number }
 
 export const LOOKS: Record<Kind, Look> = {

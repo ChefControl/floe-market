@@ -1,7 +1,10 @@
+import { DOORWAY as DOOR } from './ecs/salonPlan';
+
+export { BAR, DOORWAY as DOOR, PALMS, SLOT_ROW as ROW, STOOL_X } from './ecs/salonPlan';
 import { BoxGeometry, Euler, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Quaternion, Shape, ShapeGeometry, Vector3, RepeatWrapping, type Material } from 'three';
 import { allYear, Person, SUITS } from './characters';
 import { K } from './kit';
-import { DECKS, SALON, SHIP, UPPER } from './layout';
+import { SALON, SHIP, UPPER } from './layout';
 import { bake, bakePainted, canvasTex, FONT, G, mesh, type Part } from './render';
 import { FY, V } from './util';
 import { crowd, DRESSES, rng } from './wardrobe';
@@ -27,11 +30,6 @@ export const GOLD                                = 0xE3B23C;
 const WHITE                                      = 0xFFFFFF;
 const PAPER                                      = 0x6E1A26;
 const WIN                                        = { pitch: 1.3, w: 1.2, sill: 0.45, head: 2.0 };
-export const DOOR                                = DECKS.stairs.half + 0.2;
-export const BAR                                 = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1, -1.05, 0, 1.05, 2.1] };
-export const STOOL_X                             = BAR.x + 0.55;
-export const ROW                                 = { x: SALON.x1 - 0.42, zs: [-2.55, -1.7] };
-export const PALMS                               = [[SALON.x1 - 0.26, SALON.side - 0.24]];
 // Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone.
 export const dice = rng(0xCA5170);
 

@@ -1,28 +1,26 @@
-import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry, type Vector3 } from 'three';
-import { cellar, KITCHEN_BINS } from './cellar';
+import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry } from 'three';
+import { cellar } from './cellar';
+import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
+import { reach } from './ecs/hands';
 import { isTouch } from './hint';
-import { fly } from './holder';
+import { fly, keepModel } from './holder';
 import { keyHeld } from './input';
-import { level, pushOutOfBox, stage, type StageN, TERRACES } from './layout';
+import { stage } from './layout';
 import { player } from './player';
 import { G, mesh, scene } from './render';
 import { toss as clunk } from './sfx';
 import type { TipContent } from './ui';
-import { d2xz, FY, V, type XZ } from './util';
+import { V } from './util';
+import { simulation } from './simulation';
 
 interface Bin {
-    at: Vector3;
-
-    stage: StageN;
-    down:  boolean;
-    g:     Group;
+    spot: BinSpot;
+    g:    Group;
 
     lid:  Group;
     open: number;
     hold: number;
 }
-
-const NEAR = 1.1;
 
 const part = ({ group, geo, color: color2, x, y, z, sx, sy, sz }: { group: Group; geo: Parameters<typeof mesh>[0]['geo']; color: number; x: number; y: number; z: number; sx: number; sy: number; sz: number }) =>
 {
@@ -87,76 +85,63 @@ function drum(group: Group)
     return hinge(group, height, 0.64);
 }
 
-function bin({ at, stageN, down, make, turn }: { at: Vector3; stageN: StageN; down: boolean; make: (group: Group) => Group; turn: number }): Bin
-{
-    const group = new Group();
-    group.position.copy(at);
-    group.rotation.y = turn;
-    const lid = make(group);
-    (down ? cellar : scene).add(group);
-
-    return { at, stage: stageN, down, g: group, lid, open: 0, hold: 0 };
-}
-
-export const BINS: Bin[] = [
-    bin({ at: V(2.65, FY, -5.95), stageN: 1, down: false, make: pedal, turn: -0.4 }),
-    bin({ at: V(-11.7, 0.06, -2.6), stageN: 2, down: false, make: pedal, turn: Math.PI / 2 }),
-
-    bin({ at: V(-12.65, TERRACES[0].top, 4.7), stageN: 2, down: false, make: pedal, turn: Math.PI / 2 }),
-    ...KITCHEN_BINS.map((at, i) => bin({ at, stageN: 3, down: true, make: drum, turn: 0.6 + i })),
+// How each of them looks, in the order of BIN_SPOTS.
+const LOOKS = [
+    { make: pedal, turn: -0.4 },
+    { make: pedal, turn: Math.PI / 2 },
+    { make: pedal, turn: Math.PI / 2 },
+    { make: drum, turn: 0.6 },
+    { make: drum, turn: 1.6 },
 ];
 
-export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
-
-let tossed  = false;
-let inReach = false;
-
-export function mayPick({ inside }: { inside: boolean })
+export const BINS: Bin[] = BIN_SPOTS.map((spot, i) =>
 {
-    if (inside)
-    {
-        inReach = true;
-    }
+    const { make, turn } = LOOKS[i];
+    const group          = new Group();
+    group.position.copy(spot);
+    group.rotation.y = turn;
+    const lid = make(group);
+    (spot.down ? cellar : scene).add(group);
 
-    return inside && !tossed;
+    return { spot, g: group, lid, open: 0, hold: 0 };
+});
+
+function binHere()
+{
+    const spot = binNear(simulation.places, simulation.player);
+
+    return spot && BINS[BIN_SPOTS.indexOf(spot)];
 }
 
-export function toss(second: Bin)
+export const mayPick = ({ inside }: { inside: boolean }) => reach(simulation.hands, inside);
+
+export function toss()
 {
-    let i = 0;
+    const spot = binToUse(simulation);
 
-    while (player.back.items.length)
-    {
-        const mesh2 = player.back.take()!;
-        fly({ object: mesh2, toFn: () => V(second.at.x, second.at.y + 0.8, second.at.z), dur: 0.28 + i * 0.015, arc: 0.5, done: () => scene.remove(mesh2) });
-        i++;
-    }
-
-    if (!i)
+    if (!spot)
     {
         return;
     }
 
-    tossed = true;
+    const { x, y, z } = spot;
+    const thrown      = simulation.hands.arms.landed.slice().reverse();
+
+    for (const [i, goods] of thrown.entries())
+    {
+        const mesh2 = keepModel(goods);
+        fly({ object: mesh2, toFn: () => V(x, y + 0.8, z), dur: 0.28 + i * 0.015, arc: 0.5, done: () => scene.remove(mesh2) });
+    }
+
+    throwAway(simulation);
     player.back.layout(player.h);
-    second.hold = 0.7;
-    clunk(second.at);
+    BINS[BIN_SPOTS.indexOf(spot)].hold = 0.7;
+    clunk(spot);
 }
 
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
 // The bin's tip, when the player's at one with something in their arms.
-export const binTip = (point: XZ) => (player.back.totalCount && binAt(point) ? TIP : null);
-
-export function collideBins(point: XZ)
-{
-    for (const second of BINS)
-    {
-        if (!second.down && stage.n >= second.stage)
-        {
-            pushOutOfBox({ point, cx: second.at.x, cz: second.at.z, hx: 0.6, hz: 0.6 });
-        }
-    }
-}
+export const binTip = () => (player.back.totalCount && binHere() ? TIP : null);
 
 // ---------- every frame ----------
 const btn   = document.getElementById('toss')!;
@@ -164,35 +149,22 @@ const touch = isTouch();
 btn.addEventListener('pointerdown', event =>
 {
     event.preventDefault();
-    const second = binAt(player.g.position);
-
-    if (second)
-    {
-        toss(second);
-    }
+    toss();
 });
 btn.addEventListener('contextmenu', event => event.preventDefault());
 let wasE = false;
 
 export function updBins(dt: number)
 {
-    // (out of every place's reach since the last frame: free to pick up again)
-    if (!inReach)
-    {
-        tossed = false;
-    }
-
-    inReach = false;
-
     for (const second of BINS)
     {
-        second.g.visible = stage.n >= second.stage;
+        second.g.visible = stage.n >= second.spot.stage;
         second.hold = Math.max(0, second.hold - dt);
         second.open += ((second.hold > 0 ? 1 : 0) - second.open) * Math.min(1, dt * (second.hold > 0 ? 16 : 6));
         second.lid.rotation.x = -second.open * 1.7;
     }
 
-    const at   = player.held ? null : binAt(player.g.position);
+    const at   = player.held ? null : binHere();
     const full = player.back.totalCount > 0;
     btn.hidden = !(touch && at && full);
     // E pressed (not held: a held E is for buying, on a tile)
@@ -200,7 +172,7 @@ export function updBins(dt: number)
 
     if (enabled && !wasE && at && full)
     {
-        toss(at);
+        toss();
     }
 
     wasE = enabled;

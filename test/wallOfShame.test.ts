@@ -1,10 +1,11 @@
+import { SHAME_PAD } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
-import { WHEEL } from '../src/roulette';
-import { bought, loadGame } from './helpers';
+import { WHEEL } from '../src/ecs/roulette';
+import { bought, loadGame, rigLuck } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
-const rig  = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
+const rig  = (count: number) => rigLuck((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 const rows = () => [...elementById('shameList').querySelectorAll('li')].map(li => li.textContent);
 
 async function aboard(money: number)
@@ -16,7 +17,7 @@ async function aboard(money: number)
 
     const toPad = () =>
     {
-        game2.placePlayer(SHIP.x + wall.SHAME_PAD.x, SHIP.z + wall.SHAME_PAD.z);
+        game2.placePlayer(SHIP.x + SHAME_PAD.x, SHIP.z + SHAME_PAD.z);
         game2.run(0.1);
     };
 
@@ -43,6 +44,7 @@ describe('the wall of shame', () =>
         expect(elementById('shameCardMsg').textContent).toBe('The worst bets ever made here');
         toRoulette();
         expect(elementById('shameCard').hidden).toBe(true);
+        g.play();
         rig(0);
         document.querySelector<HTMLButtonElement>('#spin')!.click();
         g.run(7);
