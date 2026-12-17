@@ -8,6 +8,7 @@ import { GAMES } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { give } from '../../src/ecs/purchase';
 import { spinWheel, SPIN_TIME } from '../../src/ecs/roulette';
+import { saveGame } from '../../src/ecs/save';
 import { GRACE } from '../../src/ecs/seats';
 import { pullLever } from '../../src/ecs/slots';
 import { upgradeOf } from '../../src/ecs/upgrades';
@@ -122,6 +123,48 @@ describe('a spin', () =>
         expect(money()).toEqual([900, 1000]);
         run(0.2);
         expect(money()).toEqual([1900, 0]);
+    });
+});
+
+describe('a save in the middle of a round', () =>
+{
+    const savedMoney = () => saveGame(game, { savedAt: 0, look: null }).money;
+
+    it('has the win of a wheel that is still spinning', () =>
+    {
+        sitAt('roulette');
+        luck = 1.5 / 37; // 32, red
+        spinWheel(game.casino, { bet: 'red', stake: 100 });
+        expect([game.wallet.money, savedMoney()]).toEqual([900, 1100]);
+        stepOff();
+        run(1);
+        expect(savedMoney()).toBe(1100);
+        run(SPIN_TIME);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('has the jackpot of a machine that is still turning, even for who has stepped off', () =>
+    {
+        sitAt('slots');
+        luck = 0;
+        pullLever(game.casino, 100);
+        const won = savedMoney();
+        expect(won).toBeGreaterThan(1000);
+        stepOff();
+        run(0.5);
+        expect(savedMoney()).toBe(won);
+        run(5);
+        expect(money()).toEqual([won, 0]);
+    });
+
+    it('has what standing on the hand would win', () =>
+    {
+        sitAt('blackjack');
+        deal(10, 10, 9, 7); // 19 against 17
+        expect([game.wallet.money, savedMoney()]).toEqual([900, 1100]);
+        run(4);
+        stand(game.casino);
+        expect(savedMoney()).toBe(1100);
     });
 });
 

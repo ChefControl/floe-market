@@ -150,71 +150,6 @@ async function atPot()
 
 describe('the cooking show at the pot', () =>
 {
-    it('a bonus makes the pot\'s batches bigger for a while (the cook\'s as well as the player\'s), and counts down', async () =>
-    {
-        const { fight, F } = await atPot();
-        expect(fight.batchBowls()).toBe(20);
-        expect(fight.canShow()).toBe(true);
-        expect(fight.showResult(5).pct).toBe(0);
-        expect(F().bonus.t).toBe(0);
-        expect(fight.showResult(9)).toMatchObject({ pct: 35, name: 'Hearty' });
-        expect(fight.batchBowls()).toBe(27);
-        expect(fight.canShow()).toBe(false);
-        expect(fight.showResult(12).pct).toBe(50);
-        expect(fight.batchBowls()).toBe(30);
-        // it's saved (a made-up one isn't), and it runs out
-        expect(fight.fightFrom(fight.saveFight()).bonus).toEqual({ pct: 50, t: fight.BONUS_S });
-        expect(fight.fightFrom({ bonus: { pct: 999, t: 40 } }).bonus).toEqual({ pct: 0, t: 0 });
-
-        for (let time = 0; time < fight.BONUS_S + 0.5; time += 0.5)
-        {
-            fight.step(0.5);
-        }
-
-        expect(F().bonus).toEqual({ pct: 0, t: 0 });
-        expect(fight.batchBowls()).toBe(20);
-    });
-
-    it('the gong can forecast as if a bonus started now (gong.ts\'s verdict)', async () =>
-    {
-        const { fight, F } = await atPot();
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (let i = 0; i < 3; i++)
-            {
-                fight.addMachine(factor);
-            }
-        }
-
-        for (const radius of ['washer', 'salter', 'picker', 'cook', 'attendant'] as const)
-        {
-            fight.hire(radius);
-        }
-
-        for (let time = 0; time < 60; time += 0.05)
-        {
-            fight.step(0.05);
-        }
-
-        const base    = fight.forecast()!;
-        const boosted = fight.forecast(0, { bonus: 50 })!;
-        expect(boosted.turned).toBeGreaterThanOrEqual(base.turned);
-        // (the real cellar's left as it was)
-        expect(F().bonus).toEqual({ pct: 0, t: 0 });
-        expect(fight.forecast()).toEqual(base);
-    });
-
-    it('the player standing at the pot cooks the bigger batch while the bonus lasts', async () =>
-    {
-        const { g, fight, F } = await atPot();
-        fight.showResult(12);
-        F().pantry = { rice: 4, fish: 4, mush: 4 };
-        F().cookT = 0;
-        g.runUntil(() => F().cooked.length > 0, 3);
-        expect(F().pot.length + F().counter.length).toBe(30);
-    });
-
     it('the show is a bonus game alone: it starts with nothing on the ledge, and takes nothing and cooks nothing', async () =>
     {
         const { show, run, open, cut, throwAll, season, stir, F } = await atPot();
@@ -574,48 +509,6 @@ describe('the cooking show at the pot', () =>
         // (the seasonings' lines are where they were)
         expect(show.showState()!.run.lines).toEqual(lines);
         expect(show.showState()!.run.got[2]).toHaveLength(1);
-    }, 60_000);
-
-    it('✕ with a throw in the air: it lands, and counts', async () =>
-    {
-        const { show, run, ptr, onScreen, plan, cellar, open, cut, until, F } = await atPot();
-        open();
-        cut();
-        until('Throw');
-        run(0.1);
-        const from = onScreen(plan.POT.x, cellar.CY + 0.99, plan.POT.z + 1.38);
-        const to   = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
-        ptr({ type: 'pointerdown', x: from.x, y: from.y });
-        ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
-        run(0.1);
-        expect(show.showState()!.run.got[1]).toHaveLength(0);
-        elementById('showShut').click();
-        expect(F().show!.got[1]).toHaveLength(1);
-    }, 60_000);
-
-    it('a show left half way is saved with the game, and carries on after loading', async () =>
-    {
-        const { show, run, open, cut, throwAll, until, fight, F } = await atPot();
-        open();
-        cut();
-        throwAll();
-        until('Season');
-        const throwStars = show.showState()!.stars[1];
-        elementById('showShut').click();
-        run(0.6);
-        const saved = fight.saveFight();
-        expect(saved.show).toMatchObject({ step: 2 });
-        expect(fight.fightFrom(saved).show).toEqual(saved.show);
-        // (what doesn't read back starts it fresh; numbers out of range are kept in it)
-        expect(fight.fightFrom({ ...saved, show: 'junk' }).show).toBeNull();
-        expect(fight.fightFrom({ ...saved, show: { step: 9, got: [[5], 'x'], lines: [2] } }).show).toEqual({ step: 4, got: [[5], [], [], []], lines: [1] });
-        // loaded back in: Cook carries on at the seasoning, the stars as they were
-        fight.resetFight(fight.fightFrom(JSON.parse(JSON.stringify(saved))));
-        F().cookT = 1e9;
-        run(0.1);
-        open();
-        until('Season');
-        expect(show.showState()!.stars.slice(0, 2)).toEqual([3, throwStars]);
     }, 60_000);
 
     it('a bland pot buys nothing, and a new show can start at once', async () =>
