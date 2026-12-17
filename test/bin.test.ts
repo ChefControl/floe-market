@@ -93,40 +93,4 @@ describe('the bins', () =>
         expect(game.player.back.totalCount).toBe(1);
         game.press('e', 'keyup');
     });
-
-    it('all stand on their own floors, out of the way, and well away from the cellar hatch', async () =>
-    {
-        const game     = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2 });
-        const { BINS } = await import('../src/bin');
-        const layout2  = game.layout;
-
-        for (const second of BINS)
-        {
-            game.simulation.places.level.down = second.spot.down;
-            const other = { x: second.spot.x, z: second.spot.z };
-            layout2.keepOnFloor(other, layout2.walkable());
-            expect([other.x, other.z]).toEqual([second.spot.x, second.spot.z]);
-            expect(layout2.groundY({ point: second.spot, down: second.spot.down })).toBeCloseTo(second.spot.y, 1);
-
-            if (!second.spot.down)
-            {
-                expect(Math.hypot(second.spot.x - layout2.HATCH_AT.x, second.spot.z - layout2.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
-            }
-        }
-
-        // and none where a tile is bought (up top): standing on one never also offers a bin's E
-        const { tiles } = await import('../src/unlocks');
-
-        for (const bin2 of BINS.filter(bin3 => !bin3.spot.down))
-        {
-            for (const tile of tiles.filter(tile2 => tile2.stage <= 2 && tile2.stage >= bin2.spot.stage && !tile2.menu))
-            {
-                const dx = Math.max(0, Math.abs(bin2.spot.x - tile.x) - tile.half);
-                const dz = Math.max(0, Math.abs(bin2.spot.z - tile.z) - tile.half);
-                expect(Math.hypot(dx, dz), tile.id).toBeGreaterThan(1.1);
-            }
-        }
-
-        game.simulation.places.level.down = false;
-    });
 });

@@ -4,6 +4,7 @@ import { HATCH_AT } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { answerOffer, GOES, isTaken, loadAnswer, putOffOffer, STAND_AT } from '../../src/ecs/offer';
 import { give } from '../../src/ecs/purchase';
+import { upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -126,6 +127,21 @@ describe("Mr. Fugu's offer", () =>
         putOffOffer(game.offer);
         run(GOES.later + TICK);
         expect([game.offer.isPlaying, game.offer.isWaiting, game.offer.answer]).toEqual([false, true, 0]);
+    });
+
+    it('a buy-in paid before he has gone starts the next stage, and the player can walk once he has', () =>
+    {
+        meetHim();
+        run(STAND_AT);
+        answerOffer(game.offer, 2);
+        give(game, upgradeOf(game.upgrades, 'dohyo'));
+        const { holds } = game.player;
+        run(TICK);
+        expect([holds.has('offer'), holds.has('stage')]).toEqual([true, true]);
+        run(GOES.deal + TICK);
+        expect([holds.has('offer'), game.show.now !== null || game.places.level.down]).toEqual([false, true]);
+        run(6);
+        expect(holds.size).toBe(0);
     });
 
     it('holds the world up only until he has gone', () =>
