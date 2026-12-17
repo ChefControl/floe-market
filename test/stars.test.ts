@@ -109,7 +109,9 @@ describe('upgrades that need stars', () =>
         const runner = game.unlocks.tiles.find(tile => tile.id === 'runner')!;
         expect(game.unlocks.locked(runner)).toBe(true);
         game.placePlayer(runner.x, runner.z);
+        game.press('e');
         game.run(1.5);
+        game.press('e', 'keyup');
         expect(game.wallet.money).toBe(500);
         expect(runner.paid).toBe(0);
         expect(elementById('tip').textContent).toBe('Hire a runnerNeeds a ★3.5 rating (now ★3.0) · $300');

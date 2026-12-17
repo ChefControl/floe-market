@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { castLine } from '../src/ecs/fishing';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
-const KEY    = 'floe-market-v1';
-const stored = () => JSON.parse(localStorage.getItem(KEY)!);
+const KEY       = 'floe-market-v1';
+const AUTOSAVES = 2500;
+const stored    = () => JSON.parse(localStorage.getItem(KEY)!);
 
 describe('saving progress', () =>
 {
@@ -294,5 +295,17 @@ describe('storage durability', () =>
         game.saveMod.save();
         game.saveMod.save();
         await vi.waitFor(() => expect(storage.persist).toHaveBeenCalledOnce());
+    });
+
+    it('saves by itself every few seconds', async () =>
+    {
+        const game = await loadGame({ money: 5 });
+        vi.useFakeTimers();
+        game.saveMod.startAutosave();
+        game.wallet.money = 6;
+        vi.advanceTimersByTime(AUTOSAVES - 1);
+        expect(stored().money).toBe(5);
+        vi.advanceTimersByTime(1);
+        expect(stored().money).toBe(6);
     });
 });

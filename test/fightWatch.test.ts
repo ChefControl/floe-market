@@ -23,7 +23,7 @@ const btn = () => elementById('watchGo') as HTMLButtonElement;
 
 describe('the watch button', () =>
 {
-    // (a plain win: a grand one's counters keep the camera on the ring, counter.test.ts)
+    // (a plain win: a grand one's finish keeps the camera on the ring, finish.test.ts)
     it("shows once a boss's fans sit down, and closes the camera in on the ring from the bar", async () =>
     {
         const { g, fight, gong, stage, F } = await ring();

@@ -389,7 +389,8 @@ describe('the Undertow', () =>
         g.runUntil(() => !family.harry.talking, 8);
         expect(undertow.undertowSays('harry')).toBe(undertow.LINES.harry[0]);
         // standing there, he doesn't repeat himself; off and back on, the next line
-        expect(undertow.undertowSays('harry')).toBe(undertow.LINES.harry[0]);
+        g.run(20);
+        expect(undertow.undertowSays('harry')).toBe('');
         at({ x: plan.BOOTH_PADS.harry.x, z: plan.BOOTH_PADS.harry.z + 0.9 });
         g.run(0.2);
         at(plan.BOOTH_PADS.harry);
@@ -829,11 +830,7 @@ describe('the Undertow', () =>
         // the gong: your chances if the fix holds (349 fans) and if it's caught (all 498), a word for each face of his coin
         at(plan.GONG_PAD);
         g.run(0.7);
-        // (each as the forecasts have it, a cooking bonus bought at the gong included)
-        const gong = await import('../src/gong');
-        const dobu = fight.BOSSES[2];
-        const says = (kept: number) => gong.VERDICT[gong.verdict({ boss: dobu, forecast2: fight.forecast(kept)!, crowd2: dobu.crowd - kept, cooked: { hearty: fight.forecast(kept, { bonus: 35 })!, perfect: fight.forecast(kept, { bonus: 50 })! } })];
-        expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual([`Fix holds${says(149)}`, `Caught${says(0)}`]);
+        expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual(['Fix holdsLose', 'CaughtLose']);
         expect(elementById('gongCast').querySelectorAll('svg.mini use[href="#coinGrin"], svg.mini use[href="#coinGrimace"]')).toHaveLength(2);
         // rung: it held, and he walks in with 149 fewer; the fix is spent
         expect(fight.ringGong()).toBe(true);

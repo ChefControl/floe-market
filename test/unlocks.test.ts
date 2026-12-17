@@ -217,25 +217,28 @@ describe('the spotlight on a new upgrade', () =>
 
     it("doesn't play on load", async () =>
     {
-        const game = await loadGame({ tiles: bought('net') });
-        game.run(0.5);
+        const { SPOT_WAIT } = await import('../src/spotlight');
+        const game          = await loadGame({ tiles: bought('net') });
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 
     it("doesn't play for players who prefer less motion", async () =>
     {
+        const { SPOT_WAIT } = await import('../src/spotlight');
         vi.stubGlobal('matchMedia', () => ({ matches: true }));
         const game = await loadGame();
         game.unlocks.applyUnlock({ id: 'turret' });
-        game.run(0.5);
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 
     it("doesn't play for the stage-up, which has a show of its own", async () =>
     {
-        const game = await loadGame({ tiles: bought(...MARKET), money: 12000 });
+        const { SPOT_WAIT } = await import('../src/spotlight');
+        const game          = await loadGame({ tiles: bought(...MARKET), money: 12000 });
         game.unlocks.applyUnlock({ id: 'sushi' });
-        game.run(1);
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 });

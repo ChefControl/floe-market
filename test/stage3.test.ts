@@ -219,7 +219,7 @@ describe('the ladder', () =>
         // a season's turn doesn't bring the sky into the cellar, or change anyone's clothes down there
         g.saveMod.save();
         const wearing = g.player.g.worn();
-        setSeason({ index: (['winter', 'spring', 'summer', 'fall'].indexOf(current()) + 2) % 4 });
+        setSeason({ index: 3 });
         g.run(7);
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         expect(g.player.g.worn()).toEqual(wearing);
@@ -227,12 +227,9 @@ describe('the ladder', () =>
         g.standing.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
         g.run(1.2);
         expect(level.down).toBe(false);
-        expect(dressedFor(current())).toBe(true);
-
-        if (current() !== 'summer')
-        {
-            expect(g.player.g.worn()).not.toEqual(wearing);
-        }
+        expect(current()).toBe('fall');
+        expect(dressedFor('fall')).toBe(true);
+        expect(g.player.g.worn()).not.toEqual(wearing);
     });
 
     it("keeps the world above out of the cellar: the fish pile, the restaurant's walls and the casino", async () =>

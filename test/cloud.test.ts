@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() =>
         writes:      0,
         offline:     false,
         brokenStart: false,
+        signIns:     0,
         signInError: null as Error | null,
         cb:          null as ((user2: User) => void) | null,
     };
@@ -31,6 +32,8 @@ const mocks = vi.hoisted(() =>
         },
         async signIn()
         {
+            fake.signIns++;
+
             if (fake.signInError)
             {
                 throw fake.signInError;
@@ -210,7 +213,7 @@ const signIn = async (color: Awaited<ReturnType<typeof start>>['c']) =>
 beforeEach(() =>
 {
     Object.assign(fake, {
-        signedIn: false, reads: 0, writes: 0, scoreWrites: 0, offline: false, boardDown: false, brokenStart: false, signInError: null, cb: null,
+        signedIn: false, reads: 0, writes: 0, scoreWrites: 0, offline: false, boardDown: false, brokenStart: false, signInError: null, signIns: 0, cb: null, user: { uid: 'u1', name: 'Pat Smith' },
     });
     fake.store.clear();
     fake.scores.clear();
@@ -383,7 +386,6 @@ describe('cloud saves', () =>
         fake.user = { uid: 'u2', name: 'Sam' };
         elementById('cloud').click();
         await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
-        fake.user = { uid: 'u1', name: 'Pat Smith' };
     });
 
     it('shows why signing in failed', async () =>
@@ -412,11 +414,10 @@ describe('cloud saves', () =>
         wallet.money += 50;
         saveHere();
         fake.store.set('u1', { data: theirs, savedAt: Date.now() + 5000 });
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
         document.dispatchEvent(new Event('visibilitychange'));
         await vi.waitFor(() => expect(c.cloud.state).toBe('idle'));
         expect(elementById('cloudPick').hidden).toBe(true);
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
     });
 
     it('leaves the cloud alone while the page stays hidden, and syncs again once it is back', async () =>
@@ -425,11 +426,11 @@ describe('cloud saves', () =>
         const { c } = await start({ save: { money: 120 } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        const reads = fake.reads;
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        const reads  = fake.reads;
         await vi.advanceTimersByTimeAsync(c.SYNC_EVERY * 1000 * 3);
         expect(fake.reads).toBe(reads);
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        hidden.mockReturnValue(false);
         await vi.advanceTimersByTimeAsync(c.SYNC_EVERY * 1000);
         expect(fake.reads).toBeGreaterThan(reads);
     });
@@ -470,7 +471,7 @@ describe('cloud saves', () =>
         fake.brokenStart = false;
         elementById('cloud').click();
         await vi.waitFor(() => expect(elementById('cloudName').textContent).toBe('Pat'));
-        expect(fake.signedIn).toBe(true); // picked back up, without a second sign-in
+        expect(fake.signIns).toBe(0); // picked back up, without a second sign-in
     });
 
     it("fetches Firebase a few seconds into the game, so signing in doesn't wait for it", async () =>
