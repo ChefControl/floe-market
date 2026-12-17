@@ -1,0 +1,34 @@
+# Every day, merges Dependabot's open security fixes one at a time: it brings each up to date with main, runs the full
+# test and build workflow (deploy.yml) on it, tries a failed run once more (the sharded tests sometimes time out on a
+# slow runner), and squash-merges it once main's required checks pass. Major version bumps get the ready-for-human
+# label and wait for the owner. A merge made here doesn't start deploy.yml on main by itself, so it starts it at the
+# end. The script: scripts/dependabotMerge.mjs.
+name: Dependabot merges
+
+on:
+  schedule:
+    # 06:17 UTC, off the hour (GitHub's busiest minute); scheduled runs can start a few minutes late
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write       # bring a pull request up to date, and merge it
+  pull-requests: write  # merge, and label what's left for the owner
+  actions: write        # start the tests, and try a failed run again
+
+concurrency:
+  group: dependabot-merges
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/dependabotMerge.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
