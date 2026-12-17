@@ -4,7 +4,6 @@ import { CHIP_SPOT, MAMA_CHIPS } from './ecs/cellarPlan';
 import { tokensFor, TOKENS_SHOWN } from './ecs/chips';
 import { currentFight, type Pile } from './fight';
 import { fly } from './holder';
-import { headless } from './headless';
 import { CHIP_H, newChip } from './items';
 import { quietly } from './kit';
 import { player } from './player';
@@ -50,11 +49,6 @@ const { watch } = simulation.cellar;
 // A chip off the top, up into their hands.
 watch.scooped = (pile, taken) =>
 {
-    if (headless.on)
-    {
-        return;
-    }
-
     const i    = Math.max(0, tokensFor(currentFight().piles[pile] + taken) - 1);
     const mesh = quietly(() => newChip(gold(Math.floor(i / STACK))));
     piles[pile].tokens[i].getWorldPosition(mesh.position);

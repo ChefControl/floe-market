@@ -10,7 +10,6 @@ import { reduce as prefersLessMotion } from './doorModel';
 import { updFarm } from './farm';
 import { updFx } from './fx';
 import { drawGarden } from './garden';
-import { headless } from './headless';
 import { updRoof } from './hall';
 import { drawBlock, drawFish, drawHarpoon, drawHooks } from './fishing';
 import { drawGoods, updArcs } from './holder';
@@ -63,16 +62,12 @@ export function tick(dt: number)
 function advanceGame(dt: number)
 {
 
-    const coin = coinUp();
-    const held = isHeldUp(simulation);
-    // (the balance sims leave out what only draws, moves or sounds: headless.ts)
-    const live = !headless.on;
-
-    const away      = isBelow(simulation);
-    const world     = live && !away;
+    const coin      = coinUp();
+    const held      = isHeldUp(simulation);
+    const world     = !isBelow(simulation);
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, sees: seesLesson, listening, withoutMarket: !live, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
+    simulation.tick(dt, { steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, sees: seesLesson, listening, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
 
     function beforePlayer()
     {
@@ -89,13 +84,9 @@ function advanceGame(dt: number)
             return;
         }
 
-        if (!away)
-        {
-            drawHarpoon(dt);
-        }
-
         if (world)
         {
+            drawHarpoon(dt);
             drawBlock();
         }
     }
@@ -120,11 +111,8 @@ function advanceGame(dt: number)
         updArcs(dt);
         soundPocket();
 
-        if (live)
-        {
-            updPops(dt);
-            updFx(dt);
-        }
+        updPops(dt);
+        updFx(dt);
 
         if (world)
         {
@@ -206,11 +194,7 @@ function advanceGame(dt: number)
 
     function advanceStage()
     {
-        if (live)
-        {
-            updSpotlight(dt);
-        }
-
+        updSpotlight(dt);
         updShop();
 
         if (!held)
@@ -221,11 +205,8 @@ function advanceGame(dt: number)
 
     function afterLessons()
     {
-        if (live)
-        {
-            updLooks(dt);
-            updBakes(dt);
-        }
+        updLooks(dt);
+        updBakes(dt);
 
         if (world)
         {
@@ -255,13 +236,10 @@ function advanceSound(dt: number)
 {
     hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
 
-    if (!headless.on)
-    {
-        updAudio(dt, player.g.position);
-        updAmbience();
-        updMusic(dt);
-        updRoomTone();
-    }
+    updAudio(dt, player.g.position);
+    updAmbience();
+    updMusic(dt);
+    updRoomTone();
 }
 
 // The cellar is drawn in three goes, around what the club decides in between.
@@ -278,9 +256,5 @@ const CELLAR_STEPS = { afterCellar: inCellarStage(drawRing), afterTables: inCell
 function finishCellar(dt: number)
 {
     drawPastClub(dt);
-
-    if (!headless.on)
-    {
-        updRingSound(dt);
-    }
+    updRingSound(dt);
 }
