@@ -1,7 +1,7 @@
 // The casino's games in the simulation alone, with no table, panel or button.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Shoe, type Card } from '../../src/ecs/blackjack';
-import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
+import { dealHand, hit, isPlaying, split, stand } from '../../src/ecs/blackjackTable';
 import { cutShoe } from '../../src/ecs/blackjackShuffle';
 import { SAIL } from '../../src/ecs/casinoBoat';
 import { GAMES } from '../../src/ecs/floorPlan';
@@ -166,6 +166,31 @@ describe('a save in the middle of a round', () =>
         stand(game.casino);
         expect(savedMoney()).toBe(1100);
     });
+});
+
+it('a pair split in two is pulled apart first, and then each half gets a card', () =>
+{
+    const dealtTo: unknown[] = [];
+    sitAt('blackjack');
+    deal(8, 10, 8, 7, 3, 10);
+    run(4);
+
+    game.casino.blackjack.watch.beat = beat =>
+    {
+        if (beat.does === 'card')
+        {
+            dealtTo.push(beat.hand);
+        }
+    };
+
+    split(game.casino);
+    expect(game.wallet.money).toBe(800);
+    run(0.45);
+    expect(dealtTo).toEqual([]);
+    run(0.1);
+    expect(dealtTo).toEqual([0]);
+    run(1);
+    expect(dealtTo).toEqual([0, 1]);
 });
 
 describe('a hand left on the table', () =>

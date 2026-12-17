@@ -260,6 +260,20 @@ describe('the finish', () =>
         expect(wallet.money - before).toBe(Math.round(BOSSES[0].prize * 1.03 * CHIP));
     });
 
+    it('a slam stays up for a moment after he lands', () =>
+    {
+        const bout                    = atTheFinish(90);
+        const { play, fight, finish } = bout;
+        pushSlowly(bout);
+        play.runUntil(() => finish.held > A_BEAT_LATE, 6);
+        slam(bout.cellar);
+        play.runUntil(() => fight.bout.t >= finish.holdAt + FINISH.before, 3);
+        play.run(0.5);
+        expect(finishNow(fight)).toBe(finish);
+        play.run(0.2);
+        expect(finishNow(fight)).toBeNull();
+    });
+
     it('left alone he falls by himself, for no bonus', () =>
     {
         const { play, fight, finish } = atTheFinish(90);
