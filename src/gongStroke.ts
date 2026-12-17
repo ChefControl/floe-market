@@ -1,10 +1,11 @@
 import { BONUS_TIERS } from './ecs/cellarNumbers';
+import type { Verdict } from './ecs/verdict';
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
 import { GONG, GONG_PAD, WATCH } from './ecs/cellarPlan';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
-import { type Boss, bossOf, canShow, type Forecast, forecast, type Rush, toBeat } from './fight';
+import { bossOf, canShow, forecast, type Rush, toBeat } from './fight';
 import { level } from './layout';
 import { easeOut } from './ecs/ease';
 import { player } from './player';
@@ -25,9 +26,6 @@ export const gongStrokeState = {
         return since;
     },
 };
-const VERDICT_RADIUS_THRESHOLD             = 1.2;
-const VERDICT_RADIUS_THRESHOLD_2           = 0.85;
-const VERDICT_RADIUS_THRESHOLD_3           = 0.6;
 export const SHOW_WATCH_THRESHOLD          = 0.5;
 export const RENDER_BOUT_BOUT2_T_THRESHOLD = 0.5;
 export const GONG_DY_LIMIT                 = 40;
@@ -86,48 +84,7 @@ export const on = (point: { x: number; z: number; r: number }) => level.down && 
 // ---------- your chances ----------
 const [PERFECT, HEARTY] = BONUS_TIERS;
 
-export type Verdict = 'win' | 'likelywin' | 'maybe' | 'likelylose' | 'lose';
 export const VERDICT: Record<Verdict, string> = { win: 'Win', likelywin: 'Likely win', maybe: 'Maybe', likelylose: 'Likely lose', lose: 'Lose' };
-
-export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss: Boss; forecast2: Forecast; crowd2?: number; cooked?: { hearty: Forecast; perfect: Forecast } }): Verdict
-{
-    const need   = toBeat(boss, crowd2);
-    const radius = forecast2.turned / need;
-
-    if (radius >= 1)
-    {
-        return radius >= VERDICT_RADIUS_THRESHOLD || forecast2.turned >= crowd2 ? 'win' : 'likelywin';
-    }
-
-    if (cooked)
-    {
-        if (cooked.hearty.turned >= need)
-        {
-            return 'maybe';
-        }
-
-        if (cooked.perfect.turned >= need)
-        {
-            return 'likelylose';
-        }
-
-        return 'lose';
-    }
-
-    {
-        if (radius >= VERDICT_RADIUS_THRESHOLD_2)
-        {
-            return 'maybe';
-        }
-
-        if (radius >= VERDICT_RADIUS_THRESHOLD_3)
-        {
-            return 'likelylose';
-        }
-
-        return 'lose';
-    }
-}
 
 export function cookedAt(kept = 0)
 {
