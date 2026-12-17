@@ -4,8 +4,8 @@ import { give } from '../../src/ecs/purchase';
 import { restore, saveGame } from '../../src/ecs/save';
 import { migrate } from '../../src/ecs/saveData';
 import type { UnlockId } from '../../src/ecs/upgradePlan';
-import { upgradeOf } from '../../src/ecs/upgrades';
-import { saveText, type SaveFixture } from '../saves';
+import { lookForSale, upgradeOf } from '../../src/ecs/upgrades';
+import { bought, FLOE_SUSHI, MARKET, saveText, type SaveFixture } from '../saves';
 import { seeded } from '../setup';
 import { IDLE } from './idle';
 
@@ -79,9 +79,17 @@ export class Playing
     }
 
     // Theirs at once, without paying.
-    unlock(id: UnlockId)
+    unlock(...ids: UnlockId[])
     {
-        give(this.game, this.tile(id));
+        for (const id of ids)
+        {
+            give(this.game, this.tile(id));
+        }
+    }
+
+    forSale()
+    {
+        return lookForSale(this.game.upgrades).map(({ id }) => id);
     }
 
     saved()
@@ -93,4 +101,15 @@ export class Playing
     {
         return new Playing(JSON.stringify(this.saved()));
     }
+}
+
+export const RESTAURANT = [...MARKET, 'sushi', ...FLOE_SUSHI];
+
+// In stage 3, down in the cellar unless `level` says otherwise.
+export function inTheCellar(save: SaveFixture = {})
+{
+    const play               = new Playing({ tiles: bought(...RESTAURANT, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
+    const { cellar, wallet } = play.game;
+
+    return { play, cellar, wallet, fight: cellar.fight };
 }

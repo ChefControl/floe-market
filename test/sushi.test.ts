@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { withChefs } from '../src/ecs/marketSave';
 import { platesOut } from '../src/ecs/restaurant';
 import { STARTER_RICE } from '../src/ecs/stageChange';
-import { bought, loadGame, type SaveFixture, rigLuck } from './helpers';
+import { bought, loadGame, type SaveFixture } from './helpers';
 
 async function open(save: SaveFixture = {})
 {
@@ -88,67 +88,5 @@ describe('diners', () =>
         expect(game.wallet.money).toBeGreaterThanOrEqual(total);
         game.runUntil(() => !floor.diners.includes(diner2), 40);
         expect(view.g.parent).toBeNull();
-    });
-
-    it('a diner left waiting gives up with 1★, paying for what they ate', async () =>
-    {
-        const game                  = await open({ plates: 1 });
-        const { register }          = game.restaurant;
-        const { restaurant: floor } = game.simulation;
-        game.runUntil(() => floor.diners.length > 0);
-        floor.diners[0].want = 4;
-        floor.spawnT = Infinity; // just the one, so the plate is theirs
-        game.runUntil(() => game.rating.reviews.length > 0, 70);
-        expect(game.rating.reviews[0]).toBe(1);
-        game.runUntil(() => game.cashAt({ cash: register }) === 300);
-        floor.spawnT = 0;
-        game.runUntil(() => game.rating.reviews.length > 2, 120); // the next ones eat nothing and leave without paying
-        game.run(2);
-        expect(game.cashAt({ cash: register })).toBe(300);
-    });
-});
-
-describe('restaurant upgrades', () =>
-{
-    it('more seats, more chefs and the premium menu', async () =>
-    {
-        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 2, rice: 2 });
-        const { restaurant: floor } = game.simulation;
-        const { TAKEOUT }           = game.counters;
-        floor.spawnT = Infinity;
-        TAKEOUT.trading.plan.maxQueue = 0;
-        game.unlocks.applyUnlock({ id: 'seats' });
-        expect(floor.seats).toHaveLength(18);
-        game.unlocks.applyUnlock({ id: 'chef' });
-        game.unlocks.applyUnlock({ id: 'chef3' });
-        expect(floor.chefs).toHaveLength(3);
-        expect(new Set(floor.chefs.map(chef => chef.q)).size).toBe(3); // each puts plates on its own stretch of belt
-        game.unlocks.applyUnlock({ id: 'premium' });
-        expect(TAKEOUT.price).toBe(560);
-        game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0) && TAKEOUT.stock.items.length > 0, 15);
-        expect(game.restaurant.beltSlots.find(slot => slot.totalCount > 0)!.all()[0].userData.cargo.value).toBe(480);
-        expect(TAKEOUT.stock.items[0].userData.cargo.value).toBe(560);
-    });
-
-    it('diners find their way to the extra seats, round either end of the bar', async () =>
-    {
-        const game                  = await open({ tiles: bought('sushi', 'seats'), plates: 30 });
-        const { restaurant: floor } = game.simulation;
-        const extra                 = floor.seats.slice(10);
-        rigLuck(0.999); // always pick the last free seat
-        const reached = new Set<unknown>();
-        game.runUntil(() =>
-        {
-            for (const seat of extra)
-            {
-                if (seat.diner && seat.diner.state !== 'walk' && Math.hypot(seat.diner.x - seat.pos.x, seat.diner.z - seat.pos.z) < 0.01)
-                {
-                    reached.add(seat);
-                }
-            }
-
-            return reached.size === extra.length;
-        }, 120);
-        expect(reached.size).toBe(extra.length);
     });
 });

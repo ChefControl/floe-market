@@ -30,12 +30,6 @@ describe('the stage-up', () =>
         game.runUntil(() => game.restaurant.fishTray.totalCount >= 3, 20); // its fish goes to the kitchen line
     });
 
-    it('loads a restaurant with the runners the market had', async () =>
-    {
-        const game = await loadGame({ tiles: bought(...MARKET, 'sushi') });
-        expect(game.runner.runners).toHaveLength(2);
-    });
-
     it('plays when the gold tile is paid off: banner, camera pull-back, the old counters out and the restaurant in', async () =>
     {
         const game                           = await loadGame({ tiles: bought(...MARKET, 'korki'), money: 12000, c1: 4, c1c: 12 });

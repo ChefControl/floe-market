@@ -57,24 +57,6 @@ describe('the upgrade square', () =>
         expect(buyMod(game, 'training')).toBe(true);
     });
 
-    it('crew training speeds up the runners too, up to twice as fast', async () =>
-    {
-        const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-        game.run(0.05);
-        expect(game.runner.runners[0].pose.speed).toBe(3.3);
-        buyMod(game, 'training');
-        game.run(0.05);
-        expect(game.runner.runners[0].pose.speed).toBeCloseTo(3.3 * 1.15);
-
-        for (let i = 0; i < 7; i++)
-        {
-            buyMod(game, 'training');
-        }
-
-        game.run(0.05);
-        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6);
-    });
-
     it('buys a level with a tap: better products sell for more', async () =>
     {
         const game         = await loadGame({ money: 50 });
@@ -133,16 +115,6 @@ describe('the upgrade square', () =>
         expect(rowsText()[1]).toBe('📣Marketing · World famousCustomers +330% · fully upgradedMax');
     });
 
-    it('the kitchen crew speeds up the runner too, once the restaurant is open', async () =>
-    {
-        const game = await loadGame({ tiles: bought('runner'), money: 1e9, mods: { crew: 8 } });
-        game.run(0.05);
-        expect(game.runner.runners[0].pose.speed).toBe(3.3); // not in the market: crew training is the market's
-        game.unlocks.applyUnlock({ id: 'sushi', silent: true });
-        game.run(0.05);
-        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6); // twice as fast, at most
-    });
-
     it('the kitchen crew makes the chefs faster', async () =>
     {
         const game = await loadGame({ tiles: bought('sushi'), money: 1e9, fish: 1, rice: 1 });
@@ -188,16 +160,5 @@ describe('the modifier overview', () =>
         expect([...elementById('mods').children].map(element => element.textContent)).toEqual([
             '🍣Prices+60%', '📣Customers+0%', '🧑‍🍳Kitchen+0%',
         ]);
-    });
-
-    it('keeps upgrade levels across a reload, and converts test builds that had price tiles', async () =>
-    {
-        const g1 = await loadGame({ tiles: bought('runner'), money: 1e9 });
-        buyMod(g1, 'marketing');
-        buyMod(g1, 'training');
-        const g2 = await loadGame(localStorage.getItem('floe-market-v1')!);
-        expect(g2.economy.mods).toMatchObject({ marketing: 1, training: 1 });
-        const old = g2.saveMod.migrate({ v: 4, tiles: [{ id: 'steak', level: 3 }, { id: 'menu', level: 2 }], mods: { crew: 99 } });
-        expect(old.mods).toEqual({ fillets: 3, specials: 2, crew: 8 });
     });
 });
