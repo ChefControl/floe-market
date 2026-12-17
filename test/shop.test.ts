@@ -55,6 +55,10 @@ describe('the upgrade square', () =>
         game.run(0.05);
         expect(rowsText()[2]).toBe('💪Crew training · level 1Fish, chop, runners +0% → +15%$80');
         expect(buyMod(game, 'training')).toBe(true);
+        // a level with a name of its own says it
+        expect(buyMod(game, 'marketing')).toBe(true);
+        vi.advanceTimersByTime(4000);
+        expect(elementById('toast').textContent).toBe('Marketing: Posters');
     });
 
     it('buys a level with a tap: better products sell for more', async () =>
@@ -72,25 +76,6 @@ describe('the upgrade square', () =>
         expect(rowsText()[0]).toBe('🐟Fine fillets · level 2Prices +25% → +56%$64');
         expect(JSON.parse(localStorage.getItem('floe-market-v1')!).mods).toMatchObject({ fillets: 1 });
         expect(buyMod(game, 'fillets')).toBe(false); // can't afford the next one
-    });
-
-    it('marketing brings customers in faster and makes room for more in the queue, up to a limit', async () =>
-    {
-        const game   = await loadGame({ money: 1e9 });
-        const { C1 } = game.counters;
-
-        for (let i = 0; i < 8; i++)
-        {
-            expect(buyMod(game, 'marketing')).toBe(true);
-        }
-
-        expect(buyMod(game, 'marketing')).toBe(false);
-        expect(elementById('toast').textContent).toBe('Marketing: TV ad');
-        C1.trading.plan.patience = 1e9;
-        game.runUntil(() => C1.trading.queue.length === 14, 40);
-        // the long queue turns the corner rather than running out across the road
-        game.runUntil(() => C1.trading.queue.every(customer => customer.arrived), 20);
-        expect(Math.max(...C1.trading.queue.map(customer => customer.x))).toBeLessThan(8);
     });
 
     it("stage 2's circle sits in the restaurant, with the kitchen crew and the sushi marketing", async () =>

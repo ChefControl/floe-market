@@ -21,7 +21,6 @@ describe('a rope', () =>
 {
     it('runs from end to end, hanging in the middle by as much as it is given', async () =>
     {
-        await loadGame();
         const { lay, ropeGeometry, sagOf } = await import('../src/rope');
         const geometry2                    = ropeGeometry(0.02);
         lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(4, 1, 2), hang: { sag: 0.5 } });
@@ -39,7 +38,6 @@ describe('a rope', () =>
 
     it('never hangs under its floor, and swings off its line with a wave', async () =>
     {
-        await loadGame();
         const { lay, ropeGeometry } = await import('../src/rope');
         const geometry2             = ropeGeometry(0.02, 0xE3C26B);
         lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(6, 1, 0), hang: { sag: 3, floor: () => 0.3 } });

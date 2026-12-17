@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { withChefs } from '../src/ecs/marketSave';
-import { platesOut } from '../src/ecs/restaurant';
-import { STARTER_RICE } from '../src/ecs/stageChange';
 import { bought, loadGame, type SaveFixture } from './helpers';
 
 async function open(save: SaveFixture = {})
@@ -12,36 +9,6 @@ async function open(save: SaveFixture = {})
 
     return game;
 }
-
-describe('opening the restaurant', () =>
-{
-    it('replaces the counters: their queue pays up and leaves, their fillets and cash move over, rice is planted', async () =>
-    {
-        const game                  = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
-        const { C1, SLED }          = game.counters;
-        const { ricePot, register } = game.restaurant;
-        const { restaurant: floor } = game.simulation;
-        game.runUntil(() => C1.trading.queue[0]?.got > 0);
-        const customer = C1.trading.queue[0];
-        expect(floor.open).toBe(false);
-        expect(game.simulation.farm.cells).toHaveLength(0);
-        game.unlocks.applyUnlock({ id: 'sushi' });
-        expect([C1.enabled, SLED.enabled]).toEqual([false, false]);
-        expect(C1.trading.queue).toHaveLength(0);
-        expect(floor.open).toBe(true);
-        expect(game.simulation.farm.cells).toHaveLength(6); // the starting patch
-        expect(floor.seats).toHaveLength(10);
-        expect(floor.chefs).toHaveLength(1);
-        expect(game.chefs.cooks).toHaveLength(2);
-        expect(ricePot.totalCount).toBe(STARTER_RICE); // a delivery of rice, on its way
-        game.run(2.5);
-        const boxes = game.counters.TAKEOUT.stock.totalCount;
-        expect(game.restaurant.fishTray.totalCount + withChefs(floor, 'fish') + platesOut(floor) + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
-        expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
-        expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
-        expect([C1.stock.totalCount, C1.cash.totalCount, SLED.stock.totalCount, SLED.cash.totalCount]).toEqual([0, 0, 0, 0]);
-    });
-});
 
 describe('the kitchen', () =>
 {

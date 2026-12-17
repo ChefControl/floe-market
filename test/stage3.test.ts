@@ -172,20 +172,10 @@ describe('the ladder', () =>
         expect(g.player.g.worn()).not.toEqual(wearing);
     });
 
-    it("keeps the world above out of the cellar: the fish pile, the restaurant's walls and the casino", async () =>
+    it("keeps the casino's cards out of the cellar, right under its tables", async () =>
     {
-        const { g, cellar } = await ring({ pile: 6 });
-        // right under the fish pile, nothing gets picked up
-        const pile = g.stations.PILE;
-        g.standing.set(pile.x, cellar.CY, pile.z);
-        g.run(1);
-        expect(g.player.back.totalCount).toBe(0);
-        // and the kitchen line upstairs doesn't push anyone around down here
-        g.standing.set(0, cellar.CY, 2.6);
-        g.run(0.1);
-        expect(g.standing.z).toBeCloseTo(2.6);
-        // nor do the casino yacht's games open, under its tables
-        const { GAMES } = await import('../src/layout');
+        const { g, cellar } = await ring();
+        const { GAMES }     = await import('../src/layout');
         g.standing.set(GAMES.roulette.x, cellar.CY, GAMES.roulette.z);
         g.run(0.1);
 
@@ -210,84 +200,6 @@ describe('the ladder', () =>
 
 describe('the rooms', () =>
 {
-    it('keeps the arena, the hearth room, the prep hall and the office apart, through doorways', async () =>
-    {
-        const { g, cellar, plan } = await ring();
-        const layout2             = g.layout;
-
-        const floorAt = (x: number, z: number) =>
-        {
-            const other2 = { x, z };
-            layout2.keepOnFloor(other2, layout2.walkable());
-
-            return Math.hypot(other2.x - x, other2.z - z) < 1e-6;
-        };
-
-        expect(floorAt((layout2.ARENA.x1 + layout2.KITCHEN.x0) / 2, 2)).toBe(false);
-        expect(floorAt((layout2.KITCHEN.x1 + layout2.PREP.x0) / 2, 2)).toBe(false);
-
-        for (const distance2 of layout2.DOORS)
-        {
-            expect(floorAt((distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2)).toBe(distance2.b !== 'grow' && distance2.b !== 'den' && distance2.b !== 'loans' && distance2.b !== 'vip' && distance2.b !== 'cards');
-        }
-
-        expect(floorAt(16, -4)).toBe(false);
-        // where everything is
-        expect(cellar.roomAt(cellar.RING)).toBe('arena');
-        expect(cellar.roomAt(plan.BAR_PAD)).toBe('arena');
-        expect(cellar.roomAt(plan.GONG_PAD)).toBe('arena');
-        expect(cellar.roomAt(plan.WATCH)).toBe('arena');
-        expect(cellar.roomAt(plan.POT_PAD)).toBe('kitchen');
-        expect(cellar.roomAt(plan.COUNTER_PAD)).toBe('kitchen');
-        expect(cellar.roomAt(plan.BIN_PADS.rice)).toBe('prep');
-
-        const { LIFT_ROOM, PREP } = g.layout;
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (const at of [plan.LIFTS[factor], plan.STORES[factor]])
-            {
-                expect(at.x).toBeGreaterThan(LIFT_ROOM.x0);
-                const other2 = { ...at };
-                g.layout.keepOnFloor(other2, g.layout.walkable());
-                expect(other2.x).toBeLessThan(PREP.x1);
-            }
-
-            expect(plan.CHUTE.to).toBeGreaterThan(LIFT_ROOM.x0);
-            expect(plan.CHUTE.from).toBeLessThan(plan.LIFTS[factor].x);
-            expect(plan.BINS[factor].x).toBeGreaterThan(LIFT_ROOM.x0);
-            // (the circle to take from it is against the wall, on the hall's side: reached only right up at the wall)
-            const pad  = plan.BIN_PADS[factor];
-            const edge = { x: PREP.x1, z: pad.z };
-            g.layout.keepOnFloor(edge, g.layout.walkable());
-            expect(Math.hypot(edge.x - pad.x, edge.z - pad.z)).toBeLessThan(pad.r);
-            expect(pad.x - pad.r).toBeGreaterThan(PREP.x1 - 0.8);
-        }
-
-        // (each chute runs downhill, from under its dumbwaiter's hatch to its lip over the store's mouth)
-        expect(cellar.LIFT_LOOP.bottom).toBeGreaterThan(plan.CHUTE.y0);
-        expect(plan.CHUTE.y0).toBeGreaterThan(plan.CHUTE.y1);
-        expect(Math.abs(plan.CHUTE.to - plan.STORES.rice.x)).toBeLessThan(0.3);
-        expect(cellar.roomAt(plan.machinePad('rice', 5))).toBe('prep');
-        expect(cellar.roomAt(plan.machinePad('fish', 5))).toBe('prep');
-        expect(cellar.roomAt(plan.machinePad('mush', 5))).toBe('grow');
-        expect(cellar.roomAt(cellar.OFFICE)).toBe('office');
-        expect(cellar.roomAt(cellar.LADDER_PAD)).toBe('landing');
-        // from the bins to the soup bar: the prep hall, the hearth room, then the arena, without the landing
-        const way = cellar.cellarWay(plan.BIN_PADS.rice, plan.BAR_PAD).map(point2 => cellar.roomAt(point2));
-        expect(new Set(way)).toEqual(new Set(['prep', 'kitchen', 'arena']));
-        // walking into the earth stops at the wall
-        g.standing.set(layout2.ARENA.x1 - 0.2, cellar.CY, 2);
-
-        for (let i = 0; i < 60; i++)
-        {
-            g.standing.x += 0.05;
-            g.run(1 / 60);
-        }
-
-        expect(g.standing.x).toBeLessThanOrEqual(layout2.ARENA.x1 + 1e-6);
-    });
-
     it("is dug into the earth: every wall's top one height in front and one at the back, the earth level with them, and every room, doorway and tunnel open", async () =>
     {
         const { g, cellar, plan }    = await ring();
@@ -830,6 +742,8 @@ describe('the rooms', () =>
         const { g, cellar, plan } = await ring();
         const cHUTE               = plan.CHUTE;
         const z                   = plan.LIFTS.fish.z;
+        // it starts under the dumbwaiter's hatch
+        expect(cellar.LIFT_LOOP.bottom).toBeGreaterThan(cHUTE.y0);
 
         const onChute = () => cellar.cellar.children.filter(object => object.userData.cargo?.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
       && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);

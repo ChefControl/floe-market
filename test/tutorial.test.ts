@@ -251,16 +251,8 @@ describe('the tutorial', () =>
         expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['fish', 'pick', 'sell']);
     });
 
-    it('counts what a game from before the tutorial has done, and stays out of stage 2', async () =>
+    it('stays out of stage 2, with no banner for what was known already', async () =>
     {
-        const old = await setup({ tiles: bought('pack'), money: 100 });
-        old.g.run(0.1);
-        expect(old.now()).toBe('shop');
-
-        const since = await setup({ tiles: bought('pack'), money: 100, learnt: ['fish', 'pick', 'sell', 'cash', 'buy'] });
-        since.g.run(0.1);
-        expect(since.now()).toBe('shop');
-        expect(since.tut.learntLessons()).not.toContain('harpoon'); // still to come
         const s2 = await setup({ tiles: bought(...MARKET, 'sushi'), money: 100000 });
         s2.g.run(0.1);
         expect(s2.now()).toBe(null);

@@ -2,6 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { CounterName } from '../../src/ecs/counterPlan';
 import { closeCounters, type Counter } from '../../src/ecs/customers';
+import { MOD, nextCost } from '../../src/ecs/economy';
 import { HOUSE_PATH_Z } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
@@ -91,6 +92,16 @@ it('the queue grows no longer than it should, and longer with more marketing', (
     game.mods.marketing = 2;
     run(5);
     expect(counter.queue).toHaveLength(counter.plan.maxQueue + 2);
+});
+
+it('with all the marketing there is, fourteen of them queue round the corner, clear of the road', () =>
+{
+    const counter = open('counter', 0);
+    game.mods.marketing = MOD.marketing.max!;
+    expect(nextCost(game.mods, 'marketing')).toBeNull();
+    run(38);
+    expect(counter.queue).toHaveLength(14);
+    expect(Math.max(...counter.queue.map(({ x }) => x))).toBeLessThan(8);
 });
 
 it('during a scene nobody new comes and nobody loses patience, but they keep walking up', () =>

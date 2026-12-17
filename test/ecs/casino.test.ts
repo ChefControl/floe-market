@@ -245,6 +245,16 @@ describe('the yacht', () =>
         expect(isMoored()).toBe(true);
     });
 
+    it('is in at once when the stage changes round it', () =>
+    {
+        buyTicket();
+        run(2);
+        expect(isMoored()).toBe(false);
+        give(game, upgradeOf(game.upgrades, 'sushi'));
+        run(0.1);
+        expect(isMoored()).toBe(true);
+    });
+
     it('waits at sea while they are down in the cellar', () =>
     {
         buyTicket();

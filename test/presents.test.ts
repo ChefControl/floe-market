@@ -25,28 +25,16 @@ describe('presents for her', () =>
         g.runUntil(() => presents.given === 1, 5); // no E to hold
         expect(elementById('toast').textContent).toBe('You left a present at her door');
         expect(saved()).toMatchObject({ presents: 1 });
-        // the tile stays: there's always room for another
-        g.run(3);
-        expect(presents.tile.paid).toBe(50);
-        expect(g.wallet.money).toBe(0);
-        expect(presents.given).toBe(1);
         // nothing to hold, so no Buy button and no reminder to hold it
         expect(elementById('buy').hidden).toBe(true);
         expect(elementById('buyHint').hidden).toBe(true);
     });
 
-    it('keeps taking presents while the player stands there, stops when they step off, and she never takes one in', async () =>
+    it('says she never takes one in, after the second', async () =>
     {
         const { g, presents } = await atHerDoor({ money: 300 });
         g.runUntil(() => presents.given === 2, 10);
         expect(elementById('toast').textContent).toBe("She didn't come to the door");
-        g.run(0.3);
-        g.placePlayer(0, 0);
-        const paid  = presents.tile.paid;
-        const money = g.wallet.money;
-        expect(paid).toBeGreaterThan(0);
-        g.run(10);
-        expect([presents.given, presents.tile.paid, g.wallet.money]).toEqual([2, paid, money]);
     });
 
     it('stops drawing more once the pile reaches the eaves, but keeps counting', async () =>

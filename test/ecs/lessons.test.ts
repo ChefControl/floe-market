@@ -91,6 +91,23 @@ describe('the lessons', () =>
         expect(learntNow(game.lessons)).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'harpoon']);
     });
 
+    it('are all known by a game that is in the restaurant already, with nothing to celebrate', () =>
+    {
+        game.places.stage.n = 2;
+        loadLessons(game, null);
+        run(0.1);
+        expect([now(), isComplete(game.lessons, 1), told]).toEqual([null, true, []]);
+    });
+
+    it('go on from where an older save has got to', () =>
+    {
+        give(game, upgradeOf(game.upgrades, 'pack'));
+        game.wallet.money = 100;
+        loadLessons(game, ['fish', 'pick', 'sell', 'cash', 'buy']);
+        run(0.1);
+        expect(now()).toBe('shop');
+    });
+
     it('keep to the ones there are, in their own order, whatever a save says', () =>
     {
         loadLessons(game, ['sell', 'nonsense', 'fish', 7, 'arrive']);
