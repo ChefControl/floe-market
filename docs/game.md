@@ -299,6 +299,7 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | `npm run lint` | Lint: fails on problems the code didn't have before ([AGENTS.md](../AGENTS.md)) |
 | `npm run fix` | Tidies the layout of new files ([TASTE.md](../TASTE.md)) |
 | `npm run check` | Type-check and lint |
+| `npm run sim:balance`, `sim:stage2`, `sim:capacity` | What a bot buys and earns, what holds Floe Sushi up, and how many fans each kitchen turns: see below |
 | `npm run sim:speed` | How fast the whole game runs in plain Node, with nothing drawn (on a quiet machine) |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build |
@@ -306,7 +307,7 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | `npm run test:watch` | Unit tests in watch mode |
 | `npm run test:rules` | `firestore.rules`' tests, in the Firestore emulator (needs Java 21; CI runs them on every pull request) |
 
-`SIM=1 SIM_MINUTES=60 SIM_OUT=sim.txt npx vitest run test/balance.sim.test.ts` has a bot (`test/bot.ts`) play a fresh game for an hour of game time, in a few seconds, and writes when it bought each upgrade and how its money and earnings grew minute by minute. Use it to check the balance after changing prices; `test/softlock.test.ts` also uses the bot to check a whole game never stalls. Add `SIM_STAGE=3` to play the ring from just after the buy-in instead: down in the cellar the bot runs whichever lines have no hire yet, cooks, carries bowls to the soup bar, buys the cellar's tiles, rings the gong once it says the boss's whole crowd will turn, and finds its way round the cellar's furniture.
+`npm run sim:balance` has a bot (`test/bot.ts`) play the rules of a fresh game for an hour of game time, in about a second, and says when it bought each upgrade and how its money and earnings grew minute by minute. Use it to check the balance after changing prices; `test/ecs/neverStuck.test.ts` also uses the bot to check a whole game never stalls. `SIM_MINUTES=90` plays longer, and `SIM_OUT=sim.txt` writes to a file. Add `SIM_STAGE=3` to play the ring from just after the buy-in instead: down in the cellar the bot runs whichever lines have no hire yet, cooks, carries bowls to the soup bar, buys the cellar's tiles, rings the gong once it says the boss's whole crowd will turn, and finds its way round the cellar's furniture.
 
 ### Feature flags
 
@@ -330,7 +331,7 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 
 [Vitest](https://vitest.dev/) in jsdom. `test/setup.ts` stubs the two things jsdom lacks (the WebGL renderer and 2D canvas drawing) and seeds `Math.random`; everything else, three.js included, runs for real. `loadGame()` in `test/helpers.ts` loads a fresh copy of the whole game, optionally from a save, and steps it with `tick()`, so most tests read as "set up a situation, run a few seconds, check the outcome".
 
-`test/parity` replays short scenarios, two long games played by the bot and every old save, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. The rules draw from luck of their own, so nothing that's drawn can change a recording: one test plays the same day on High and on Low, with other looks, and gets the same customers. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
+`test/parity` replays short scenarios, two long games the bot plays on the rules alone and every old save, and compares them with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. The rules draw from luck of their own, so nothing that's drawn can change a recording: one test plays the same day on High and on Low, with other looks, and gets the same customers. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
 
 The scenes are played twice. The first play is compared with its recording, and with a second game beside it that has the rules alone and no graphics. The second play is drawn another way: less detail, other looks and slower animations. All of them have to go the same way, so nothing that's drawn can change what happens.
 
