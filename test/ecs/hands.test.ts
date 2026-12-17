@@ -105,6 +105,22 @@ it('counts cash as theirs from the moment they collect it, and spends it once it
     expect(game.hands.pocket).toMatchObject({ landed: [], inbound: [] });
 });
 
+it("collects from the restaurant's register and the kiosk's till", () =>
+{
+    const { register, takeout } = game.tills;
+    game.places.stage.n = 2;
+
+    for (const { at, cash } of [register, takeout])
+    {
+        payInto({ cash, values: [5], toss: TOSS, gap: 0 });
+        standAt(AWAY, 1);
+        standAt(at, 1, RESTAURANT);
+        expect(total(cash)).toBe(0);
+    }
+
+    expect(game.wallet.money).toBe(10);
+});
+
 it('still collects what is left on a closed till', () =>
 {
     const { sled } = game.tills;

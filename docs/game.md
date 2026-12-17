@@ -332,6 +332,8 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 
 `test/parity` replays short scenarios, two long games played by the bot and every old save, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. The rules draw from luck of their own, so nothing that's drawn can change a recording: one test plays the same day on High and on Low, with other looks, and gets the same customers. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
 
+The scenes are played twice. The first play is compared with its recording, and with a second game beside it that has the rules alone and no graphics. The second play is drawn another way: less detail, other looks and slower animations. All of them have to go the same way, so nothing that's drawn can change what happens.
+
 `test/ecs` tests the simulation by itself, and plays one delivery in plain Node and in the browser's game side by side.
 
 When a change is meant to alter how the game plays, record again with `PARITY_RECORD=1 npx vitest run test/parity` and say so in the pull request. If a fact moves to another module, change where `test/parity/gameState.ts` reads it, and leave the recordings alone.

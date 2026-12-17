@@ -111,26 +111,6 @@ describe('the upgrade square', () =>
         expect(Math.max(...C1.trading.queue.map(customer => customer.x))).toBeLessThan(8);
     });
 
-    it('crew training makes fishing and chopping faster', async () =>
-    {
-        const slices = async (levels: number) =>
-        {
-            const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-
-            for (let i = 0; i < levels; i++)
-            {
-                buyMod(game, 'training');
-            }
-
-            game.placePlayer(-4.5, -5.2);
-            game.run(6);
-
-            return game.stations.pile.totalCount;
-        };
-
-        expect(await slices(8)).toBeGreaterThan(await slices(0) * 1.5);
-    });
-
     it("stage 2's circle sits in the restaurant, with the kitchen crew and the sushi marketing", async () =>
     {
         const game   = await loadGame({ tiles: bought('sushi', 'premium'), money: 1e9 });

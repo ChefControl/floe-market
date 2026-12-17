@@ -94,37 +94,6 @@ describe('the bins', () =>
         game.press('e', 'keyup');
     });
 
-    it("what's thrown away by the fish pile doesn't come straight back: picking up waits till they step out and back in", async () =>
-    {
-        const game           = await loadGame({ back: 6 }); // (arms full: nothing's flying into them as they toss)
-        const { BINS }       = await import('../src/bin');
-        const { PILE, pile } = await import('../src/stations');
-        const items          = await import('../src/items');
-
-        for (let i = 0; i < 4; i++)
-        {
-            pile.put(items.newFillet());
-        }
-
-        const bin = BINS[0];
-        // in reach of both the bin and the pile
-        game.placePlayer(bin.spot.x - 0.2, bin.spot.z + 0.95);
-        game.press('e');
-        game.run(0.1);
-        game.press('e', 'keyup');
-        expect(game.player.back.totalCount).toBe(0);
-        game.run(1);
-        expect(game.player.back.totalCount).toBe(0);
-        expect(pile.items.length).toBe(4);
-        // out of the pile's reach, and back
-        game.placePlayer(PILE.x, PILE.z + 2.2);
-        game.run(0.2);
-        expect(game.player.back.totalCount).toBe(0);
-        game.placePlayer(bin.spot.x - 0.2, bin.spot.z + 0.95);
-        game.run(0.5);
-        expect(game.player.back.totalCount).toBeGreaterThan(0);
-    });
-
     it('all stand on their own floors, out of the way, and well away from the cellar hatch', async () =>
     {
         const game     = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2 });

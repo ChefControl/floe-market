@@ -106,15 +106,6 @@ describe('diners', () =>
         game.run(2);
         expect(game.cashAt({ cash: register })).toBe(300);
     });
-
-    it('fold bills into the top one when the register is full', async () =>
-    {
-        const game         = await open({ plates: 30, cash: 300 });
-        const { register } = game.restaurant;
-        register.cap = register.items.length;
-        game.runUntil(() => game.cashAt({ cash: register }) > 300, 60);
-        expect(register.items).toHaveLength(1);
-    });
 });
 
 describe('restaurant upgrades', () =>

@@ -79,26 +79,29 @@ export function rigNext(...values: number[])
     rules!.next = () => left.shift() ?? next();
 }
 
+// A save as it's written on the device, with everything the test doesn't mention empty.
+export function saveText(save: SaveFixture)
+{
+    const empty = {
+        v:        7, money:    0, tiles:    [], reviews:  [], pile:     0, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0, fish:     0, rice:     0,
+        plates:   0, cash:     0, boxes:    0, tcash:    0, field:    0, till:     0,
+    };
+
+    const ring: Record<string, unknown> = { sparred: true, ...save.ring };
+    ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
+
+    return JSON.stringify({ ...empty, ...save, ring });
+}
+
 export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {})
 {
     vi.resetModules();
     resetDom();
     localStorage.clear();
 
-    if (typeof save === 'string')
+    if (save)
     {
-        localStorage.setItem('floe-market-v1', save);
-    }
-    else if (save)
-    {
-        const empty = {
-            v:        7, money:    0, tiles:    [], reviews:  [], pile:     0, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0, fish:     0, rice:     0,
-            plates:   0, cash:     0, boxes:    0, tcash:    0, field:    0, till:     0,
-        };
-
-        const ring: Record<string, unknown> = { sparred: true, ...save?.ring };
-        ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
-        localStorage.setItem('floe-market-v1', JSON.stringify({ ...empty, ...save, ring }));
+        localStorage.setItem('floe-market-v1', typeof save === 'string' ? save : saveText(save));
     }
 
     let frame: FrameRequestCallback | undefined;

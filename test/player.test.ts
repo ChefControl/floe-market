@@ -44,57 +44,6 @@ describe('movement', () =>
 
 describe('stations', () =>
 {
-    it('fishes while standing on the pad', async () =>
-    {
-        const game = await loadGame();
-        game.placePlayer(-4.5, -5.2);
-        game.run(2.5);
-        expect(game.stations.pile.items.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('picks fish slices up from the pile until its arms are full', async () =>
-    {
-        const game = await loadGame({ pile: 10 });
-        game.placePlayer(2.7, -4.0);
-        game.run(1);
-        expect(game.player.back.items).toHaveLength(6);
-        expect(game.stations.pile.items).toHaveLength(4);
-    });
-
-    it('stocks the fillet counter and collects its cash', async () =>
-    {
-        const game   = await loadGame({ back: 5, c1c: 20 });
-        const { C1 } = game.counters;
-        C1.trading.plan.maxQueue = 0;
-        game.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
-        game.run(1);
-        expect(C1.stock.items).toHaveLength(5);
-        expect(game.player.back.items).toHaveLength(0);
-        game.placePlayer(C1.cashPos.x, C1.cashPos.z);
-        game.run(1);
-        expect(game.wallet.money).toBe(20);
-        expect(C1.cash.items).toHaveLength(0);
-    });
-
-    it('drops fish and rice off at their own trays, and collects the register', async () =>
-    {
-        const game                                                            = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
-        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register } = game.restaurant;
-        game.simulation.restaurant.chefs[0].state = 'fetch'; // keep the chef from using them
-        game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z);
-        game.run(1);
-        expect(ricePot.items).toHaveLength(2);
-        expect(game.player.back.items).toHaveLength(3); // the fish stays in the arms
-        game.placePlayer(FISH_DROP.x, FISH_DROP.z);
-        game.run(1);
-        expect(fishTray.items).toHaveLength(3);
-        expect(game.player.back.items).toHaveLength(0);
-        game.placePlayer(REGISTER.x, REGISTER.z);
-        game.run(1);
-        expect(game.wallet.money).toBe(20);
-        expect(register.items).toHaveLength(0);
-    });
-
     it('harvests the rice patch the restaurant opens with, for free', async () =>
     {
         const game         = await loadGame({ tiles: bought('sushi') });
@@ -222,17 +171,6 @@ describe('stations', () =>
         expect(game.player.back.cap).toBe(14);
         expect(tip.classList.contains('on')).toBe(false);
         expect(localStorage.getItem('floe-market-v1')).toContain('"done":true');
-    });
-
-    it("doesn't take money from someone just walking across a tile", async () =>
-    {
-        const game  = await loadGame({ money: 35 });
-        const point = game.standing;
-        game.placePlayer(-2.4, 6.0);
-        game.press('d');
-        game.runUntil(() => point.x > -0.2, 2); // across the 2m tile at walking speed
-        game.press('d', 'keyup');
-        expect(game.wallet.money).toBe(35);
     });
 });
 

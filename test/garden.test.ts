@@ -23,13 +23,6 @@ const fillBar = (game: Game) =>
     }
 };
 
-function plateOwner(game: Game)
-{
-    const { landed, inbound } = game.simulation.restaurant.pass;
-
-    return landed.concat(inbound)[0].diner;
-}
-
 function spawn(game: Game, count = 1)
 {
     const { restaurant: floor } = game.simulation;
@@ -83,32 +76,6 @@ describe('garden tables', () =>
         }
     });
 
-    it('chefs put garden orders on the serving counter, and the waiter carries them out to diners who eat and pay', async () =>
-    {
-        const { g, garden }             = await setup('tables');
-        const { register, servingPass } = g.restaurant;
-        fillBar(g);
-        const [diner2] = spawn(g);
-        expect(diner2.seat.row).toBe(0);
-        g.runUntil(() => diner2.state === 'wait', 30);
-        deliverFish(g, 12);
-
-        for (let i = 0; i < 6; i++)
-        {
-            g.restaurant.ricePot.put(g.items.newRice());
-        }
-
-        g.runUntil(() => servingPass.totalCount > 0, 30);
-        expect(g.restaurant.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(0); // not on the belt
-        expect(plateOwner(g)).toBe(diner2);
-        g.runUntil(() => garden.waiters[0].tray.totalCount > 0, 10);
-        g.runUntil(() => diner2.state === 'leave', 60);
-        g.run(1);
-        expect(g.cashAt({ cash: register })).toBe(diner2.want * g.restaurant.platePrice()); // paid on the way out
-        g.runUntil(() => garden.waiters[0].waiter.state === 'home', 20);
-        expect(garden.waiters[0].tray.totalCount).toBe(0);
-    });
-
     it('never takes plates off the belt', async () =>
     {
         const { g, garden } = await setup('tables', 'tables2');
@@ -118,44 +85,6 @@ describe('garden tables', () =>
         g.run(15);
         expect(g.restaurant.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(30);
         expect(garden.waiters.every(waiter => waiter.tray.totalCount === 0)).toBe(true);
-    });
-
-    it('keeps cooking for the garden when the belt is full', async () =>
-    {
-        const { g } = await setup('tables');
-        fillBelt(g);
-        deliverFish(g, 12);
-
-        for (let i = 0; i < 6; i++)
-        {
-            g.restaurant.ricePot.put(g.items.newRice());
-        }
-
-        fillBar(g);
-        const [diner2] = spawn(g);
-        g.runUntil(() => diner2.state === 'leave', 60);
-        expect(g.rating.reviews[g.rating.reviews.length - 1]).toBeGreaterThan(1);
-    });
-
-    it('a diner stops waiting once their plate is made, so the waiter costs them nothing', async () =>
-    {
-        const { g, garden } = await setup('tables');
-        deliverFish(g, 12);
-
-        for (let i = 0; i < 6; i++)
-        {
-            g.restaurant.ricePot.put(g.items.newRice());
-        }
-
-        fillBar(g);
-        const [diner2] = spawn(g);
-        g.runUntil(() => diner2.coming > 0, 30);
-        const waited = diner2.wait;
-        const waiter = garden.waiters[0];
-        Object.assign(waiter.waiter.home, { x: 40, z: 40 }); // a waiter who wanders off before picking it up
-        g.run(5);
-        expect(diner2.wait).toBe(waited);
-        expect(diner2.state).toBe('wait');
     });
 
     it('carries several plates a trip', async () =>

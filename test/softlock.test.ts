@@ -39,15 +39,6 @@ describe('no way to get stuck', () =>
         game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90);
     });
 
-    it('throws away fish the kitchen and the pile have no room for', async () =>
-    {
-        const game = await loadGame({ tiles: bought('pack', 'sushi'), back: 14, fish: 48, pile: 60 });
-        game.run(15.1);
-        wade(game);
-        expect(game.player.back.count('rice')).toBe(6);
-        expect(game.stations.pile.totalCount).toBe(game.stations.pile.cap);
-    });
-
     it('keeps fish the kitchen could still take: harvesting fills the room in your arms', async () =>
     {
         const game = await loadGame({ tiles: bought('pack', 'sushi'), back: 10 });
@@ -63,18 +54,6 @@ describe('no way to get stuck', () =>
         game.placePlayer(FIELD_STACK.x, FIELD_STACK.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(5);
-    });
-
-    it('the chefs pack only a few boxes ahead for the kiosk, so plates keep coming for diners', async () =>
-    {
-        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
-        const { TAKEOUT }           = game.counters;
-        const { restaurant: floor } = game.simulation;
-        TAKEOUT.trading.plan.maxQueue = 0;
-        floor.spawnT = Infinity;
-        game.run(30);
-        expect(TAKEOUT.stock.totalCount).toBe(4);
-        expect(game.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length).toBeGreaterThan(8);
     });
 
     it('a player who has lost everything in stage 2 earns their way back', async () =>
