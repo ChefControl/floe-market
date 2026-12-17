@@ -2,20 +2,21 @@
 // Run daily by .github/workflows/dependabot.yml. Major version bumps are left for the owner.
 import { appendFileSync } from 'node:fs';
 
-const API           = 'https://api.github.com';
-const REPO          = process.env.GITHUB_REPOSITORY;
-const TOKEN         = process.env.GITHUB_TOKEN;
-const DEPENDABOT    = 'dependabot[bot]';
-const TEST_WORKFLOW = 'deploy.yml';
-const MAIN          = 'main';
-const HUMAN_LABEL   = 'ready-for-human';
-const POLL_SECONDS  = 30;
-const MOST_WAIT_MIN = 60;
-const MOST_ATTEMPTS = 2;
-const SECOND        = 1000;
-const MINUTE        = 60;
-const NO_CONTENT    = 204;
-const BUMP          = /from v?(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)/;
+const API            = 'https://api.github.com';
+const REPO           = process.env.GITHUB_REPOSITORY;
+const TOKEN          = process.env.GITHUB_TOKEN;
+const DEPENDABOT     = 'dependabot[bot]';
+const TEST_WORKFLOW  = 'deploy.yml';
+const MAIN           = 'main';
+const HUMAN_LABEL    = 'ready-for-human';
+const POLL_SECONDS   = 30;
+const MOST_WAIT_MIN  = 60;
+const MOST_ATTEMPTS  = 2;
+const RUNS_LOOKED_AT = 20;
+const SECOND         = 1000;
+const MINUTE         = 60;
+const NO_CONTENT     = 204;
+const BUMP           = /from v?(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)/;
 
 const lines = [];
 
@@ -207,15 +208,14 @@ async function newHead(number, oldSha)
 
 async function testsPass(head)
 {
-    let run = await latestRun(head.sha);
+    let run = await usableRun(head.sha, 0);
 
     if (!run)
     {
-        await github('POST', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/dispatches`, { ref: head.ref });
-        run = await firstRun(head.sha);
+        run = await startRun(head, 0);
     }
 
-    for (let attempt = run.run_attempt; ; attempt += 1)
+    for (let attempt = 1; ; attempt += 1)
     {
         run = await finishedRun(run.id);
 
@@ -230,25 +230,35 @@ async function testsPass(head)
         }
 
         // The sharded tests sometimes time out on a slow runner, so a failure gets one more try.
-        await github('POST', `/repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`);
-        await sleep(POLL_SECONDS);
+        run = await retryRun(run, head);
     }
 }
 
-async function latestRun(sha)
+async function usableRun(sha, afterId)
 {
-    const found = await github('GET', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/runs?head_sha=${sha}&per_page=1`);
+    const found = await github('GET', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/runs?head_sha=${sha}&per_page=${RUNS_LOOKED_AT}`);
 
-    return found.workflow_runs[0];
+    for (const run of found.workflow_runs)
+    {
+        // A push made by this workflow's token starts runs that wait for someone's approval and can't be retried.
+        if (run.id > afterId && run.conclusion !== 'action_required')
+        {
+            return run;
+        }
+    }
+
+    return undefined;
 }
 
-async function firstRun(sha)
+async function startRun(head, afterId)
 {
+    await github('POST', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/dispatches`, { ref: head.ref });
+
     for (let waited = 0; waited < MOST_WAIT_MIN * MINUTE; waited += POLL_SECONDS)
     {
         await sleep(POLL_SECONDS);
 
-        const run = await latestRun(sha);
+        const run = await usableRun(head.sha, afterId);
 
         if (run)
         {
@@ -256,7 +266,24 @@ async function firstRun(sha)
         }
     }
 
-    throw new Error(`The test run for ${sha} never started`);
+    throw new Error(`The test run for ${head.sha} never started`);
+}
+
+async function retryRun(run, head)
+{
+    try
+    {
+        await github('POST', `/repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`);
+        await sleep(POLL_SECONDS);
+
+        return run;
+    }
+    catch (error)
+    {
+        note(`Run ${run.id} can't be retried (${error.message}), so a new run starts`);
+
+        return startRun(head, run.id);
+    }
 }
 
 async function finishedRun(id)
