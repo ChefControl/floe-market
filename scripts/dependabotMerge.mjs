@@ -1,22 +1,22 @@
 // Merges Dependabot's open pull requests one at a time, daily, from .github/workflows/dependabot.yml; DRY_RUN=true only reads.
 import { appendFileSync } from 'node:fs';
 
-const API            = 'https://api.github.com';
-const REPO           = process.env.GITHUB_REPOSITORY;
-const TOKEN          = process.env.GITHUB_TOKEN;
-const DEPENDABOT     = 'dependabot[bot]';
-const TEST_WORKFLOW  = 'deploy.yml';
-const MAIN           = 'main';
-const HUMAN_LABEL    = 'ready-for-human';
-const POLL_SECONDS   = 30;
-const MOST_WAIT_MIN  = 60;
-const REBASE_MIN     = 20;
-const MOST_ATTEMPTS  = 2;
-const SECOND         = 1000;
-const MINUTE         = 60;
-const NO_CONTENT     = 204;
-const BUMP           = /from v?(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)/;
-const DRY_RUN        = process.env.DRY_RUN === 'true';
+const API           = 'https://api.github.com';
+const REPO          = process.env.GITHUB_REPOSITORY;
+const TOKEN         = process.env.GITHUB_TOKEN;
+const DEPENDABOT    = 'dependabot[bot]';
+const TEST_WORKFLOW = 'deploy.yml';
+const MAIN          = 'main';
+const HUMAN_LABEL   = 'ready-for-human';
+const POLL_SECONDS  = 30;
+const MOST_WAIT_MIN = 60;
+const REBASE_MIN    = 20;
+const MOST_ATTEMPTS = 2;
+const SECOND        = 1000;
+const MINUTE        = 60;
+const NO_CONTENT    = 204;
+const BUMP          = /from v?(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)/;
+const DRY_RUN       = process.env.DRY_RUN === 'true';
 
 const lines = [];
 
