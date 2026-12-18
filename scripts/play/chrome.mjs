@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const CHROME     = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME     = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const RUN        = join(tmpdir(), 'floe-verify');
 const RUN_FILE   = join(RUN, 'run.json');
 const PROFILE    = join(RUN, 'profile');
@@ -13,6 +13,11 @@ const START_WAIT = 60_000;
 const STOP_WAIT  = 10_000;
 const LOOK_EVERY = 50;
 const SIZE       = '1280,800';
+
+// For a computer with no graphics card, as GitHub's are: a small window, drawn without one. player.mjs picks Potato as well.
+export const IS_SMALL = process.env.PLAY_SMALL === 'on';
+const SMALL_SIZE      = '800,600';
+const NO_CARD         = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 export const pause = wait => new Promise(done => setTimeout(done, wait));
 
@@ -61,6 +66,13 @@ export async function startRun({ saves, out })
         throw new Error(`A run is already open at ${before.page}. Only one at a time: floe.mjs stop`);
     }
 
+    const old = oldPackages();
+
+    if (old.length)
+    {
+        throw new Error(`Run npm ci first. Not the version package.json asks for: ${old.join(', ')}`);
+    }
+
     rmSync(RUN, { recursive: true, force: true });
     mkdirSync(PROFILE, { recursive: true });
     const port = await freePort();
@@ -70,7 +82,16 @@ export async function startRun({ saves, out })
     run.chrome = startChrome();
     writeFileSync(RUN_FILE, JSON.stringify(run));
 
-    return waitForBoth(run);
+    try
+    {
+        return await waitForBoth(run);
+    }
+    catch (error)
+    {
+        await stopRun();
+
+        throw error;
+    }
 }
 
 async function waitForBoth(run)
@@ -118,8 +139,9 @@ function startServer(port, saves)
 function startChrome()
 {
     const words = [
-        '--headless=new', `--user-data-dir=${PROFILE}`, '--remote-debugging-port=0', `--window-size=${SIZE}`, '--enable-automation', '--mute-audio', '--no-first-run', '--no-default-browser-check',
-        '--use-mock-keychain', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', 'about:blank',
+        '--headless=new', `--user-data-dir=${PROFILE}`, '--remote-debugging-port=0', `--window-size=${IS_SMALL ? SMALL_SIZE : SIZE}`, '--enable-automation', '--mute-audio', '--no-first-run', '--no-default-browser-check',
+        '--use-mock-keychain', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        ...(IS_SMALL ? NO_CARD : []), 'about:blank',
     ];
 
     return startAlone(CHROME, { words, log: 'chrome.log', env: process.env });
@@ -205,4 +227,23 @@ export async function connect(run)
             socket.send(JSON.stringify({ id: last, method, params }));
         }),
     };
+}
+
+// The packages that aren't the version package.json asks for: the game would be tested on something it doesn't ship with.
+export function oldPackages()
+{
+    const { dependencies, devDependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
+    const old                               = [];
+
+    for (const [name, wanted] of Object.entries({ ...dependencies, ...devDependencies }))
+    {
+        const file = join('node_modules', name, 'package.json');
+
+        if (!existsSync(file) || JSON.parse(readFileSync(file, 'utf8')).version !== wanted)
+        {
+            old.push(name);
+        }
+    }
+
+    return old;
 }

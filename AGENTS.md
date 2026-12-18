@@ -37,4 +37,4 @@ Fix the cause. Don't switch a rule off in a comment or change the Oxlint setting
 1. What the player will notice.
 2. Which rule above it bends, and why. "None" is a fine answer.
 3. Whether any rule or number now lives in two places.
-4. How you saw it running. For anything drawn, include the frame rate before and after.
+4. How you saw it running: `npm run play` plays the main features. For anything drawn, include the frame rate before and after.
