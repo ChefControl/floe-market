@@ -1,5 +1,4 @@
-// Merges Dependabot's open pull requests, one at a time, once the full test run passes on each.
-// Run daily by .github/workflows/dependabot.yml. Major version bumps are left for the owner.
+// Merges Dependabot's open pull requests one at a time, daily, from .github/workflows/dependabot.yml; DRY_RUN=true only reads.
 import { appendFileSync } from 'node:fs';
 
 const API            = 'https://api.github.com';
@@ -11,12 +10,13 @@ const MAIN           = 'main';
 const HUMAN_LABEL    = 'ready-for-human';
 const POLL_SECONDS   = 30;
 const MOST_WAIT_MIN  = 60;
+const REBASE_MIN     = 20;
 const MOST_ATTEMPTS  = 2;
-const RUNS_LOOKED_AT = 20;
 const SECOND         = 1000;
 const MINUTE         = 60;
 const NO_CONTENT     = 204;
 const BUMP           = /from v?(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)/;
+const DRY_RUN        = process.env.DRY_RUN === 'true';
 
 const lines = [];
 
@@ -75,21 +75,32 @@ async function handlePull(pull)
         return 'left for the owner (major or unreadable version change)';
     }
 
-    const fresh = await upToDatePull(pull.number);
+    let current   = await settledPull(pull.number);
+    const command = await dependabotCommand(current);
 
-    if (!fresh)
+    if (command && DRY_RUN)
     {
-        return 'waiting for Dependabot to rebase it onto main';
+        return `would ask Dependabot to ${command} it`;
     }
 
-    const passed = await testsPass(fresh.head);
+    if (command)
+    {
+        current = await dependabotVersion(current, command);
+    }
+
+    if (DRY_RUN)
+    {
+        return dryRunVerdict(current);
+    }
+
+    const passed = await testsPass(current.head);
 
     if (!passed)
     {
         return 'not merged: the tests failed twice or took too long';
     }
 
-    return mergePull(fresh);
+    return mergePull(current);
 }
 
 function isSafeBump(title)
@@ -120,7 +131,7 @@ async function labelForOwner(pull)
         labels.push(label.name);
     }
 
-    if (labels.includes(HUMAN_LABEL))
+    if (labels.includes(HUMAN_LABEL) || DRY_RUN)
     {
         return;
     }
@@ -128,48 +139,61 @@ async function labelForOwner(pull)
     await github('POST', `/repos/${REPO}/issues/${pull.number}/labels`, { labels: [HUMAN_LABEL] });
 }
 
-async function upToDatePull(number)
+// A push from this workflow's token holds the pull request's own test run for approval, so only Dependabot moves its branch.
+async function dependabotCommand(pull)
 {
-    const pull = await settledPull(number);
+    if (await isEditedByOthers(pull.number))
+    {
+        return 'recreate';
+    }
 
     if (pull.mergeable === false)
     {
-        return undefined;
+        return 'rebase';
     }
 
     const compare = await github('GET', `/repos/${REPO}/compare/${MAIN}...${pull.head.sha}`);
 
-    if (compare.behind_by === 0)
+    if (compare.behind_by > 0)
     {
-        return pull;
+        return 'rebase';
     }
 
-    const updated = await updateBranch(pull);
-
-    if (!updated)
-    {
-        return undefined;
-    }
-
-    return newHead(number, pull.head.sha);
+    return undefined;
 }
 
-async function updateBranch(pull)
+async function isEditedByOthers(number)
 {
-    try
-    {
-        await github('PUT', `/repos/${REPO}/pulls/${pull.number}/update-branch`, { expected_head_sha: pull.head.sha });
+    const commits = await github('GET', `/repos/${REPO}/pulls/${number}/commits?per_page=100`);
 
-        return true;
-    }
-    catch (error)
+    for (const commit of commits)
     {
-        // This token may not touch workflow files, so a main that changed one can't be merged in from here.
-        note(`#${pull.number} can't be brought up to date here (${error.message}), so Dependabot is asked to rebase it`);
-        await github('POST', `/repos/${REPO}/issues/${pull.number}/comments`, { body: '@dependabot rebase' });
-
-        return false;
+        if (commit.author?.login !== DEPENDABOT)
+        {
+            return true;
+        }
     }
+
+    return false;
+}
+
+async function dependabotVersion(pull, command)
+{
+    await github('POST', `/repos/${REPO}/issues/${pull.number}/comments`, { body: `@dependabot ${command}` });
+
+    for (let waited = 0; waited < REBASE_MIN * MINUTE; waited += POLL_SECONDS)
+    {
+        await sleep(POLL_SECONDS);
+
+        const fresh = await settledPull(pull.number);
+
+        if (fresh.head.sha !== pull.head.sha)
+        {
+            return fresh;
+        }
+    }
+
+    throw new Error(`Dependabot didn't ${command} it within ${REBASE_MIN} minutes`);
 }
 
 async function settledPull(number)
@@ -189,31 +213,26 @@ async function settledPull(number)
     throw new Error(`GitHub never worked out whether #${number} can merge`);
 }
 
-async function newHead(number, oldSha)
+async function dryRunVerdict(pull)
 {
-    for (let waited = 0; waited < MOST_WAIT_MIN * MINUTE; waited += POLL_SECONDS)
+    const run = await pullRequestRun(pull.head.sha);
+
+    if (!run)
     {
-        await sleep(POLL_SECONDS);
-
-        const pull = await settledPull(number);
-
-        if (pull.head.sha !== oldSha)
-        {
-            return pull;
-        }
+        return 'would wait for its test run to start';
     }
 
-    throw new Error(`#${number} never moved up to main`);
+    if (run.conclusion === 'success')
+    {
+        return 'would merge it: its own test run passed';
+    }
+
+    return `would wait for its test run (${run.status}, ${run.conclusion ?? 'not finished'})`;
 }
 
 async function testsPass(head)
 {
-    let run = await usableRun(head.sha, 0);
-
-    if (!run)
-    {
-        run = await startRun(head, 0);
-    }
+    let run = await startedRun(head.sha);
 
     for (let attempt = 1; ; attempt += 1)
     {
@@ -230,59 +249,51 @@ async function testsPass(head)
         }
 
         // The sharded tests sometimes time out on a slow runner, so a failure gets one more try.
-        run = await retryRun(run, head);
+        await retryRun(run);
     }
 }
 
-async function usableRun(sha, afterId)
+async function startedRun(sha)
 {
-    const found = await github('GET', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/runs?head_sha=${sha}&per_page=${RUNS_LOOKED_AT}`);
-
-    for (const run of found.workflow_runs)
-    {
-        // A push made by this workflow's token starts runs that wait for someone's approval and can't be retried.
-        if (run.id > afterId && run.conclusion !== 'action_required')
-        {
-            return run;
-        }
-    }
-
-    return undefined;
-}
-
-async function startRun(head, afterId)
-{
-    await github('POST', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/dispatches`, { ref: head.ref });
-
     for (let waited = 0; waited < MOST_WAIT_MIN * MINUTE; waited += POLL_SECONDS)
     {
-        await sleep(POLL_SECONDS);
-
-        const run = await usableRun(head.sha, afterId);
+        const run = await pullRequestRun(sha);
 
         if (run)
         {
             return run;
         }
+
+        await sleep(POLL_SECONDS);
     }
 
-    throw new Error(`The test run for ${head.sha} never started`);
+    throw new Error(`The test run for ${sha} never started`);
 }
 
-async function retryRun(run, head)
+// GitHub counted no required checks from runs this workflow started by hand, so only the pull request's own run will do.
+async function pullRequestRun(sha)
+{
+    const found = await github('GET', `/repos/${REPO}/actions/workflows/${TEST_WORKFLOW}/runs?head_sha=${sha}&event=pull_request&per_page=1`);
+    const run   = found.workflow_runs[0];
+
+    if (run?.conclusion === 'action_required')
+    {
+        throw new Error(`test run ${run.id} waits for someone's approval, so its checks can't count`);
+    }
+
+    return run;
+}
+
+async function retryRun(run)
 {
     try
     {
         await github('POST', `/repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`);
         await sleep(POLL_SECONDS);
-
-        return run;
     }
     catch (error)
     {
-        note(`Run ${run.id} can't be retried (${error.message}), so a new run starts`);
-
-        return startRun(head, run.id);
+        note(`Run ${run.id} can't be retried (${error.message})`);
     }
 }
 
@@ -312,6 +323,11 @@ async function mergePull(pull)
 
 async function github(method, path, body)
 {
+    if (DRY_RUN && method !== 'GET')
+    {
+        throw new Error(`dry run: refused ${method} ${path}`);
+    }
+
     const response = await fetch(API + path, {
         method,
         headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json' },
