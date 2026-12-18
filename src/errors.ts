@@ -6,6 +6,7 @@ const errMsg = document.getElementById('errMsg')!;
 const KEEP = 10;
 
 export const recentErrors: string[] = [];
+let lastFrameError                  = '';
 
 function note(message2: string)
 {
@@ -41,6 +42,22 @@ window.addEventListener('error', errorEvent =>
 
     showErr(message2);
 });
+
+// A frame that threw: said once, however many frames after it throw the same.
+export function frameFailed(error: unknown)
+{
+    const message2 = 'Something broke: ' + String((error as Error | undefined)?.message ?? error);
+
+    if (message2 === lastFrameError)
+    {
+        return;
+    }
+
+    lastFrameError = message2;
+    note(message2);
+    showErr(message2);
+}
+
 // a promise that failed with nothing to catch it: no box (the game carries on), but a report should know
 window.addEventListener('unhandledrejection', promiseRejectionEvent =>
 {
