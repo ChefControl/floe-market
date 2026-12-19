@@ -1,12 +1,29 @@
 // Plays the game's main features as a player would, and fails if one doesn't work: npm run play, or npm run play -- casino.
-import { startRun, stopRun } from './chrome.mjs';
+import { currentRun, startRun, stopRun } from './chrome.mjs';
 import { FEATURES } from './features/index.mjs';
 import { withPlayer } from './player.mjs';
 
 const NEW_GAME = 'a new game';
 const SECOND   = 1000;
+const FAILED   = 1;
+
+for (const ending of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+{
+    process.once(ending, () => void giveUp());
+}
 
 await main();
+
+// Stopped half way, as by Ctrl-C: the Chrome nobody sees would stay open, and the next run would be refused.
+async function giveUp()
+{
+    if (currentRun())
+    {
+        await stopRun();
+    }
+
+    process.exit(FAILED);
+}
 
 async function main()
 {

@@ -202,6 +202,8 @@ export async function connect(run)
         socket.onerror = () => failed(new Error('Chrome did not answer.'));
     });
 
+    socket.onclose   = () => asked.forEach(({ failed }) => failed(new Error('Chrome has closed.')));
+
     socket.onmessage = ({ data }) =>
     {
         const { id, result, error } = JSON.parse(data);
@@ -222,6 +224,13 @@ export async function connect(run)
         close: () => socket.close(),
         send:  (method, params = {}) => new Promise((done, failed) =>
         {
+            if (socket.readyState !== WebSocket.OPEN)
+            {
+                failed(new Error('Chrome has closed.'));
+
+                return;
+            }
+
             last += 1;
             asked.set(last, { done, failed });
             socket.send(JSON.stringify({ id: last, method, params }));

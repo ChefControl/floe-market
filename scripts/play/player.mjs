@@ -13,7 +13,7 @@ ${IS_SMALL ? "localStorage.setItem('floe-market-graphics', 'potato');" : ''}
 // Names for spots. Where each one is stays in the game's own files.
 export const PLACES = {
     'fishing':       ['ecs/marketPlan.ts', 'PAD'],
-    'pile':          ['ecs/marketPlan.ts', 'PILE_STAND'],
+    'pile':          ['ecs/marketPlan.ts', 'PILE'],
     'counter':       ['ecs/marketPlan.ts', 'COUNTER_DROP'],
     'fish-tray':     ['ecs/marketPlan.ts', 'FISH_DROP'],
     'rice-pot':      ['ecs/marketPlan.ts', 'RICE_DROP'],
