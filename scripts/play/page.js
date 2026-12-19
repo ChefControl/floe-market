@@ -100,7 +100,7 @@
     {
         const names = [];
 
-        for (const element of document.querySelectorAll('.k-panel, [role=dialog], #gong, #shop, #coach, #err, #stale, #fightBanner, #finish.on'))
+        for (const element of document.querySelectorAll('.k-panel, [role=dialog], [role=alertdialog], section, #settings, #coach, #err, #fightBanner, #finish.on'))
         {
             if (element.id && isSeen(element))
             {

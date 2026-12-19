@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // Plays Floe Market one command at a time. How to use it: .claude/skills/verify-floe-market/SKILL.md.
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { commandOf, currentRun, needRun, startRun, stopRun } from './chrome.mjs';
+import { commandOf, currentRun, needRun, oldPackages, startRun, stopRun } from './chrome.mjs';
 import { PLACES, withPlayer } from './player.mjs';
 
 const COMMANDS = {
@@ -60,14 +58,7 @@ async function start(...words)
     const out   = at >= 0 ? words.splice(at, 2)[1] : undefined;
     const saves = words.includes('--saves');
     const query = words.find(word => word.startsWith('?')) ?? '';
-    const old   = oldPackages();
-
-    if (old.length)
-    {
-        throw new Error(`Run npm ci first. Not the version package.json asks for: ${old.join(', ')}`);
-    }
-
-    const run = await startRun({ saves, out });
+    const run   = await startRun({ saves, out });
     await withPlayer(run, player => player.open(query));
 
     return `Ready at ${run.page}${query} (${saves ? 'the normal game, which saves' : 'the demo build'}). Screenshots go to ${run.out}`;
@@ -110,23 +101,4 @@ async function lookOver(player, run)
         noErrors:   !errors.length,
         offline:    await player.look("fetch('https://example.com', { mode: 'no-cors' }).then(() => false, () => true)"),
     };
-}
-
-// The packages that aren't the version package.json asks for: the game would be tested on something it doesn't ship with.
-function oldPackages()
-{
-    const { dependencies, devDependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
-    const old                               = [];
-
-    for (const [name, wanted] of Object.entries({ ...dependencies, ...devDependencies }))
-    {
-        const file = join('node_modules', name, 'package.json');
-
-        if (!existsSync(file) || JSON.parse(readFileSync(file, 'utf8')).version !== wanted)
-        {
-            old.push(name);
-        }
-    }
-
-    return old;
 }

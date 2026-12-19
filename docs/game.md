@@ -305,6 +305,7 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | `npm run preview` | Serve the production build |
 | `npm test` | Unit tests with coverage (fails below the thresholds in `vite.config.ts`) |
 | `npm run test:watch` | Unit tests in watch mode |
+| `npm run play` | Plays the main features in a real Chrome, as a player would (`scripts/play`); `npm run play -- casino` plays one. Needs Google Chrome |
 | `npm run test:rules` | `firestore.rules`' tests, in the Firestore emulator (needs Java 21; CI runs them on every pull request) |
 
 `npm run sim:balance` has a bot (`test/bot.ts`) play the rules of a fresh game for an hour of game time, in about a second, and says when it bought each upgrade and how its money and earnings grew minute by minute. Use it to check the balance after changing prices; `test/ecs/neverStuck.test.ts` also uses the bot to check a whole game never stalls. `SIM_MINUTES=90` plays longer, and `SIM_OUT=sim.txt` writes to a file. Add `SIM_STAGE=3` to play the ring from just after the buy-in instead: down in the cellar the bot runs whichever lines have no hire yet, cooks, carries bowls to the soup bar, buys the cellar's tiles, rings the gong once it says the boss's whole crowd will turn, and finds its way round the cellar's furniture.

@@ -1,0 +1,39 @@
+name: Play
+
+# Plays the game's main features in a real Chrome (scripts/play) and keeps its screenshots. It isn't required yet: a pull
+# request that breaks a feature shows red, but can still be merged while we learn whether it ever fails by itself. It has
+# a workflow of its own because the daily Dependabot merge waits for everything in deploy.yml.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The runner has no graphics card, so the game is drawn small and on Potato.
+      - run: npm run play
+        env:
+          PLAY_OUT: play-screenshots
+          PLAY_SMALL: 'on'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-screenshots
+          path: play-screenshots
+          if-no-files-found: ignore
+          retention-days: 14
