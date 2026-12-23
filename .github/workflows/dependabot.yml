@@ -1,8 +1,10 @@
-# Every day, merges Dependabot's open security fixes one at a time: it brings each up to date with main, runs the full
-# test and build workflow (deploy.yml) on it, tries a failed run once more (the sharded tests sometimes time out on a
-# slow runner), and squash-merges it once main's required checks pass. Major version bumps get the ready-for-human
-# label and wait for the owner. A merge made here doesn't start deploy.yml on main by itself, so it starts it at the
-# end. The script: scripts/dependabotMerge.mjs.
+# Every day, merges Dependabot's open security fixes one at a time. A pull request that is behind main asks Dependabot to
+# rebase it (or to recreate it, if anyone else pushed to it), because a push made with this workflow's token holds the
+# pull request's test run for approval and GitHub then never counts its required checks. It waits for the pull
+# request's own test run, tries a failed one once more (the sharded tests sometimes time out on a slow runner), and
+# squash-merges it once it passes. Major version bumps get the ready-for-human label and wait for the owner. A merge
+# made here doesn't start deploy.yml on main by itself, so it starts it at the end. Started by hand with dry_run, it
+# only reads and lists what it would do. The script: scripts/dependabotMerge.mjs.
 name: Dependabot merges
 
 on:
@@ -10,11 +12,16 @@ on:
     # 06:17 UTC, off the hour (GitHub's busiest minute); scheduled runs can start a few minutes late
     - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only read, and list what it would do
+        type: boolean
+        default: false
 
 permissions:
-  contents: write       # bring a pull request up to date, and merge it
-  pull-requests: write  # merge, and label what's left for the owner
-  actions: write        # start the tests, and try a failed run again
+  contents: write       # merge
+  pull-requests: write  # merge, ask Dependabot to rebase, and label what's left for the owner
+  actions: write        # try a failed run again, and start deploy.yml on main
 
 concurrency:
   group: dependabot-merges
@@ -32,3 +39,4 @@ jobs:
       - run: node scripts/dependabotMerge.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
