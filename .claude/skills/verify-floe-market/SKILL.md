@@ -5,8 +5,13 @@ description: Use to prove a change to Floe Market works by playing the real game
 
 # Verify Floe Market
 
-`scripts/play/floe.mjs` starts the game in a Chrome nobody sees and plays it from the command line. The [feature map](features/README.md)
-says how to reach and prove each feature. Read the map's file for what you changed, then drive it.
+Two ways to play the real game in a Chrome nobody sees:
+
+- **The features that matter most**, by script: `npm run play`, or `npm run play -- casino` for one. GitHub runs them on
+  every pull request. Each is a file in `scripts/play/features/`, and they are the map: how a player gets there, what they
+  do, and what must be true afterwards. Screenshots go to `PLAY_OUT`.
+- **Anything else**, by hand: `scripts/play/floe.mjs` takes one command at a time, as below. Use it for what your change
+  touches that no feature plays.
 
 ```bash
 F=scripts/play/floe.mjs                          # run everything from the repo's root
@@ -81,5 +86,20 @@ failed check too. It only ever closes its own two programs.
 
 ## Keeping it true
 
-When a change moves a place, renames a button or adds a feature, fix the map in the same PR. Places live in the game's own
-files; `PLACES` in `scripts/play/player.mjs` only names them.
+In the same pull request as the change:
+
+- **A feature that works differently:** change its file. `npm run play` fails until you do.
+- **A new feature:** add a file beside the others, and to `FEATURES` in `index.mjs`. Break the feature on purpose once and
+  see the script fail. A script that can't fail proves nothing.
+- **A new panel:** name it in a feature's `shows`, or in `NOT_PLAYED` with what it is. `test/play.test.ts` fails until then.
+
+Write only what a player does and sees. Places live in the game's own files; `PLACES` in `scripts/play/player.mjs` only
+names them. Wait for something to be so, never for a time, and never check what luck decides.
+
+## Good to know
+
+- The demo games have crews who work by themselves. Prove what *the player* did by their arms and their money.
+- `now.inFlight` is cash that hasn't landed yet. `now.withCustomers` is fish that customers hold and haven't paid for: a
+  reload puts it back on the counter.
+- Down in the cellar the screen counts in chips and `now.money` in dollars: 1 chip is $1,000.
+- `PLAY_SMALL=on` plays as GitHub does, with no graphics card. Cloud saves can't be checked: a run is always offline.

@@ -1,18 +1,19 @@
 // Somebody at the game: what they can press, click and see. Waiting is counted on the game's own clock, so a slow computer gets the time it needs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { connect, pause, waitFor } from './chrome.mjs';
+import { connect, IS_SMALL, pause, waitFor } from './chrome.mjs';
 
 const PAGE_CODE   = readFileSync(new URL('page.js', import.meta.url), 'utf8');
 const KEEP_ERRORS = `window.floeErrors = [];
 addEventListener('error', event => floeErrors.push(String(event.message)));
 addEventListener('unhandledrejection', event => floeErrors.push('unhandled: ' + event.reason));
+${IS_SMALL ? "localStorage.setItem('floe-market-graphics', 'potato');" : ''}
 { const tell = console.error; console.error = (...words) => { floeErrors.push(words.join(' ')); tell(...words); }; }`;
 
 // Names for spots. Where each one is stays in the game's own files.
 export const PLACES = {
     'fishing':       ['ecs/marketPlan.ts', 'PAD'],
-    'pile':          ['ecs/marketPlan.ts', 'PILE_STAND'],
+    'pile':          ['ecs/marketPlan.ts', 'PILE'],
     'counter':       ['ecs/marketPlan.ts', 'COUNTER_DROP'],
     'fish-tray':     ['ecs/marketPlan.ts', 'FISH_DROP'],
     'rice-pot':      ['ecs/marketPlan.ts', 'RICE_DROP'],
@@ -83,19 +84,31 @@ async function openTab(run)
 
 function playerAt(tab, run)
 {
+    const seen = new Set();
+
+    const noted = async looking =>
+    {
+        const now = await looking;
+        now.showing.forEach(panel => seen.add(panel));
+
+        return now;
+    };
+
     return {
-        open:      (query = '') => load(tab, () => tab.send('Page.navigate', { url: run.page + query })),
-        reload:    () => load(tab, () => tab.send('Page.reload')),
-        now:       () => tab.run('floe.state()'),
-        look:      code => tab.run(code),
-        words:     selector => tab.run(`floe.words(${JSON.stringify(selector)})`),
-        waitUntil: (test, limits) => waitUntil(tab, test, limits),
-        walkTo:    (place, z) => walkTo(tab, place, z),
-        press:     key => press(tab, key),
-        holdFor:   (key, seconds) => holdFor(tab, key, seconds),
-        holdUntil: (key, test) => holding(tab, key, () => waitUntil(tab, test)),
-        click:     asked => click(tab, asked),
-        shot:      name => shot(tab, join(run.out, `${name}.png`)),
+        seen,
+        open:        (query = '') => load(tab, () => tab.send('Page.navigate', { url: run.page + query })),
+        reload:      () => load(tab, () => tab.send('Page.reload')),
+        openNewGame: () => openNewGame(tab, run),
+        now:         () => noted(tab.run('floe.state()')),
+        look:        code => tab.run(code),
+        words:       selector => tab.run(`floe.words(${JSON.stringify(selector)})`),
+        waitUntil:   (test, limits) => noted(waitUntil(tab, test, limits)),
+        walkTo:      (place, z) => walkTo(tab, place, z),
+        press:       key => press(tab, key),
+        holdFor:     (key, seconds) => holdFor(tab, key, seconds),
+        holdUntil:   (key, test) => holding(tab, key, () => waitUntil(tab, test)),
+        click:       asked => click(tab, asked),
+        shot:        name => shot(tab, join(run.out, `${name}.png`)),
     };
 }
 
@@ -109,6 +122,15 @@ async function load(tab, go)
     await go();
     await waitFor(() => tab.run("!window.floeOld && !!window.floeErrors && document.readyState === 'complete' && !document.getElementById('loading')").catch(() => false), { what: 'the loading screen to go' });
     await waitFor(() => tab.run('floe.state().then(now => now.seconds > 0)').catch(() => false), { what: "the game's clock to start" });
+}
+
+// The game saves as its page closes, so it's closed before what it saved is cleared away.
+async function openNewGame(tab, run)
+{
+    await tab.send('Page.navigate', { url: 'about:blank' });
+    await waitFor(() => tab.run("location.href === 'about:blank'").catch(() => false), { what: 'the last game to close' });
+    await tab.send('Storage.clearDataForOrigin', { origin: new URL(run.page).origin, storageTypes: 'all' });
+    await load(tab, () => tab.send('Page.navigate', { url: run.page }));
 }
 
 // ---------- waiting ----------
