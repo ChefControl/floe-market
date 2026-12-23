@@ -1,11 +1,12 @@
-// The player brings fish and rice to the kitchen line, collects what diners paid, and spends it on the next upgrade.
 const A_FEW       = 2;
 const KIOSK_PRICE = 500_000;
 
-export const sushiKitchen = {
-    name:  'The sushi kitchen',
-    from:  '?upto=plot3',
-    shows: ['shop'],
+export const feature = {
+    name:   'The sushi kitchen',
+    about:  'The player brings fish and rice to the kitchen line, collects what diners paid, and spends it on the next upgrade.',
+    from:   '?upto=plot3',
+    shows:  ['shop'],
+    broken: 'The kiosk cost $400,000',
     async play(player, { check })
     {
         await carry(player, { kind: 'fish', from: 'pile', to: 'fish-tray' });

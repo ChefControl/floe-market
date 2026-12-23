@@ -32,6 +32,22 @@ Fix the cause. Don't switch a rule off in a comment or change the Oxlint setting
 6. **Libraries are never edited**, in `node_modules` or as a copy. Wrap them.
 7. **Build the game, not an engine.** Use what three.js already has. Add a general layer only when two real features need it now.
 
+## Procedures
+
+### Every new or changed feature
+
+The play check (`scripts/play`) is the game's feature map: what each feature is, and a script that plays it as a player would. It only stays true if each feature brings its own part along, in the same PR.
+
+1. **Test the rules** in `test/ecs`, as you build.
+2. **Update the map.** New feature: copy `scripts/play/template.mjs` to `scripts/play/features/<name>.mjs` and fill in every line. Changed feature: change its file. A small one can join the file of the feature it belongs to. New panel: name it in `shows`, or in `scripts/play/notPlayed.mjs`.
+3. **Evaluate it.** Run `npm run play -- <name>` and see it pass. Plant a fault in the game, see it fail for that reason, put the game back, and write the fault under `broken`.
+4. **Evaluate the skill.** Read `.claude/skills/verify-floe-market/SKILL.md` against what you just did. If a command, a place or a tip in it is wrong or missing, fix it there.
+5. **Before the PR,** run `npm run play` once, all of it, and look at the screenshots. New features also get `/legals-update` ([CLAUDE.md](CLAUDE.md)).
+
+Skip 2 to 4 only when a player can't see or do anything new, and say so in the PR.
+
+**Several agents at once:** each writes only its own feature's file. Files are found by themselves, so there is no list to share. Only one can play at a time on a computer: if a run is refused, wait for the other to end, and never stop a run you didn't start.
+
 ## Every PR says
 
 1. What the player will notice.

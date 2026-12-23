@@ -1,14 +1,15 @@
-// A new player hooks fish, carries the slices to the counter, and picks up the cash customers leave.
 const FIRST_LOAD    = 6;
 const A_FEW         = 4;
 const SLICE_PRICE   = 4;
 const FISHING_TAKES = 90;
 const SELLING_TAKES = 60;
 
-export const fishingAndSelling = {
-    name:  'Fishing and selling',
-    from:  'a new game',
-    shows: ['coach'],
+export const feature = {
+    name:   'Fishing and selling',
+    about:  'A new player hooks fish, carries the slices to the counter, and picks up the cash customers leave.',
+    from:   'a new game',
+    shows:  ['coach'],
+    broken: 'Fish sold for $5 a slice',
     async play(player, { check })
     {
         check('the first lesson says where to fish', (await player.words('#coach'))?.includes('Stand here to fish'));
