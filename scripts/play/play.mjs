@@ -1,6 +1,7 @@
 // Plays the game's main features as a player would, and fails if one doesn't work: npm run play, or npm run play -- casino.
 import { currentRun, startRun, stopRun } from './chrome.mjs';
 import { FEATURES } from './features/index.mjs';
+import { NOT_PLAYED } from './notPlayed.mjs';
 import { withPlayer } from './player.mjs';
 
 const NEW_GAME = 'a new game';
@@ -27,7 +28,15 @@ async function giveUp()
 
 async function main()
 {
-    const asked  = process.argv.slice(2).join(' ').toLowerCase();
+    const asked = process.argv.slice(2).join(' ').toLowerCase();
+
+    if (asked === '--list')
+    {
+        showMap();
+
+        return;
+    }
+
     const chosen = FEATURES.filter(({ name }) => name.toLowerCase().includes(asked));
 
     if (!chosen.length)
@@ -42,6 +51,17 @@ async function main()
 
     console.log(problems.length ? `\n${problems.length} of ${chosen.length} broken.` : `\nAll ${chosen.length} work.`);
     process.exitCode = problems.length ? 1 : 0;
+}
+
+// The feature map, from the features themselves.
+function showMap()
+{
+    for (const { name, about, file } of FEATURES)
+    {
+        console.log(`${name} (scripts/play/features/${file})\n  ${about}`);
+    }
+
+    console.log(`\nNot played yet: ${[...new Set(Object.values(NOT_PLAYED))].join('; ')}`);
 }
 
 // A new game needs the build that saves, and the rest the demo build, so each has a run of its own.

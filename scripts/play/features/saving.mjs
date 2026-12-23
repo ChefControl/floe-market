@@ -1,14 +1,15 @@
-// The game saves itself every few seconds, and opens again just as it was left.
 import { sellSomeFish } from './fishingAndSelling.mjs';
 
 const SAVED_WITHIN = 10;
 const SLICE_PRICE  = 4;
 const AWAY         = { x: 0, z: 2 };
 
-export const saving = {
-    name:  'Saving',
-    from:  'a new game',
-    shows: ['settings'],
+export const feature = {
+    name:   'Saving',
+    about:  'The game saves itself every few seconds, and opens again just as it was left.',
+    from:   'a new game',
+    shows:  ['settings'],
+    broken: 'The fish pile was lost on reload',
     async play(player, { check })
     {
         await sellSomeFish(player);

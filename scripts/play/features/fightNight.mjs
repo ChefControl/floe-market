@@ -1,13 +1,14 @@
-// Down in the cellar the player rings the gong, a boss walks in with his crowd, and a win beats him and pays his prize.
 const PRIZE        = 250_000;
 const WALKS_IN     = 40;
 const CROWD_IS_FED = 120;
 const FIGHT_TAKES  = 60;
 
-export const fightNight = {
-    name:  'Fight night',
-    from:  '?stage3=on&cellar&beaten=1&full&gong',
-    shows: ['gong', 'watchWrap'],
+export const feature = {
+    name:   'Fight night',
+    about:  'Down in the cellar the player rings the gong, a boss walks in with his crowd, and a win beats him and pays his prize.',
+    from:   '?stage3=on&cellar&beaten=1&full&gong',
+    shows:  ['gong', 'watchWrap'],
+    broken: "The gong's button couldn't be clicked",
     async play(player, { check })
     {
         await player.walkTo('gong');

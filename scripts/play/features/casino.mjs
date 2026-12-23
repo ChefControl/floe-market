@@ -1,11 +1,12 @@
-// On the riverboat the player steps onto a game's pad, chooses to play, sets a stake, and wins or loses the market's money.
 const FIRST_CHIP  = 25;
 const SECOND_CHIP = 100;
 
-export const casino = {
-    name:  'The casino',
-    from:  '?stage=1',
-    shows: ['slotsAsk', 'slots', 'rouletteAsk', 'roulette'],
+export const feature = {
+    name:   'The casino',
+    about:  "On the riverboat the player steps onto a game's pad, chooses to play, sets a stake, and wins or loses the market's money.",
+    from:   '?stage=1',
+    shows:  ['slotsAsk', 'slots', 'rouletteAsk', 'roulette'],
+    broken: "The slots didn't take the stake",
     async play(player, { check })
     {
         await sitDownAt(player, 'slots');

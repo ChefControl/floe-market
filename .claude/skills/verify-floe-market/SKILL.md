@@ -9,7 +9,8 @@ Two ways to play the real game in a Chrome nobody sees:
 
 - **The features that matter most**, by script: `npm run play`, or `npm run play -- casino` for one. GitHub runs them on
   every pull request. Each is a file in `scripts/play/features/`, and they are the map: how a player gets there, what they
-  do, and what must be true afterwards. Screenshots go to `PLAY_OUT`.
+  do, and what must be true afterwards. `npm run play -- --list` prints the map, and what isn't played yet. Screenshots
+  go to `PLAY_OUT`.
 - **Anything else**, by hand: `scripts/play/floe.mjs` takes one command at a time, as below. Use it for what your change
   touches that no feature plays.
 
@@ -86,15 +87,14 @@ failed check too. It only ever closes its own two programs.
 
 ## Keeping it true
 
-In the same pull request as the change:
+The steps for a new or changed feature are in `AGENTS.md`, under Procedures. What makes a feature file good:
 
-- **A feature that works differently:** change its file. `npm run play` fails until you do.
-- **A new feature:** add a file beside the others, and to `FEATURES` in `index.mjs`. Break the feature on purpose once and
-  see the script fail. A script that can't fail proves nothing.
-- **A new panel:** name it in a feature's `shows`, or in `NOT_PLAYED` with what it is. `test/play.test.ts` fails until then.
-
-Write only what a player does and sees. Places live in the game's own files; `PLACES` in `scripts/play/player.mjs` only
-names them. Wait for something to be so, never for a time, and never check what luck decides.
+- **It follows `scripts/play/template.mjs`,** line for line. `test/play.test.ts` fails if one is missing, or if the file is
+  longer than 60 lines. Two short features beat one long one.
+- **Only what a player does and sees.** How the code works stays out.
+- **It can fail.** Check exact amounts: what was paid, what was sold, what's left. Never check what luck decides.
+- **It waits for something to be so,** never for a time.
+- **Places come from the game.** `PLACES` in `scripts/play/player.mjs` only names them.
 
 ## Good to know
 
