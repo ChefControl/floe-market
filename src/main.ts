@@ -1,4 +1,4 @@
-import './errors'; // must stay first: catches errors thrown while the other modules build the scene
+import { frameFailed } from './errors'; // must stay first: catches errors thrown while the other modules build the scene
 import './noMenus';
 import { batchStill } from './batch';
 import { tableView } from './casinoKit';
@@ -119,13 +119,26 @@ const POTATO_MS = 1000 / 30 - 2;
 
 function frame(now: number)
 {
+    // queued first, so a frame that throws doesn't stop the ones after it
+    requestAnimationFrame(frame);
+
     if (isPotato() && now - last < POTATO_MS)
     {
-        requestAnimationFrame(frame);
-
         return;
     }
 
+    try
+    {
+        drawFrame(now);
+    }
+    catch (error)
+    {
+        frameFailed(error);
+    }
+}
+
+function drawFrame(now: number)
+{
     frameDrawn((now - last) / 1000);
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // a first frame can be stamped before boot
     last = now;
@@ -293,8 +306,6 @@ function frame(now: number)
         setTimeout(() => el.remove(), 400); // once it has faded out
         loading = null;
     }
-
-    requestAnimationFrame(frame);
 }
 
 // The loading screen (index.html), until the first frame is drawn.
