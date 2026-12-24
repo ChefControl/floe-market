@@ -1,6 +1,7 @@
 # Testing on phones
 
-Most players are on phones, so a bug report from an iPhone or an Android phone should be tried on one. This Mac has an
+**Phones aren't supported any more** ([AGENTS.md](../AGENTS.md)), so no change needs this. It's kept in case the owner
+asks to look into something on a phone. This Mac has an
 Android emulator (a Pixel 9 with Chrome) and the iPhone simulator (Safari). Claude Code can drive both: ask it to
 "test on Android" or "test on iPhone" and it follows `.claude/skills/mobile-test/SKILL.md`.
 

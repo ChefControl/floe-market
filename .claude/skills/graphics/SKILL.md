@@ -1,6 +1,6 @@
 ---
 name: graphics
-description: Use before drawing or changing anything in Floe Market's 3D world (props, scenery, buildings, effects, the sea, seasonal layers), building a High or Low version of something, adding a graphics mode or level, or adding a graphics-related row to the settings menu. Covers the Graphics setting and its ✨ menu row, the High/Low rules, keeping the game's luck intact, staying fast on phones, and how to check the work.
+description: Use before drawing or changing anything in Floe Market's 3D world (props, scenery, buildings, effects, the sea, seasonal layers), building a High or Low version of something, adding a graphics mode or level, or adding a graphics-related row to the settings menu. Covers the Graphics setting and its ✨ menu row, the High/Low rules, keeping the game's luck intact, staying fast, and how to check the work.
 ---
 
 # Floe Market graphics
@@ -31,6 +31,6 @@ A new level or a new graphics row touches all of these. The steps are in the gui
 ## Before you call it done
 
 - [ ] `npm test` passes, including `test/eyecandy.test.ts`'s luck and Low checks; new behaviour has tests.
-- [ ] Looked at on Low and on High (force one with `localStorage.setItem('floe-market-graphics', 'high')`), winter and summer, phone and desktop size. Low matches main.
-- [ ] Measured in the stage 2 hall at 393×852 after 20 s of play: draw calls and triangles (`renderer.info`), and frame-time p90/p95/p99, with the CPU at full speed and slowed 4×. High still holds 60 fps there.
-- [ ] The owner has seen it on their phone (before and after pictures, clips of anything that moves) before it ships.
+- [ ] Looked at on Low and on High (force one with `localStorage.setItem('floe-market-graphics', 'high')`), winter and summer. Low matches main.
+- [ ] Measured in the stage 2 hall at 1920×1080 after 20 s of play: draw calls and triangles (`renderer.info`), and frame-time p90/p95/p99, with the CPU at full speed and slowed 4×. High still holds 60 fps there.
+- [ ] The owner has seen it (before and after pictures, clips of anything that moves) before it ships.

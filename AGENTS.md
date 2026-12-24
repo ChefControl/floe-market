@@ -4,6 +4,10 @@ For every agent (Claude Code, Codex and others). Also read [CLAUDE.md](CLAUDE.md
 
 Before you finish, run `npm run fix` (tidies the layout of source, tests and scripts), then `npm run check` (types and lint, a few seconds). The check must pass.
 
+## Computers and the Steam Deck, not phones
+
+The game is for computers and the Steam Deck. **Phones aren't supported** (the owner's decision, 25 December 2026): don't design, test or measure for them, and don't hold a change back for them. The phone code that's already there stays as it is, but nothing new needs it. Touch still counts, because the Deck has a touch screen.
+
 ## Checked automatically
 
 `npm run lint` runs Oxlint (`.oxlintrc.json`, with our own rules in `scripts/lintRules.mjs`). Every finding fails the check locally and in CI.

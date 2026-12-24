@@ -320,7 +320,7 @@ It also starts a game that's being tested silent: one driven by a browser automa
 
 [docs/balance.md](balance.md) sets out the principles the game is balanced by, stage by stage, the numbers that show when something is off, and where each upgrade stands.
 
-[docs/graphics.md](graphics.md) is the guide to drawing anything new: the Graphics setting and its menu row, building High and Low versions, keeping the game's luck intact, staying fast on phones, and checking the result. Agents get it through the `graphics` skill (`.claude/skills/graphics`).
+[docs/graphics.md](graphics.md) is the guide to drawing anything new: the Graphics setting and its menu row, building High and Low versions, keeping the game's luck intact, staying fast, and checking the result. Agents get it through the `graphics` skill (`.claude/skills/graphics`).
 
 `.github/workflows/deploy.yml` runs the tests on every pull request and push. On `main`, it builds and deploys to GitHub Pages only if they pass.
 

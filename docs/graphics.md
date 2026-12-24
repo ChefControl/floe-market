@@ -1,6 +1,6 @@
 # Graphics: how the game is drawn, and how to add to it
 
-What to know before drawing anything new, changing how something looks, or adding a graphics mode or setting. It covers the Graphics setting and its menu row, how High and Low versions are built, the rules that keep the game's luck and look intact, what keeps it fast on phones, and how to check your work.
+What to know before drawing anything new, changing how something looks, or adding a graphics mode or setting. It covers the Graphics setting and its menu row, how High and Low versions are built, the rules that keep the game's luck and look intact, what keeps it fast, and how to check your work.
 
 The graphics were reworked in #37 (the people) and #39 (everything else). The rules below come from what went wrong along the way.
 
@@ -9,9 +9,9 @@ The graphics were reworked in #37 (the people) and #39 (everything else). The ru
 The player picks **Auto**, **🥔 Potato**, **Low** or **High** in the ✨ row of the settings.
 
 - **High** draws the world the way the people are drawn: low poly but rounded, with small details, a rolling sea, cloud shadows, seasonal snow, petals and leaves, and the effects.
-- **Low** draws everything exactly as it was before the rework, with a lighter renderer (a half-size shadow map with hard edges, at most 1.5 pixels a point). It's for phones that can't keep up. On a load that starts on Low or Potato, the floor markings (decals.ts, 80-odd of them) are drawn on 128-pixel canvases instead of 256, scaled so the same drawing fits: 5 MB instead of 22.
-- **Potato** draws exactly what Low draws (but for the far pines, the clouds and the beach's grass: see The backdrop, below), for the least the renderer can do, on very low-end phones: no shadows (the sun casts none and no shadow map is held), one pixel a point, no smoothing of edges (`antialias`, only set when the 3D view is made), at most 30 frames a second (main.ts), and two stand-in lamps in the cellar instead of four. **High isn't kept on a load that starts on Potato** (`highBuilt` in graphics.ts): it's still made, to keep the luck in step (below), but the kit's baked meshes under a High version give up their shapes as they're made (`letGo`, kit.ts, called by `detail` and `detailMarked`), and the effect pools get no room. So going from Potato to Low or High takes a reload, and so does going into it if the memory's to be freed: a pick into or out of Potato shows a "Reload to apply" button under the choices (`gfx.reload`). Until then, a pick of High on a Potato load draws Low.
-- **Auto**, the default, starts on High and watches the frames in two-second looks. A look is bad if it ran under 50 fps, or it stuttered: its p95 frame slower than 25 ms or its p99 slower than 50 ms. When four of the last five looks are bad it drops to Low, and it starts on Low on that device from then on (`localStorage` key `floe-market-graphics-auto`). A hitch counts as a slow frame; only a gap of over a second (the tab hidden, the phone locked) makes it settle and start watching again. On Low it keeps watching, by a lower bar kept for a phone that's still struggling: a look is bad if it ran under 25 fps or its p95 frame was slower than 50 ms (under 20 fps the game itself slows down, main.ts). Four of five drop it to Potato, for good on that device too (the same key, `potato`), and a toast says "🥔 Switched to Potato graphics", once. It never switches back up by itself; choosing Auto in the settings starts it on High again. It also drops a step for good each time the browser takes the 3D view away while the game's on screen (a WebGL context loss: a phone short of graphics memory, or its graphics chip restarting): High to Low, which needs about half the memory, and Low to Potato (`lowAfterLoss`, called by render.ts). If the view isn't back within 3 seconds, or the browser won't make one at all, a dialog (`#glLost`, errors.ts) says so and offers a reload.
+- **Low** draws everything exactly as it was before the rework, with a lighter renderer (a half-size shadow map with hard edges, at most 1.5 pixels a point). It's for computers that can't keep up. On a load that starts on Low or Potato, the floor markings (decals.ts, 80-odd of them) are drawn on 128-pixel canvases instead of 256, scaled so the same drawing fits: 5 MB instead of 22.
+- **Potato** draws exactly what Low draws (but for the far pines, the clouds and the beach's grass: see The backdrop, below), for the least the renderer can do, on very weak computers: no shadows (the sun casts none and no shadow map is held), one pixel a point, no smoothing of edges (`antialias`, only set when the 3D view is made), at most 30 frames a second (main.ts), and two stand-in lamps in the cellar instead of four. **High isn't kept on a load that starts on Potato** (`highBuilt` in graphics.ts): it's still made, to keep the luck in step (below), but the kit's baked meshes under a High version give up their shapes as they're made (`letGo`, kit.ts, called by `detail` and `detailMarked`), and the effect pools get no room. So going from Potato to Low or High takes a reload, and so does going into it if the memory's to be freed: a pick into or out of Potato shows a "Reload to apply" button under the choices (`gfx.reload`). Until then, a pick of High on a Potato load draws Low.
+- **Auto**, the default, starts on High and watches the frames in two-second looks. A look is bad if it ran under 50 fps, or it stuttered: its p95 frame slower than 25 ms or its p99 slower than 50 ms. When four of the last five looks are bad it drops to Low, and it starts on Low on that device from then on (`localStorage` key `floe-market-graphics-auto`). A hitch counts as a slow frame; only a gap of over a second (the tab hidden, the computer asleep) makes it settle and start watching again. On Low it keeps watching, by a lower bar kept for a computer that's still struggling: a look is bad if it ran under 25 fps or its p95 frame was slower than 50 ms (under 20 fps the game itself slows down, main.ts). Four of five drop it to Potato, for good on that device too (the same key, `potato`), and a toast says "🥔 Switched to Potato graphics", once. It never switches back up by itself; choosing Auto in the settings starts it on High again. It also drops a step for good each time the browser takes the 3D view away while the game's on screen (a WebGL context loss: a computer short of graphics memory, or its graphics chip restarting): High to Low, which needs about half the memory, and Low to Potato (`lowAfterLoss`, called by render.ts). If the view isn't back within 3 seconds, or the browser won't make one at all, a dialog (`#glLost`, errors.ts) says so and offers a reload.
 
 The choice is kept on the device (`localStorage` key `floe-market-graphics`), never in the save or the cloud.
 
@@ -60,7 +60,7 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Water, sky and effects fall back to the old ones on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
 2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. The boards now follow the old painted texture exactly: same rows, same joints, same alternating shades. No random variation where Low had a pattern.
 3. **Keep what's drawn off the shared luck** (below).
-4. **Keep it phone-friendly** (below).
+4. **Keep it fast** (below).
 
 ### Luck
 
@@ -153,7 +153,7 @@ The DOM interface (the HUD, menus, toasts) isn't drawn in three.js and isn't par
 
 ## Stage 3 (the cellar)
 
-Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for phones: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`, and the wrestlers and referee): their old look is Low's, and High is finer.
+Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for weaker computers: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`, and the wrestlers and referee): their old look is Low's, and High is finer.
 
 What Low leaves out down there:
 
@@ -183,14 +183,14 @@ Anything new on one level that has to go on while the player's on the other (a t
 
 Measure stage 3 in Fukure's rush with the biggest crowd and in the Undertow's club: the demo build's `?stage3=on&cellar&beaten=4&chips=50000&full` (everything bought) and ring the gong. Tests: `test/stage3Graphics.test.ts`.
 
-## Keeping it fast on phones
+## Keeping it fast
 
-The bar: an iPhone 16 holds 55–60 fps on High in the busiest scene (inside the stage 2 hall), and Auto never drops to Low there. On a CPU slowed 4× (an older phone), both settings hold 60 fps today. Don't let a change undo that.
+The bar: on a CPU slowed 4× (a weak laptop), both settings hold 60 fps in the busiest scene (inside the stage 2 hall), and Auto never drops to Low there. Phones aren't supported ([AGENTS.md](../AGENTS.md)), so there's nothing to measure on one. Don't let a change undo that.
 
 ### What costs what
 
 - **Objects, more than triangles.** Every frame, three.js walks every visible object, tests it against the view and sets up its state, twice if it casts a shadow. So 500 small meshes cost far more CPU than one mesh with the same triangles. Bake with `Build`. Never add a separate mesh per board, tile or post.
-- **Triangles** cost the phone's graphics chip. The hall on High is about 575k triangles a frame, the shadow pass included. Use the kit's shapes at their sizes. Don't raise segment counts: a ball is 7×5 and a small one is `K.dot`. Leave out detail that's smaller than a few centimetres.
+- **Triangles** cost the graphics chip. The hall on High is about 575k triangles a frame, the shadow pass included. Use the kit's shapes at their sizes. Don't raise segment counts: a ball is 7×5 and a small one is `K.dot`. Leave out detail that's smaller than a few centimetres.
 - **Shadows** draw a second time everything that casts. `mesh(false)` for flat or thin things (boards, snow layers, decals, foam). A mesh baked with `cast` carries a plainer copy of itself that only the shadow pass draws: boxes without bevels, round things with fewer sides, anything under 7 cm left out. You get this for free from `Build.mesh()` and `baked()`. Don't set `castShadow` on a baked mesh by hand.
 
 ### Don't make the page lay itself out mid-frame
@@ -297,17 +297,17 @@ Tests: `test/place.test.ts`.
   - the merging.
 
   Add to them for anything new. Tests load the game with a stub renderer, so they check structure, not pixels. Loading builds both settings, so the timeout is 15 s (vite.config.ts).
-- **Look at it on both settings, in winter and summer, on a phone-sized and a desktop-sized screen.** Force a setting with `localStorage.setItem('floe-market-graphics', 'high')` before the game loads; otherwise Auto may drop to Low in a slow headless browser. Make sure Low looks exactly as it did on main.
+- **Look at it on both settings, in winter and summer.** Force a setting with `localStorage.setItem('floe-market-graphics', 'high')` before the game loads; otherwise Auto may drop to Low in a slow headless browser. Make sure Low looks exactly as it did on main.
 - **The demo build:** `npx vite build --mode demo` adds a 🛠 panel with:
   - the frame rate, draw calls and triangles;
   - Low/High buttons;
   - jumps into a ready stage 1, 2 or 3 game, and for stage 3 how many bosses are beaten and whether the cellar is as won or all bought (the playtest build, `VITE_FUGU_DEMO=1`, only);
   - money to add (chips down in the cellar).
 
-  It's the one to try on a real phone. The panel is loaded only in that mode (main.ts), never in the game itself.
-- **Measure the cost.** Measure in the stage 2 hall at iPhone size (393×852), on both settings, after 20 s of customers:
+  The panel is loaded only in that mode (main.ts), never in the game itself.
+- **Measure the cost.** Measure in the stage 2 hall at 1920×1080, on both settings, after 20 s of customers:
   - draw calls and triangles from `renderer.info`, which count both the main and the shadow pass;
   - frame-time percentiles (p90, p95, p99) at full speed and with the CPU slowed 4× (Chrome DevTools' CPU throttling).
 
   Measure with the machine otherwise idle. Load on the machine distorts slowed-CPU numbers badly.
-- **Show the owner.** They review on their phone: before and after pictures of each place, Low and High, winter and summer, phone and desktop, on a page they can open there, and clips of anything that moves.
+- **Show the owner:** before and after pictures of each place, Low and High, winter and summer, on a page, and clips of anything that moves.
