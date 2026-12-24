@@ -57,6 +57,8 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      HAS_ART_KEY: ${{ secrets.ART_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -78,6 +80,19 @@ jobs:
           path: .vitest/times.json
           include-hidden-files: true
           retention-days: 30
+      # The models, from the private floe-market-art repo, with a key that can only read it. Dependabot's pull requests
+      # and other people's don't get the key: they build without the models, and the dock keeps its old look. This repo
+      # is public, and so is everything uploaded from here: never upload a build that has the models in it.
+      - if: env.HAS_ART_KEY == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ChefControl/floe-market-art
+          ssh-key: ${{ secrets.ART_KEY }}
+          persist-credentials: false
+          sparse-checkout: game
+          path: .art
+      - if: env.HAS_ART_KEY == 'true'
+        run: cp -R .art/game/. public/ && rm -rf .art
       # Stage 3 is open to players (src/flags.ts). To take it back, set 'off' and push: saves that have met Mr. Fugu
       # keep it on. The web game has Buy me a coffee (Ko-fi, src/flags.ts); it's off in any build that doesn't say so,
       # the Steam build's included. The build also lists the open-source licences of what it bundled, and stops on a GPL,
@@ -86,6 +101,8 @@ jobs:
         env:
           VITE_STAGE3: 'on'
           VITE_KOFI: 'on'
+      - if: env.HAS_ART_KEY == 'true'
+        run: test "$(ls dist/models/dock/*.glb | wc -l)" -eq "$(ls public/models/dock/*.glb | wc -l)"
       # The browser game closed in November 2026 (it goes to Steam instead), so the build above only proves the game
       # still builds. GitHub Pages serves just the coming-to-Steam page (site/) and the privacy notice the store page
       # links to.
