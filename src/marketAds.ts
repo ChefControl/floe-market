@@ -4,6 +4,7 @@ import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { oldLook } from './oldLooks';
 import { adIcon, bigPhone, billboardFrame, billboardSnow, bloggerCamera, flyerSheet, flyerStack, newsBox, newsSnow, phoneSnow, posterTape, radioCrate, radioSet, twoMeshes } from './propsAds';
 import { CAM_YAW, canvasTex, type Draw, FONT, G, mesh, rr } from './render';
+import { BILLBOARD_WORDS, POSTER_WORDS } from './signWords';
 import { FY } from './util';
 
 const FLOATERS_GROUP_COUNT               = 4;
@@ -170,24 +171,24 @@ export function posters(): Ad
         {
             context.fillStyle = '#5BC0EB';
             context.fillRect(0, 0, width2, height2);
-            write({ context, text: 'FRESH', x: width2 / 2, y: height2 * 0.15, size: 30, color: '#C0392B' });
+            write({ context, text: POSTER_WORDS[0][0], x: width2 / 2, y: height2 * 0.15, size: 30, color: '#C0392B' });
             adIcon({ context, icon: '🐟', x: width2 / 2, y: height2 * 0.5, size: 64 });
-            write({ context, text: 'FISH', x: width2 / 2, y: height2 * 0.85, size: 30, color: '#FFFFFF' });
+            write({ context, text: POSTER_WORDS[0][1], x: width2 / 2, y: height2 * 0.85, size: 30, color: '#FFFFFF' });
         },
         (context, width2, height2) =>
         {
             context.fillStyle = '#FFD24A';
             context.fillRect(0, 0, width2, height2);
-            write({ context, text: 'OPEN', x: width2 / 2, y: height2 * 0.15, size: 28, color: '#23384A' });
-            write({ context, text: 'DAILY', x: width2 / 2, y: height2 * 0.33, size: 28, color: '#23384A' });
+            write({ context, text: POSTER_WORDS[1][0], x: width2 / 2, y: height2 * 0.15, size: 28, color: '#23384A' });
+            write({ context, text: POSTER_WORDS[1][1], x: width2 / 2, y: height2 * 0.33, size: 28, color: '#23384A' });
             adIcon({ context, icon: '🎣', x: width2 / 2, y: height2 * 0.68, size: 58 });
         },
         (context, width2, height2) =>
         {
             context.fillStyle = '#E85D75';
             context.fillRect(0, 0, width2, height2);
-            write({ context, text: 'FLOE', x: width2 / 2, y: height2 * 0.17, size: 32, color: '#FFF4E6' });
-            write({ context, text: 'MARKET', x: width2 / 2, y: height2 * 0.35, size: 25, color: '#FFF4E6' });
+            write({ context, text: POSTER_WORDS[2][0], x: width2 / 2, y: height2 * 0.17, size: 32, color: '#FFF4E6' });
+            write({ context, text: POSTER_WORDS[2][1], x: width2 / 2, y: height2 * 0.35, size: 25, color: '#FFF4E6' });
             adIcon({ context, icon: '🐠', x: width2 / 2, y: height2 * 0.7, size: 58 });
         },
     ];
@@ -404,9 +405,9 @@ export function billboard(): Ad
         context.strokeStyle = '#23384A';
         context.font = `800 66px ${FONT}`;
         context.textAlign = 'center';
-        context.strokeText('Floe Market', width2 * 0.66, height2 * 0.36);
-        write({ context, text: 'Floe Market', x: width2 * 0.66, y: height2 * 0.36, size: 66, color: '#FFFFFF' });
-        write({ context, text: 'Fresh off the ice!', x: width2 * 0.66, y: height2 * 0.62, size: 34, color: '#FFD24A' });
+        context.strokeText(BILLBOARD_WORDS.name, width2 * 0.66, height2 * 0.36);
+        write({ context, text: BILLBOARD_WORDS.name, x: width2 * 0.66, y: height2 * 0.36, size: 66, color: '#FFFFFF' });
+        write({ context, text: BILLBOARD_WORDS.line, x: width2 * 0.66, y: height2 * 0.62, size: 34, color: '#FFD24A' });
 
         function drawSky()
         {

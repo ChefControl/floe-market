@@ -3,6 +3,7 @@ import { BINS } from './bin';
 import { boardsFor } from './dockBoards';
 import { dressFishingCorner } from './dockFishing';
 import { copyOf, joined, loadModels, partOf } from './dockModels';
+import { dressSigns } from './dockSigns';
 import { dressStreet, loadStreetPictures } from './dockStreet';
 import { note } from './errors';
 import { quietly } from './kit';
@@ -17,8 +18,8 @@ const MODELS = [
 
 // Models that stand where the old look stood, with nothing else to do.
 const STANDING = [
-    'bollard', 'ropeCoil', 'lifeRing', 'choppingTable', 'headBucket', 'iceTray', 'fishNet', 'billboard', 'newsBox', 'giantPhone', 'tvAdScreen',
-    'bloggerCamera', 'shutWindowBoard', 'adPosters',
+    'bollard', 'ropeCoil', 'lifeRing', 'choppingTable', 'headBucket', 'iceTray', 'fishNet', 'newsBox', 'giantPhone', 'tvAdScreen',
+    'bloggerCamera', 'shutWindowBoard',
 ];
 
 const PEDAL_BINS = 3;
@@ -56,6 +57,7 @@ function dressDock()
 
     dressFishingCorner();
     dressStreet();
+    dressSigns();
     dressBins();
 }
 
