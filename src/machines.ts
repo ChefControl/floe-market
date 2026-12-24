@@ -6,6 +6,7 @@ import { REACH } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
 import { type Line, lineFloor } from './fishing';
 import { apart, baked, detail, dice, quietly, seasonLayer, shadowsOf } from './kit';
+import { oldLook } from './oldLooks';
 import { netRig, netSnow, turretBase, turretHead } from './propsMachines';
 import { canvasTex, G, mesh, painted, scene } from './render';
 import { lay, ropeGeometry, sagOf } from './rope';
@@ -142,6 +143,8 @@ export function buildTurret(): Turret
             head.add(highHead);
             detail(low, high);
             detail(lowHead, highHead);
+            oldLook('gunBase', { parent: group, old: [low, high] });
+            oldLook('gunHead', { parent: head, old: [lowHead, highHead] });
 
             return point;
         });
@@ -163,6 +166,7 @@ export function buildTurret(): Turret
             hi.add(highDart);
             dart.add(lo, hi);
             detail(lo, hi);
+            oldLook('gunDart', { parent: dart, old: [lo, hi] });
             dart.userData.noBatch = true;
             group.add(dart);
 
@@ -389,6 +393,7 @@ export function buildNet()
         group.add(high);
         detail(low, high);
     });
+    oldLook('fishNet', { parent: group, old: [...group.children] });
     scene.add(group);
 
     return group;

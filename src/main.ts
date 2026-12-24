@@ -7,6 +7,7 @@ import { initCloud } from './cloud';
 import { CLOSE, CLOSE_AIM, closeUp } from './customize';
 import { DEMO, startDemo } from './fuguDemo';
 import { tick } from './game';
+import { newDockOn } from './flags';
 import { frameDrawn, isPotato } from './graphics';
 import { initHint, updHint } from './hint';
 import { inputVec } from './input';
@@ -55,6 +56,11 @@ else
 batchStill(scene);
 // (the items, chips and fish: a call for each kind, pooled.ts)
 drawPooled(scene);
+
+if (newDockOn())
+{
+    void import('./newDock').then(({ buildNewDock }) => buildNewDock());
+}
 
 // the demo build's tool panel (demo.ts); the game itself never loads it
 if (import.meta.env.MODE === 'demo')

@@ -1,3 +1,4 @@
+import { oldLook } from './oldLooks';
 import { KORKI_PAD, KORKI_STATUE } from './ecs/upgradePlan';
 import {
     BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Material, Mesh, MeshPhongMaterial, Shape, TorusGeometry,
@@ -230,7 +231,7 @@ function buildScooter()
     }
 }
 
-const plaque = canvasTex(512, 128, (context, width, height) =>
+export const plaque = canvasTex(512, 128, (context, width, height) =>
 {
     context.fillStyle = '#2B3A46';
     rr({ context, x: 0, y: 0, width, height, radius: 18 });
@@ -266,6 +267,7 @@ function buildStatue()
     const high = quietly(() => bakeByMaterial(low));
     group.add(high);
     detail(low, high);
+    oldLook('korkiStatue', { parent: group, old: [low, high] });
     scene.add(group);
 
     return group;

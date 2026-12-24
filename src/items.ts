@@ -271,9 +271,21 @@ export function newChip(gold = false)
 
 export const kindOf = (model: Object3D) => cargoOf(model).kind;
 
+const roundFillet: Look = { geo: ROUND.fillet, mat: fillet.mat };
+const roundBill: Look   = { geo: ROUND.bill, mat: bill.mat };
+
+// Every fillet and banknote, those already lying about too, takes the new look as it's next drawn.
+export function dressItems(looks2: { fillet: Look; bill: Look })
+{
+    Object.assign(fillet, looks2.fillet);
+    Object.assign(roundFillet, looks2.fillet);
+    Object.assign(bill, looks2.bill);
+    Object.assign(roundBill, looks2.bill);
+}
+
 export function newFillet()
 {
-    const mesh2 = looks(mesh({ geo: fillet.geo, material: fillet.mat }), fillet, { geo: ROUND.fillet, mat: fillet.mat });
+    const mesh2 = looks(mesh({ geo: fillet.geo, material: fillet.mat }), fillet, roundFillet);
 
     return pooled(labelCargo(mesh2, { kind: 'fish' }));
 }
@@ -374,7 +386,7 @@ export function newMushroom()
 
 export function newBill(value2: number)
 {
-    const mesh2 = looks(mesh({ geo: bill.geo, material: bill.mat }), bill, { geo: ROUND.bill, mat: bill.mat });
+    const mesh2 = looks(mesh({ geo: bill.geo, material: bill.mat }), bill, roundBill);
     mesh2.rotation.y = rand(-.15, .15);
 
     return pooled(labelCargo(mesh2, { kind: 'bill', value: value2 }));

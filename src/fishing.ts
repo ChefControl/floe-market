@@ -32,10 +32,18 @@ const SETTLES_IN  = 0.26;
 // As it waits the harpoon draws back, this long before it fires.
 const WIND = 0.2;
 
-interface FishView {
+// How a fish is drawn whole, turned onto the block, and sliced.
+export interface FishLook {
+    whole(): void;
+    turn(flown: number): void;
+    slice(plane: Plane): void;
+    cutTo(x: number): void;
+}
+
+export interface FishView {
+    look: FishLook;
     fish: Fish;
     g:    Group;
-    body: Mesh;
     tail: Group;
     // How deep it has dived, from 0 to 1, to swim under the pier.
     dive: number;
@@ -76,15 +84,59 @@ export const viewOf = (fish: Fish) => views.get(fish)!;
 
 for (const fish of fishing.fish)
 {
-    const view: FishView = { ...newFish(), fish, dive: 0, away: false };
+    const { g: group, body, tail } = newFish();
+    const view: FishView           = { look: plainLook(group, body), g: group, tail, fish, dive: 0, away: false };
     scene.add(view.g);
     swimUp(view);
     views.set(fish, view);
 }
 
+// Gives every fish another look, and the tail it swims with.
+export function dressFish(dress: (view: FishView) => Pick<FishView, 'look' | 'tail'>)
+{
+    for (const view of views.values())
+    {
+        Object.assign(view, dress(view));
+        view.look.whole();
+    }
+}
+
+function plainLook(group: Group, body: Mesh): FishLook
+{
+    return {
+        whole()
+        {
+            body.material = bodyMat;
+
+            for (const object of group.children)
+            {
+                object.visible = true;
+            }
+        },
+        turn()
+        {
+            // it lies as it swam
+        },
+        slice()
+        {
+            body.material = choppedMat;
+        },
+        cutTo(x)
+        {
+            for (const object of group.children)
+            {
+                if (object !== body)
+                {
+                    object.visible = object.position.x > x;
+                }
+            }
+        },
+    };
+}
+
 function swimUp(view: FishView)
 {
-    const { fish, g: group, body } = view;
+    const { fish, g: group } = view;
     group.position.set(fish.x, SWIM_Y, fish.z);
     group.scale.setScalar(1);
     group.rotation.set(0, 0, 0);
@@ -92,11 +144,7 @@ function swimUp(view: FishView)
     view.dive = underDeck(fish) ? 1 : 0;
     view.away = false;
     // whole again, after being chopped
-    body.material = bodyMat;
-    group.children.forEach(object =>
-    {
-        object.visible = true;
-    });
+    view.look.whole();
 }
 
 function underDeck(at: XZ)
@@ -314,6 +362,7 @@ function fly(view: CatchView, flown: number, dt: number)
     const turn = flown * flown * (3 - 2 * flown);
     group.rotation.set(0, view.yaw * (1 - turn), turn * Math.PI * 2);
     tail.rotation.y = Math.sin(hooked.t * 38) * 0.6 * (1 - flown * 0.6);
+    view.f.look.turn(turn);
     view.drip -= dt;
 
     if (flown < DRIPS_UNTIL && view.drip <= 0)
@@ -342,6 +391,7 @@ function land({ f: fish, rope, line }: CatchView)
     line?.done();
     fish.g.rotation.set(0, 0, 0);
     fish.tail.rotation.y = 0;
+    fish.look.turn(1);
     flop(chopTop);
     dripFx(chopTop);
     landed.push({ f: fish, t: 0 });
@@ -386,27 +436,21 @@ const chipOrigin = new Vector3();
 
 function layOnBlock(fish: Fish)
 {
-    const { g: group, body } = viewOf(fish);
+    const { g: group, look } = viewOf(fish);
     group.position.copy(chopTop);
     group.rotation.set(0, 0, 0);
     cutPlane.constant = Infinity;
-    body.material = choppedMat;
+    look.turn(1);
+    look.slice(cutPlane);
 }
 
 function drawCut(cut: number, fillet: Goods)
 {
-    const x                  = chopTop.x + CUTS[cut];
-    const { g: group, body } = viewOf(fishing.block.fish!);
+    const x = chopTop.x + CUTS[cut];
     chop(CHOP, cut);
     chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
     cutPlane.constant = -x;
-    group.children.forEach(object =>
-    {
-        if (object !== body)
-        {
-            object.visible = object.position.x > CUTS[cut];
-        }
-    });
+    viewOf(fishing.block.fish!).look.cutTo(CUTS[cut]);
     const model = newFillet();
     model.position.set(x - 0.15, chopTop.y, CHOP.z);
     pile.show(fillet, model);

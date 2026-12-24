@@ -1,4 +1,4 @@
-import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry } from 'three';
+import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
 import { cellar } from './cellar';
 import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
@@ -13,13 +13,17 @@ import type { TipContent } from './ui';
 import { V } from './util';
 import { simulation } from './simulation';
 
+const PEDAL_DIP = 0.28;
+
 interface Bin {
     spot: BinSpot;
     g:    Group;
 
-    lid:  Group;
-    open: number;
-    hold: number;
+    lid:   Group;
+    // The pedal that lifts the lid, on a bin that has one that moves.
+    pedal: Object3D | null;
+    open:  number;
+    hold:  number;
 }
 
 const part = ({ group, geo, color: color2, x, y, z, sx, sy, sz }: { group: Group; geo: Parameters<typeof mesh>[0]['geo']; color: number; x: number; y: number; z: number; sx: number; sy: number; sz: number }) =>
@@ -103,7 +107,7 @@ export const BINS: Bin[] = BIN_SPOTS.map((spot, i) =>
     const lid = make(group);
     (spot.down ? cellar : scene).add(group);
 
-    return { spot, g: group, lid, open: 0, hold: 0 };
+    return { spot, g: group, lid, pedal: null, open: 0, hold: 0 };
 });
 
 function binHere()
@@ -162,6 +166,11 @@ export function updBins(dt: number)
         second.hold = Math.max(0, second.hold - dt);
         second.open += ((second.hold > 0 ? 1 : 0) - second.open) * Math.min(1, dt * (second.hold > 0 ? 16 : 6));
         second.lid.rotation.x = -second.open * 1.7;
+
+        if (second.pedal)
+        {
+            second.pedal.rotation.x = second.open * PEDAL_DIP;
+        }
     }
 
     const at   = player.held ? null : binHere();

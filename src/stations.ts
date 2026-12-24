@@ -4,6 +4,7 @@ import { decal, drawPad } from './decals';
 import { CHOP, PAD, PILE } from './ecs/marketPlan';
 import { Holder } from './holder';
 import { detail, quietly, rbox } from './kit';
+import { oldLook } from './oldLooks';
 import { bench, iceTray } from './props';
 import { cleaver, headBucket } from './propsMachines';
 import { canvasTex, G, mat, mesh, scene } from './render';
@@ -91,6 +92,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
         high.add(second, mesh({ geo: rbox({ width: 1.3, height: 0.16, depth: 0.9, radius: 0.035 }), material: faces, x: CHOP.x, y: FY + 0.7, z: CHOP.z, cast: true }));
     });
     detail(low, high);
+    oldLook('choppingTable', { parent: scene, old: [low, high], spots: [{ x: CHOP.x, y: FY, z: CHOP.z }] });
     // the bucket the heads go in. Low: a plain tin. High: ribbed, with a handle and a head in it (propsMachines.ts).
     const bucket = quietly(() => new Group());
     const tin    = new MeshLambertMaterial({ color: 0x7F98A8, side: DoubleSide });
@@ -103,6 +105,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     tinHigh.position.set(CHOP.x - 0.98, FY, CHOP.z + 0.25);
     scene.add(bucket, tinHigh);
     detail(bucket, tinHigh);
+    oldLook('headBucket', { parent: scene, old: [bucket, tinHigh], spots: [{ x: CHOP.x - 1.06, y: FY, z: CHOP.z + 0.25 }] });
 }
 
 export const BLADE_Y    = FY + 1.25;
@@ -121,6 +124,7 @@ export const blade      = new Group();
     const high = quietly(() => cleaver().mesh());
     blade.add(low, high);
     detail(low, high);
+    oldLook('cleaver', { parent: blade, old: [low, high] });
     blade.position.copy(BLADE_HOME);
 }
 
@@ -141,5 +145,6 @@ export const pile = new Holder(i =>
     const high = quietly(() => iceTray(1.5).mesh({ cast: false }));
     high.position.set(PILE.x, FY - 0.01, PILE.z);
     scene.add(low, high);
+    oldLook('iceTray', { parent: scene, old: [low, high], spots: [{ x: PILE.x, y: FY - 0.01, z: PILE.z }] });
     detail(low, high);
 }

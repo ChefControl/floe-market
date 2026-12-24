@@ -8,6 +8,10 @@ Before you finish, run `npm run fix` (tidies the layout of source, tests and scr
 
 The game is for computers and the Steam Deck. **Phones aren't supported** (the owner's decision, 25 December 2026): don't design, test or measure for them, and don't hold a change back for them. The phone code that's already there stays as it is, but nothing new needs it. Touch still counts, because the Deck has a touch screen.
 
+## The art stays private
+
+This repo is public. Models, Blender files, the art guide, the graphics plan and the object list live in the private repo `ChefControl/floe-market-art`. Never commit any of them here, or put them in a public issue or pull request. `npm run art` copies the models the game loads into `public/models/`, which Git ignores. Without them the game still builds and runs, with its old look.
+
 ## Checked automatically
 
 `npm run lint` runs Oxlint (`.oxlintrc.json`, with our own rules in `scripts/lintRules.mjs`). Every finding fails the check locally and in CI.

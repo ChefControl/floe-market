@@ -1,0 +1,243 @@
+import {
+    BufferGeometry, type Color, Group, type Material, Mesh, MeshLambertMaterial, MeshPhongMaterial, type MeshStandardMaterial, NoColorSpace,
+    type Object3D, type Texture, TextureLoader,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const FOLDER   = 'models/dock/';
+const KEPT     = ['position', 'normal', 'uv'];
+const SHARPEST = 4;
+
+interface Finish { shine?: number; sharp?: number; glow?: number; shineColour?: number; noShadow?: boolean }
+
+const FINISHES: Record<string, Finish> = {
+    Wood:  { shine: 0.1, sharp: 26, shineColour: 0xFFE8C8 },
+    Plain: { shine: 0.04, sharp: 20 },
+    Cloth: { shine: 0.08, sharp: 14, glow: 0.1 },
+    Hide:  { shine: 0.2, sharp: 36, glow: 0.08 },
+    Eye:   { shine: 0.4, sharp: 80, glow: 0.12 },
+    Satin: { shine: 0.12, sharp: 22, glow: 0.03 },
+    Gloss: { shine: 0.4, sharp: 50, glow: 0.03 },
+    Metal: { shine: 0.6, sharp: 28, glow: 0.06 },
+    Food:  { shine: 0.5, sharp: 58, glow: 0.11 },
+    Snow:  { glow: 0.05 },
+    Lamp:  { glow: 0.5, noShadow: true },
+    Glass: { shine: 0.9, sharp: 90, noShadow: true },
+};
+
+export type Finished = MeshLambertMaterial | MeshPhongMaterial;
+
+const models = new Map<string, Group>();
+const loader = new GLTFLoader();
+
+export type Solid = Mesh<BufferGeometry, Material>;
+
+export function meshesOf(model: Object3D)
+{
+    const meshes: Solid[] = [];
+
+    model.traverse(object =>
+    {
+        if (object instanceof Mesh)
+        {
+            meshes.push(object as Solid);
+        }
+    });
+
+    return meshes;
+}
+
+export async function loadModels(names: string[])
+{
+    await Promise.all(names.map(loadModel));
+}
+
+async function loadModel(name: string)
+{
+    const { scene } = await loader.loadAsync(`${FOLDER}${name}.glb`);
+
+    for (const mesh of meshesOf(scene))
+    {
+        mesh.material = finished(mesh.material as MeshStandardMaterial);
+        mesh.castShadow = !FINISHES[mesh.material.name]?.noShadow;
+        mesh.receiveShadow = true;
+    }
+
+    models.set(name, scene);
+}
+
+function finished(from: MeshStandardMaterial): Finished
+{
+    const finish                              = FINISHES[from.name] ?? {};
+    const { map, side, transparent, opacity } = from;
+    const made                                = finish.shine ? new MeshPhongMaterial({ shininess: finish.sharp }) : new MeshLambertMaterial();
+    made.name = from.name;
+    made.color.copy(from.color);
+    Object.assign(made, { map, side, transparent, opacity });
+    glow(made, finish.glow ?? 0);
+
+    if (made instanceof MeshPhongMaterial)
+    {
+        shine(made.specular, finish);
+    }
+
+    if (map)
+    {
+        plainPicture(map);
+    }
+
+    return made;
+}
+
+function shine(specular: Color, { shine: strength = 0, shineColour = 0xFFFFFF }: Finish)
+{
+    specular.setHex(shineColour).multiplyScalar(strength);
+}
+
+function glow(material: Finished, strength: number)
+{
+    if (strength)
+    {
+        material.emissive.setScalar(strength);
+        material.emissiveMap = material.map;
+    }
+}
+
+function plainPicture(picture: Texture)
+{
+    picture.colorSpace = NoColorSpace;
+    picture.anisotropy = SHARPEST;
+    picture.needsUpdate = true;
+}
+
+export async function loadPicture(file: string)
+{
+    const picture = await new TextureLoader().loadAsync(FOLDER + file);
+    picture.flipY = false;
+    plainPicture(picture);
+
+    return picture;
+}
+
+export function copyOf(name: string)
+{
+    const model = models.get(name);
+
+    if (!model)
+    {
+        throw new Error(`No model called ${name}`);
+    }
+
+    return model.clone();
+}
+
+export function partOf(model: Object3D, name: string)
+{
+    const part = model.getObjectByName(name);
+
+    if (!part)
+    {
+        throw new Error(`No part called ${name}`);
+    }
+
+    return part;
+}
+
+// One part of a model by itself, its own middle at the origin.
+export function pieceOf(name: string, part: string)
+{
+    const piece = partOf(copyOf(name), part);
+    piece.removeFromParent();
+    piece.position.set(0, 0, 0);
+
+    return piece;
+}
+
+export function without(model: Object3D, ...names: string[])
+{
+    for (const name of names)
+    {
+        partOf(model, name).removeFromParent();
+    }
+
+    return model;
+}
+
+export function tinted(model: Object3D, picture: Texture)
+{
+    const made = new Map<Material, Finished>();
+
+    for (const mesh of meshesOf(model))
+    {
+        if ((mesh.material as Finished).map)
+        {
+            mesh.material = painted(mesh.material as Finished, picture, made);
+        }
+    }
+
+    return model;
+}
+
+function painted(from: Finished, picture: Texture, made: Map<Material, Finished>)
+{
+    const kept = made.get(from);
+
+    if (kept)
+    {
+        return kept;
+    }
+
+    const copy = from.clone();
+    copy.map = picture;
+    copy.emissiveMap = from.emissiveMap && picture;
+    made.set(from, copy);
+
+    return copy;
+}
+
+// Everything in `group` as one mesh for each material.
+export function joined(group: Object3D)
+{
+    group.updateMatrixWorld(true);
+    const byMaterial = new Map<Material, BufferGeometry[]>();
+
+    for (const mesh of meshesOf(group))
+    {
+        const list = byMaterial.get(mesh.material) ?? [];
+        list.push(placedGeometry(mesh));
+        byMaterial.set(mesh.material, list);
+    }
+
+    const whole = new Group();
+
+    for (const [material, list] of byMaterial)
+    {
+        whole.add(solid(mergeGeometries(list), material));
+    }
+
+    return whole;
+}
+
+function solid(geometry: BufferGeometry, material: Material)
+{
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = !FINISHES[material.name]?.noShadow;
+    mesh.receiveShadow = true;
+
+    return mesh;
+}
+
+function placedGeometry({ geometry, matrixWorld }: Solid)
+{
+    const copy = new BufferGeometry();
+
+    for (const name of KEPT)
+    {
+        copy.setAttribute(name, geometry.attributes[name].clone());
+    }
+
+    copy.setIndex(geometry.index!.clone());
+
+    return copy.applyMatrix4(matrixWorld);
+}

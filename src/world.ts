@@ -1,4 +1,5 @@
 export { FLOE_SIZE } from './season';
+import { oldLook, type Spot } from './oldLooks';
 import { Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { roadOn } from './backdrop';
 import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
@@ -109,8 +110,9 @@ fence1.add(lowFence1);
 
 {
     // lashed to the next log along, if it's in the same mesh and right beside it
-    const wood = new Map<Part[] | Object3D, Build>();
-    const snow = new Map<Part[] | Object3D, Build>();
+    const wood  = new Map<Part[] | Object3D, Build>();
+    const snow  = new Map<Part[] | Object3D, Build>();
+    const spots = new Map<Part[] | Object3D, Spot[]>();
     hiLogs.forEach((hiLog, i) =>
     {
         const count2 = hiLogs[i + 1];
@@ -121,8 +123,10 @@ fence1.add(lowFence1);
         {
             wood.set(hiLog.into, new Build());
             snow.set(hiLog.into, new Build());
+            spots.set(hiLog.into, []);
         }
 
+        spots.get(hiLog.into)!.push({ x: hiLog.x, y: FY - 0.05, z: hiLog.z, tall: hiLog.h, tied: next ?? false, along: hiLog.along });
         quietly(() =>
         {
             wood.get(hiLog.into)!.addAll(fenceLog(hiLog.h, next ? 0.5 : 0, hiLog.along), matrix);
@@ -162,13 +166,15 @@ fence1.add(lowFence1);
 
     for (const [into, second] of wood)
     {
-        high(parentOf(into), () =>
+        const low  = lowOf(into);
+        const logs = high(parentOf(into), () =>
         {
             const group2 = new Group();
             group2.add(second.mesh(), seasonLayer(snow.get(into)!.mesh({ cast: false }), SNOWY));
 
             return group2;
-        }, lowOf(into));
+        }, low);
+        oldLook('fenceLog', { parent: parentOf(into), old: [low, logs], spots: spots.get(into)! });
     }
 }
 

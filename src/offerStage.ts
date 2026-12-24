@@ -1,3 +1,4 @@
+import { oldLook } from './oldLooks';
 import { pitchScene } from './offerState';
 import { between, noise, tone } from './audio';
 import { Hatch } from './fugu';
@@ -193,6 +194,7 @@ export function placeHatch()
     // turned round, so its lid swings up on the sea's side, away from the player
     hatch.rotation.y = Math.PI;
     scene.add(hatch);
+    oldLook('fuguHatch', { parent: hatch, old: [] });
     fx = new HatchFx(HATCH);
 
     return hatch;

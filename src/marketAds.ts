@@ -1,6 +1,7 @@
 import { type BufferGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Sprite, SpriteMaterial } from 'three';
 import { Person } from './characters';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
+import { oldLook } from './oldLooks';
 import { adIcon, bigPhone, billboardFrame, billboardSnow, bloggerCamera, flyerSheet, flyerStack, newsBox, newsSnow, phoneSnow, posterTape, radioCrate, radioSet, twoMeshes } from './propsAds';
 import { CAM_YAW, canvasTex, type Draw, FONT, G, mesh, rr } from './render';
 import { FY } from './util';
@@ -190,7 +191,8 @@ export function posters(): Ad
             adIcon({ context, icon: '🐠', x: width2 / 2, y: height2 * 0.7, size: 58 });
         },
     ];
-    const tilt = [0.05, -0.04, 0.07];
+    const tilt               = [0.05, -0.04, 0.07];
+    const sheets: Object3D[] = [];
     designs.forEach((draw2, i) =>
     {
         const { m } = picture({ width:  0.46, height: 0.6, px:     128, draw:   (context, width2, height2) =>
@@ -203,8 +205,10 @@ export function posters(): Ad
         m.position.set((i - 1) * 0.6, FY + 0.47, 0);
         m.rotation.z = tilt[i];
         group.add(m);
+        sheets.push(m);
     });
-    highIn(group, null, () => posterTape(tilt.map((rz, i) => [(i - 1) * 0.6, FY + 0.47, rz]), 0.46, 0.6).mesh({ cast: false }));
+    const tape = highIn(group, null, () => posterTape(tilt.map((rz, i) => [(i - 1) * 0.6, FY + 0.47, rz]), 0.46, 0.6).mesh({ cast: false }));
+    oldLook('adPosters', { parent: group, old: [...sheets, tape], spots: [{ x: 0, y: FY + 0.14, z: -0.04 }] });
 
     return { g: group };
 }
@@ -228,15 +232,15 @@ export function flyers(): Ad
         part({ object: dropped, geo: G.box, color: 0xFFFFFF, x, y: 0.01, z, sx: 0.2, sy: 0.01, sz: 0.28 }).rotation.y = radius;
     }
 
-    highIn(person.arms[1], waved, () =>
+    const highWaved = highIn(person.arms[1], waved, () =>
     {
         const mesh2 = flyerSheet({ width: 0.2, distance: 0.28, time: 0.02 }).mesh({ cast: false });
         mesh2.position.set(0, -0.36, 0.05);
 
         return mesh2;
     });
-    highIn(person.arms[0], held, () => flyerStack().mesh({ cast: false }));
-    highIn(group, dropped, () =>
+    const highHeld    = highIn(person.arms[0], held, () => flyerStack().mesh({ cast: false }));
+    const highDropped = highIn(group, dropped, () =>
     {
         const second = new Build();
 
@@ -247,6 +251,10 @@ export function flyers(): Ad
 
         return second.mesh({ cast: false });
     });
+    const inHand = [{ x: 0, y: -0.36, z: 0.05 }];
+    oldLook('flyer', { parent: person.arms[1], old: [waved, highWaved], spots: inHand });
+    oldLook('flyerStack', { parent: person.arms[0], old: [held, highHeld], spots: inHand });
+    oldLook('flyer', { parent: group, old: [dropped, highDropped], spots: lying.map(([x, z, turn]) => ({ x, y: 0.01, z, turn })) });
 
     return { g:   group, upd: (_dt, time3) =>
     {
@@ -299,8 +307,9 @@ export function radio(): Ad
     part({ object: box, geo: G.cyl, color: 0xB8C4CC, x: 0.24, y: 0.6, z: 0, sx: 0.012, sy: 0.5, sz: 0.012 }).rotation.z = -0.4;
     const notes = new Floaters({ group, x: 0, y: 1.0, z: 0.1, icon: '🎵', every: 0.6 });
 
-    highIn(group, crate, () => twoMeshes(radioCrate()));
-    highIn(set, box, () => twoMeshes(radioSet()));
+    const highCrate = highIn(group, crate, () => twoMeshes(radioCrate()));
+    const highBox   = highIn(set, box, () => twoMeshes(radioSet()));
+    oldLook('radio', { parent: set, old: [crate, highCrate, box, highBox, front], spots: [{ x: 0, y: -0.4, z: 0 }] });
 
     return { g:   group, upd: (dt, time3) =>
     {
@@ -359,8 +368,9 @@ export function socialPhone(): Ad
     draw();
     screen.position.set(0, 1.12, 0.031);
     group.add(screen);
-    const hearts = new Floaters({ group, x: 0.15, y: 1.6, z: 0.1, icon: '💗', every: 0.5 });
-    highIn(group, stand, () => snowy(twoMeshes(bigPhone()), phoneSnow()));
+    const hearts    = new Floaters({ group, x: 0.15, y: 1.6, z: 0.1, icon: '💗', every: 0.5 });
+    const highStand = highIn(group, stand, () => snowy(twoMeshes(bigPhone()), phoneSnow()));
+    oldLook('giantPhone', { parent: group, old: [stand, highStand], screen });
     let t0 = 0;
 
     return {
@@ -426,7 +436,8 @@ export function billboard(): Ad
         lamp.rotation.x = 0.5;
     }
 
-    highIn(group, board, () => snowy(twoMeshes(billboardFrame()), billboardSnow()));
+    const highBoard = highIn(group, board, () => snowy(twoMeshes(billboardFrame()), billboardSnow()));
+    oldLook('billboard', { parent: group, old: [art, board, highBoard] });
 
     return { g: group };
 }
@@ -448,7 +459,8 @@ export function blogger(): Ad
     flash.scale.setScalar(0.9);
     flash.visible = false;
     group.add(flash);
-    highIn(person, camera, () => twoMeshes(bloggerCamera()));
+    const highCamera = highIn(person, camera, () => twoMeshes(bloggerCamera()));
+    oldLook('bloggerCamera', { parent: person, old: [camera, highCamera], spots: [{ x: 0, y: 0.97, z: 0.36 }] });
 
     return { g:   group, upd: (_dt, time3) =>
     {
@@ -498,7 +510,8 @@ export function newspaper(): Ad
     page.position.set(0, 0.66, 0.231);
     group.add(page);
     part({ object: box, geo: G.box, color: 0x23384A, x: 0, y: 0.3, z: 0.232, sx: 0.3, sy: 0.05, sz: 0.01 });
-    highIn(group, box, () => snowy(twoMeshes(newsBox()), newsSnow()));
+    const highNews = highIn(group, box, () => snowy(twoMeshes(newsBox()), newsSnow()));
+    oldLook('newsBox', { parent: group, old: [box, page, highNews] });
 
     return { g: group };
 }

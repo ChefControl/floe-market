@@ -7,7 +7,7 @@ const KEEP = 10;
 
 export const recentErrors: string[] = [];
 
-function note(message2: string)
+export function note(message2: string)
 {
     recentErrors.push(message2.slice(0, 300));
 

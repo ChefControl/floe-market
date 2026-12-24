@@ -45,6 +45,37 @@ export function keepStage3()
     }
 }
 
+const DOCK_KEY = 'floe-market-new-dock';
+
+export const newDockOn = () => dockOn;
+
+const dockOn = keptSwitch('dock', { on: 'new', off: 'old', key: DOCK_KEY });
+
+// A switch in the page's address that stays as it was last set.
+function keptSwitch(name: string, { on: asOn, off: asOff, key }: { on: string; off: string; key: string })
+{
+    try
+    {
+        const asked = new URLSearchParams(location.search).get(name);
+
+        if (asked === asOn)
+        {
+            localStorage.setItem(key, '1');
+        }
+
+        if (asked === asOff)
+        {
+            localStorage.removeItem(key);
+        }
+
+        return localStorage.getItem(key) === '1';
+    }
+    catch
+    {
+        return false;
+    }
+}
+
 const kofi = import.meta.env.VITE_KOFI === 'on';
 
 export const kofiOn = () => kofi;

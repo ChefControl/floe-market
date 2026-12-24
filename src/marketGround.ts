@@ -3,6 +3,7 @@ import { apart, at as atXZ, Build, detail, dice, jitter, quietly, seasonLayer } 
 import { BAY, PIER } from './layout';
 import { bollard, deckBoards, FLOES, lifeRing, piling, pilingSnow, ropeCoil, scatter } from './props';
 import { canvasTex, G, mat, mesh, scene } from './render';
+import { oldLook, type Spot } from './oldLooks';
 import { cloudShadows, foamRing, foamStrip, seaGeometry, seaMaterial, updSea } from './sea';
 import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season';
 import { FY, rand } from './util';
@@ -331,8 +332,10 @@ function deck({ width, distance, z, rx, ry }: { width: number; distance: number;
     group.add(mesh3);
     high(group, () =>
     {
-        const hi = new Group();
-        hi.add(deckBoards({ width, distance, top: FY, rx, ry }).mesh({ cast: false }));
+        const hi     = new Group();
+        const boards = deckBoards({ width, distance, top: FY, rx, ry }).mesh({ cast: false });
+        hi.add(boards);
+        oldLook('deckPlanks', { parent: group, old: [mesh3, boards], size: { width, distance, top: FY } });
         hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
         hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
 
@@ -342,12 +345,43 @@ function deck({ width, distance, z, rx, ry }: { width: number; distance: number;
     return group;
 }
 
+function addPosts({ group, wood, snow, low, spots }: { group: Group; wood: Build; snow: Build; low: Object3D; spots: Spot[] })
+{
+    const woodMesh = wood.mesh();
+    const snowMesh = seasonLayer(snow.mesh({ cast: false }), SNOWY);
+    group.add(woodMesh, snowMesh);
+    oldLook('dockPiling', { parent: scene, old: [low, woodMesh, snowMesh], spots });
+}
+
+function addDeco(group: Group)
+{
+    const deco     = new Build();
+    const bollards = [-2.6, 5.3, 6.9].map(x => ({ x, y: FY, z: -6.38, turn: x }));
+    addBollards(deco, bollards);
+    deco.addAll(ropeCoil(), atXZ({ x: 4.85, y: FY, z: -6.0 }));
+    deco.addAll(lifeRing(), atXZ({ x: 7.6, y: FY + 0.62, z: -4.6, ry: Math.PI / 2 }));
+    const decoMesh = deco.mesh();
+    group.add(decoMesh);
+    oldLook('bollard', { parent: scene, old: [decoMesh], spots: bollards });
+    oldLook('ropeCoil', { parent: scene, old: [], spots: [{ x: 4.85, y: FY, z: -6.0 }] });
+    oldLook('lifeRing', { parent: scene, old: [], spots: [{ x: 7.6, y: FY + 0.62, z: -4.6, turn: -Math.PI / 2 }] });
+}
+
+function addBollards(deco: Build, spots: Spot[])
+{
+    for (const spot of spots)
+    {
+        deco.addAll(bollard(), atXZ(spot));
+    }
+}
+
 // The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time.
 export const deck1 = deck({ width: 16, distance: 14.5, z: 0.75, rx: 4, ry: 4 });
 export const deck2 = deck({ width: 16, distance: 8, z: -2.5, rx: 4, ry: 2 });
 deck2.visible = false;
 const posts = quietly(() => new Group());
 scene.add(posts);
+const postSpots: Spot[] = [];
 
 for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
 {
@@ -365,6 +399,7 @@ high(scene, () =>
 
     for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
     {
+        postSpots.push({ x, y: -0.3, z: -6.65, tall: PH });
         wood.addAll(piling(PH), atXZ({ x, y: -0.3, z: -6.65 }));
         snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z: -6.65 }));
         const ring = foamRing(0.32);
@@ -372,17 +407,8 @@ high(scene, () =>
         group.add(ring);
     }
 
-    group.add(wood.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
-    const deco = new Build();
-
-    for (const x of [-2.6, 5.3, 6.9])
-    {
-        deco.addAll(bollard(), atXZ({ x, y: FY, z: -6.38 }));
-    }
-
-    deco.addAll(ropeCoil(), atXZ({ x: 4.85, y: FY, z: -6.0 }));
-    deco.addAll(lifeRing(), atXZ({ x: 7.6, y: FY + 0.62, z: -4.6, ry: Math.PI / 2 }));
-    group.add(deco.mesh());
+    addPosts({ group, wood, snow, low: posts, spots: postSpots });
+    addDeco(group);
 
     return group;
 }, posts);
@@ -409,7 +435,9 @@ high(scene, () =>
         {
             const hi = new Group();
             // the clouds' shadows pass over it as over the dock (their sheet over the dock lies under its boards)
-            hi.add(deckBoards({ width, distance, top: 0, rx, ry }).mesh({ cast: false }), cloudShadows(0.013, { w: width, d: distance }));
+            const boards = deckBoards({ width, distance, top: 0, rx, ry }).mesh({ cast: false });
+            oldLook('deckPlanks', { parent: group, old: [mesh3, boards], size: { width, distance, top: 0 } });
+            hi.add(boards, cloudShadows(0.013, { w: width, d: distance }));
 
             if (leaves)
             {
@@ -449,6 +477,7 @@ high(scene, () =>
         const wood  = new Build();
         const snow  = new Build();
         const PH    = 0.52 + rise;
+        const spots = at.map(([x, z]) => ({ x, y: -0.3, z, tall: PH }));
 
         for (const [x, z] of at)
         {
@@ -459,15 +488,14 @@ high(scene, () =>
             group.add(ring);
         }
 
-        group.add(wood.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
-        const deco = new Build();
+        addPosts({ group, wood, snow, low: posts, spots });
+        const deco     = new Build();
+        const bollards = [0.95, 3.4].map(x => ({ x, y: PIER.y, z: arm.z0 + 0.13, turn: x }));
+        addBollards(deco, bollards);
 
-        for (const x of [0.95, 3.4])
-        {
-            deco.addAll(bollard(), atXZ({ x, y: PIER.y, z: arm.z0 + 0.13 }));
-        }
-
-        group.add(deco.mesh());
+        const decoMesh = deco.mesh();
+        group.add(decoMesh);
+        oldLook('bollard', { parent: scene, old: [decoMesh], spots: bollards });
 
         return group;
     }, posts);

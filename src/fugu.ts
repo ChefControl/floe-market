@@ -1,7 +1,7 @@
 import {
-    AlwaysDepth, AlwaysStencilFunc, BoxGeometry, ConeGeometry, CylinderGeometry, EqualStencilFunc, Group, Mesh,
+    AlwaysDepth, AlwaysStencilFunc, BoxGeometry, type Color, ConeGeometry, CylinderGeometry, EqualStencilFunc, Group, Mesh,
     MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
-    SphereGeometry, SpotLight, TorusGeometry, Vector3,
+    SphereGeometry, SpotLight, type Texture, TorusGeometry, Vector3,
 } from 'three';
 import { dice, quietly } from './kit';
 import { bakePainted, canvasTex, G, mesh, painted } from './render';
@@ -439,6 +439,18 @@ const clearMat = new ShaderMaterial({
     stencilWrite:   true, stencilRef:     1, stencilFunc:    EqualStencilFunc,
 });
 
+// Clear of the new floor's boards, which aren't quite flat.
+const HOLE_Y = 0.014;
+
+export interface HatchParts {
+    frame:  Object3D;
+    lid:    Object3D;
+    lift:   Object3D;
+    shaft:  Object3D;
+    shades: { color: Color }[];
+    floor:  Texture | null;
+}
+
 export class Hatch extends Group
 {
 
@@ -453,6 +465,10 @@ export class Hatch extends Group
 
     private readonly wall = new MeshLambertMaterial({ map: boards.tex });
     private readonly rail = new MeshLambertMaterial({ color: 0x6E4B2E });
+    private readonly shaft = new Group();
+    private readonly hole: Mesh[] = [];
+    // What goes dark in the shaft while the lid's only up a crack.
+    private shades:        { color: Color }[] = [this.wall];
 
     peek = 0;
     peekTo = 0;
@@ -482,11 +498,12 @@ export class Hatch extends Group
                 mesh2.position.y = 0.006;
                 mesh2.renderOrder = order;
                 this.add(mesh2);
+                this.hole.push(mesh2);
             }
 
             const addShaft = () =>
             {
-                const shaft = new Group();
+                const shaft = this.shaft;
                 const wall  = this.wall;
 
                 for (const [x, z, ry] of [[0, -OPEN / 2, 0], [0, OPEN / 2, Math.PI], [-OPEN / 2, 0, Math.PI / 2], [OPEN / 2, 0, -Math.PI / 2]])
@@ -595,6 +612,27 @@ export class Hatch extends Group
         this.through();
     }
 
+    dress({ frame, lid, lift, shaft, shades, floor }: HatchParts)
+    {
+        this.remove(...this.children.filter(object => (object as Mesh).geometry === G.box));
+        this.shaft.remove(...this.shaft.children.filter(object => (object as Mesh).material !== this.pit));
+
+        for (const hole of this.hole)
+        {
+            hole.position.y = HOLE_Y;
+        }
+
+        this.pit.emissive.setHex(0xFFFFFF);
+        this.pit.emissiveMap = floor;
+        this.pit.needsUpdate = true;
+        this.shades = shades;
+        this.shaft.add(shaft);
+        this.lid.clear().add(lid);
+        this.lift.clear().add(lift);
+        this.add(frame);
+        this.through();
+    }
+
     knock()
     {
         this.bumpT = 0.32;
@@ -631,7 +669,12 @@ export class Hatch extends Group
         // lifted a crack, it's black under there (only his shades show); opened, the furnace glow
         const dark = 1 - 0.95 * this.peek * (1 - open2);
         this.pit.emissiveIntensity = (0.35 + 0.4 * open2) * dark * dark;
-        this.wall.color.setScalar(dark);
+
+        for (const shade of this.shades)
+        {
+            shade.color.setScalar(dark);
+        }
+
         this.rail.color.setHex(0x6E4B2E).multiplyScalar(dark);
         this.light.intensity = open2 * 8;
 

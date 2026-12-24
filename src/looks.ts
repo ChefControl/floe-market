@@ -1,3 +1,4 @@
+import { oldLook } from './oldLooks';
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three';
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
@@ -63,6 +64,7 @@ export const priceBoard = board({ width:  2.3, height: 0.58, depth:  0.06, px:  
     });
     group.add(sign);
     detail(posts, sign);
+    oldLook('priceBoard', { parent: group, old: [posts, sign, priceBoard.mesh] });
 }
 
 function drawPrice(price: number, level: number)

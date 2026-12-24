@@ -7,6 +7,7 @@ import { drawIcon } from './icons';
 import { KIOSK } from './hall';
 import { Holder, type Slot } from './holder';
 import { detail, quietly } from './kit';
+import { oldLook } from './oldLooks';
 import { stall } from './props';
 import { simulation } from './simulation';
 import { canvasTex, FONT, mesh, rr, scene } from './render';
@@ -75,6 +76,8 @@ function place(counter: Counter, ...ms: Object3D[])
     }
 }
 
+const WINDOW_LEN = 2.2;
+
 function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: number; top: number; x: number; z: number; ry: number })
 {
     const body               = mesh({ geo: new BoxGeometry(len, 0.9, depth), material: 0xE8F1F6, x: 0, y: 0.45, z: 0, cast: true });
@@ -85,6 +88,7 @@ function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: numbe
     low.add(body, lid);
     group.add(low, high);
     detail(low, high);
+    oldLook(len === WINDOW_LEN ? 'marketStall' : 'kiosk', { parent: group, old: [low, high], colour: top });
 
     return group;
 }
@@ -107,7 +111,7 @@ export const C1 = makeCounter({
         return V(3 + ((j % 3) - 1) * 0.45, FY + 0.94 + Math.floor(i / 6) * 0.085, 7.95 + (Math.floor(j / 3) - 0.5) * 0.42);
     },
 }, counters.counter);
-place(C1, counterModel({ len: 2.2, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
+place(C1, counterModel({ len: WINDOW_LEN, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
 const WIN1 = { x: 7.95, z: -1 };
 
 export const SLED = makeCounter({
@@ -120,7 +124,7 @@ export const SLED = makeCounter({
         return V(WIN1.x + ((j % 2) - 0.5) * 0.4, FY + 0.94 + Math.floor(i / 6) * 0.085, WIN1.z + (Math.floor(j / 2) - 1) * 0.42);
     },
 }, counters.sled);
-place(SLED, counterModel({ len: 2.2, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
+place(SLED, counterModel({ len: WINDOW_LEN, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
 
 export const TAKEOUT = makeCounter({
     icon:      'box',
@@ -226,6 +230,7 @@ export function shutSledWindow()
     }
 
     stall.add(sign);
+    oldLook('shutWindowBoard', { parent: sign, old: [...sign.children] });
     shut = stall;
 
     return sign;

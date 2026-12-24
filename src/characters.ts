@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, Mesh, MeshLambert
 import { highBuilt, onQuality } from './graphics';
 import { pack, type Piece as KitPiece } from './kit';
 import { detailMarked, sledParts, sledQuietly } from './propsMachines';
+import { oldLook } from './oldLooks';
 import { mesh, painted, scene } from './render';
 import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';
@@ -267,6 +268,7 @@ export function makeSled(color: number, driverColor: number, style?: Style)
 
         group.add(high);
         detailMarked(low, high);
+        oldLook('sled', { parent: group, old: [low, high], colour: color });
     });
     const person = new Person(driverColor, 'parka', style);
     person.scale.setScalar(0.85 * person.style.height);

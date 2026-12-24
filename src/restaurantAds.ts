@@ -3,6 +3,7 @@ import { Person, SUITS } from './characters';
 import { C1 } from './counters';
 import { glowMats } from './hall';
 import { HALL_BOX } from './layout';
+import { oldLook } from './oldLooks';
 import { adIcon, aFrame, aFrameSnow, bigTV, criticChair, criticTable, guidePedestal, lanternTrim, rack, ringStand, starRow, studioLight, tripod, tvCamera, tvSnow, twoMeshes } from './propsAds';
 import { CAM_YAW, canvasTex, FONT, G, rr } from './render';
 import { FY } from './util';
@@ -24,7 +25,8 @@ function tvAd(): Ad
     {}, lit:    true });
     screen.position.set(0, 1.6, 0.051);
     group.add(screen);
-    highIn(group, set, () => snowy(twoMeshes(bigTV()), tvSnow()));
+    const highSet = highIn(group, set, () => snowy(twoMeshes(bigTV()), tvSnow()));
+    oldLook('tvAdScreen', { parent: group, old: [set, highSet], screen });
     const SLIDE                                                                                                               = 2.4;
     const slides: ((options: { context: CanvasRenderingContext2D; width: number; height: number; factor: number }) => void)[] = [
         ({ context, width: width2, height: height2, factor }) =>

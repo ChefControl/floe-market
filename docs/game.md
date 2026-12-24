@@ -295,6 +295,7 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
+| `npm run art` | Copies the game's models into `public/models/` from the private `floe-market-art` repo (you need access to it) |
 | `npm run typecheck` | Type-check only |
 | `npm run lint` | Lint: fails on problems the code didn't have before ([AGENTS.md](../AGENTS.md)) |
 | `npm run fix` | Tidies the layout of new files ([TASTE.md](../TASTE.md)) |
