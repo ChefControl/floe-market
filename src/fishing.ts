@@ -1,13 +1,13 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
 import type { Goods } from './ecs/goods';
 import { type FishLook, newTuna } from './dockFishing';
-import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
+import { type BufferGeometry, Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
-import { PIER } from './layout';
+import { casinoBoat, PIER, SHIP } from './layout';
 import type { Turret } from './machines';
 import { player } from './player';
 import { G, mat, mesh, scene } from './render';
@@ -16,6 +16,7 @@ import { cast, chop, flop, splash } from './sfx';
 import { simulation } from './simulation';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
 import { FY, type XZ } from './util';
+import { gapToYacht, placeYacht, smooth } from './yachtWay';
 
 const LINE_FLOOR_X_THRESHOLD = 7.6;
 const DRAW_OTHER_THRESHOLD   = 0.7;
@@ -24,6 +25,11 @@ const SWIM_Y   = 0.04;
 const SWIM_BOB = 0.03;
 const DIP_Y    = -0.16;
 const DIP_NEAR = 1.0;
+
+// How far fish dive to pass under the yacht, back fin and all, and how far from her they're down there and start to dive.
+const HULL_DIVE = -0.54;
+const HULL_NEAR = 1.2;
+const HULL_FAR  = 2.2;
 
 const DRIPS_UNTIL = 0.55;
 const DRIP_EVERY  = 0.045;
@@ -36,6 +42,8 @@ interface FishView {
     look: FishLook;
     fish: Fish;
     g:    Group;
+    // All of it, within `g`: it sinks to pass under the yacht, while lines and the harpoon keep to `g`.
+    body: Group;
     tail: Group;
     // How deep it has dived, from 0 to 1, to swim under the pier.
     dive: number;
@@ -74,9 +82,13 @@ const views = new Map<Fish, FishView>();
 
 export const viewOf = (fish: Fish) => views.get(fish)!;
 
+const yacht = { x: SHIP.x, z: SHIP.z, turn: 0 };
+
 for (const fish of fishing.fish)
 {
-    const view: FishView = { ...newTuna(), fish, dive: 0, away: false };
+    const tuna           = newTuna();
+    const view: FishView = { ...tuna, body: apart(() => new Group().add(...tuna.g.children), dice(0xD1FE)), fish, dive: 0, away: false };
+    view.g.add(view.body);
     scene.add(view.g);
     swimUp(view);
     views.set(fish, view);
@@ -89,6 +101,7 @@ function swimUp(view: FishView)
     group.scale.setScalar(1);
     group.rotation.set(0, 0, 0);
     group.visible = true;
+    view.body.position.y = depthUnderYacht(fish);
     view.dive = underDeck(fish) ? 1 : 0;
     view.away = false;
     // whole again, after being chopped
@@ -104,8 +117,23 @@ function underDeck(at: XZ)
     return near({ x0, x1, z0: arm.z0, z1: edge }) || near({ x0: arm.x0, x1, z0: arm.z0, z1: arm.z1 });
 }
 
+// How far down a fish goes to pass under the yacht, wherever she is on her way in.
+function depthUnderYacht(fish: XZ)
+{
+    if (!casinoBoat.open)
+    {
+        return 0;
+    }
+
+    const near = (HULL_FAR - gapToYacht(yacht, fish)) / (HULL_FAR - HULL_NEAR);
+
+    return HULL_DIVE * smooth(Math.max(0, Math.min(1, near)));
+}
+
 export function drawFish(dt: number)
 {
+    placeYacht(yacht, casinoBoat.docked ? Infinity : simulation.casino.sailed);
+
     for (const view of views.values())
     {
         if (view.fish.state !== 'swim')
@@ -130,6 +158,7 @@ function drawSwimming(view: FishView, time: number, dt: number)
     view.dive += ((underDeck(fish) ? 1 : 0) - view.dive) * Math.min(1, dt * 5);
     group.position.set(fish.x, SWIM_Y + (DIP_Y - SWIM_Y) * view.dive + Math.sin(time * 3 + fish.speed * 7) * SWIM_BOB, fish.z);
     group.rotation.y = -fish.h;
+    view.body.position.y = depthUnderYacht(fish);
     tail.rotation.y = Math.sin(time * 12 + fish.speed * 5) * 0.45;
 }
 
@@ -326,6 +355,7 @@ function leaveWater(view: CatchView)
 {
     const { position, rotation } = view.f.g;
     view.airborne = true;
+    view.f.body.position.y = 0;
     view.start.copy(position);
     view.yaw = wrap(rotation.y);
     splash(position);

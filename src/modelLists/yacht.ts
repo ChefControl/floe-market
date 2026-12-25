@@ -2,7 +2,7 @@ import type { ModelList } from './list';
 
 export const yacht: ModelList = {
     folder:    'yacht',
-    models:    [],
+    models:    ['yachtHull'],
     paints:    [],
     repeating: [],
 };

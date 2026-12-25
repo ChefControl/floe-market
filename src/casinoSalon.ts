@@ -1,15 +1,15 @@
-import type { Material } from 'three';
 import { takeSeat } from './casinoKit';
 import { animPerson } from './characters';
 import { inSalon, SHIP, UPPER } from './layout';
 import { player } from './player';
+import type { Fading } from './modelPaint';
 import { drawReels } from './slotMachine';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';
 import { wallet } from './wallet';
-import { FADE_FACTOR_THRESHOLD, FADE_STEP_COUNT, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, UPD_SALON_WALL_K_THRESHOLD, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice } from './salonWalls';
+import { FADE_FACTOR_THRESHOLD, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice, type Fader } from './salonWalls';
 
-export { BAR, ROW, carpet, strut, oblong, slab, JACK } from './salonWalls';
+export { BAR, ROW } from './salonWalls';
 import { SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, onGuestPull, salonGuestsState, sipBtn, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
 import { buyGlass, glassPrice } from './ecs/champagne';
 import { simulation } from './simulation';
@@ -97,13 +97,26 @@ function refreshBubbly()
     bubblyMsg.textContent = say;
 }
 
-function fade(mats: Material[], base: number[], factor: number)
+function fade({ mats, base }: Fading, factor: number)
 {
     mats.forEach((material2, i) =>
     {
         material2.opacity = base[i] * factor;
-        material2.depthWrite = factor > FADE_FACTOR_THRESHOLD && i < FADE_STEP_COUNT;
+        material2.depthWrite = factor > FADE_FACTOR_THRESHOLD && base[i] === 1;
     });
+}
+
+function fadeWalls(walls: Fader[], factor: number)
+{
+    for (const wall of walls)
+    {
+        fade(wall, factor);
+
+        for (const part of wall.meshes)
+        {
+            part.castShadow = factor > FADE_FACTOR_THRESHOLD;
+        }
+    }
 }
 
 export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
@@ -128,13 +141,7 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
     }
 
     scale2.roof.flag.rotation.y = Math.sin(scale2.clock * 2.2) * 0.15;
-    const wallK = 0.12 + 0.88 * scale2.roofK;
-
-    for (const fader of scale2.faders)
-    {
-        fade(fader.mats, fader.base, wallK);
-        fader.meshes[0].castShadow = wallK > UPD_SALON_WALL_K_THRESHOLD;
-    }
+    fadeWalls(scale2.faders, 0.12 + 0.88 * scale2.roofK);
 
     // the bulbs chase round the signs
     const on = Math.floor(scale2.clock * 3) % 2;
@@ -152,11 +159,7 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
         }
 
         scale2.roof.g.visible = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2;
-        scale2.roof.mats.forEach((material2, i) =>
-        {
-            material2.opacity = scale2.roof.base[i] * scale2.roofK;
-            material2.depthWrite = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3 && scale2.roof.base[i] === 1;
-        });
+        fade(scale2.roof, scale2.roofK);
         scale2.roof.lights.visible = scale2.roof.soakers.visible = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4;
         scale2.roof.radar.rotation.y += dt * 1.6;
 

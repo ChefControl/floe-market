@@ -82,6 +82,42 @@ describe('the casino boat', () =>
         expect(view.focus.equals(focus)).toBe(true);
     });
 
+    it('has the fish dive out of sight under it, smoothly at its edge, and only while it is there', async () =>
+    {
+        const game2            = await loadGame({ tiles: bought('pack') });
+        const { viewOf }       = await import('../src/fishing');
+        const { SHIP }         = game2.layout;
+        const { fish: [fish] } = game2.simulation.fishing;
+
+        const heightAt = (x: number, z: number) =>
+        {
+            Object.assign(fish, { x, z, state: 'swim' });
+            game2.run(0.02);
+
+            const { g: group, body } = viewOf(fish);
+
+            return group.position.y + body.position.y;
+        };
+
+        const onDeck  = [SHIP.x + 6, SHIP.z] as const;
+        const backFin = 0.42;
+        expect(heightAt(...onDeck)).toBeGreaterThan(0);
+        game2.unlocks.applyUnlock({ id: 'roulette' });
+        expect(heightAt(...onDeck)).toBeGreaterThan(0); // still far out at sea
+        game2.run(13);
+        expect(heightAt(...onDeck) + backFin).toBeLessThan(0);
+        expect(heightAt(SHIP.x + SHIP.bow, SHIP.z) + backFin).toBeLessThan(0);
+        let before = heightAt(SHIP.x + SHIP.bow + 4, SHIP.z);
+        expect(before).toBeGreaterThan(0);
+
+        for (let away = 4; away > 0; away -= 0.05)
+        {
+            const height = heightAt(SHIP.x + SHIP.bow + away, SHIP.z);
+            expect(Math.abs(height - before)).toBeLessThan(0.06);
+            before = height;
+        }
+    });
+
     it('hands the camera back when the player walks, and sails in all the same', async () =>
     {
         const game2                = await loadGame({ tiles: bought('pack', 'turret') });

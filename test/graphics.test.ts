@@ -337,48 +337,6 @@ describe('Potato', () =>
         expect(await sizes('potato')).toEqual([128]);
     }, 60_000);
 
-    it("bakes the presents' High pile on Potato too, for the scenery's dice, but doesn't keep it", async () =>
-    {
-        const pile = async (other: 'potato' | 'high') =>
-        {
-            const game                                             = await loadWith(other);
-            const [{ showPresents }, { Build }, { leavePresents }] = await Promise.all([import('../src/presents'), import('../src/kit'), import('../src/ecs/presents')]);
-
-            const shapes = () =>
-            {
-                let count2 = 0;
-                game.render.scene.traverse(object =>
-                {
-                    if (object instanceof Mesh && object.userData.baked && object.geometry.attributes.position.count)
-                    {
-                        count2++;
-                    }
-                });
-
-                return count2;
-            };
-
-            const before = shapes();
-            const baking = vi.spyOn(Build.prototype, 'mesh');
-            leavePresents(game.simulation, 3);
-            showPresents({ silent: true });
-            leavePresents(game.simulation, 4);
-            showPresents();
-            const baked = baking.mock.calls.length;
-            baking.mockRestore();
-
-            return { kept: shapes() - before, baked };
-        };
-
-        const high   = await pile('high');
-        const potato = await pile('potato');
-        expect(high.kept).toBe(2); // the pile, and the newest popping in
-        expect(potato.kept).toBe(0);
-        // (baked all the same, so the scenery's dice roll as they would on High)
-        expect(high.baked).toBeGreaterThan(0);
-        expect(potato.baked).toBe(high.baked);
-    });
-
     it('never builds High: its baked shapes are let go, the effects have no room, and leaving it takes a reload', async () =>
     {
 

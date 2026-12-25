@@ -2,7 +2,6 @@ import type { Object3D } from 'three';
 import { updTweens } from './casinoKit';
 import { updRestroom } from './casinoRestroom';
 import { updShame } from './wallOfShame';
-import { course } from './course';
 import { updSalon } from './casinoSalon';
 import { buildQuay } from './casinoQuay';
 import { buildGangway, buildShip } from './casinoShip';
@@ -14,8 +13,8 @@ import { enableRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stageView';
-import { V } from './util';
 import { openQuayGap } from './world';
+import { placeYacht, smooth } from './yachtWay';
 import { simulation } from './simulation';
 
 let ship: ReturnType<typeof buildShip> | null       = null;
@@ -26,14 +25,12 @@ export const casinoPieces = () => pieces;
 
 const ALONGSIDE_AT = SAIL.in + SAIL.alongside;
 
-const OFF = 3;
-
-const IN = course([V(SHIP.x - 18, 0, -27), V(SHIP.x - 18, 0, SHIP.z - OFF - 3), V(SHIP.x - 9, 0, SHIP.z - OFF), V(SHIP.x, 0, SHIP.z - OFF)]);
 // When it sounds its horn coming in (how far in); a short one as it moors.
 const HORN_IN = 0.6;
 
-const SHOW   = { close: 1.3 };
-const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
+const SHOW = { close: 1.3 };
+
+const at = { x: SHIP.x, z: SHIP.z, turn: 0 };
 
 // While it's seen coming in: how far in it was drawn last, and what rides along.
 let sailing: { t: number; riders: Object3D[] } | null = null;
@@ -43,19 +40,9 @@ function place(time: number)
     const group     = ship!.g;
     const { plank } = gangway!;
 
-    if (time < SAIL.in)
-    {
-    // in at a steady speed, easing off as it lines up
-        const { x, z, dx, dz } = IN(1 - (1 - time / SAIL.in) ** 2);
-        group.position.set(x, 0, z);
-        group.rotation.y = Math.atan2(-dz, dx); // its bow's to the east (+x) as it's built
-    }
-    else
-    {
-        group.position.set(SHIP.x, 0, SHIP.z - OFF * (1 - smooth(Math.min(1, (time - SAIL.in) / SAIL.alongside))));
-        group.rotation.y = 0;
-    }
-
+    placeYacht(at, time);
+    group.position.set(at.x, 0, at.z);
+    group.rotation.y = at.turn;
     plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ALONGSIDE_AT) / SAIL.gangway)));
     plank.visible = time > ALONGSIDE_AT;
     gangway!.ropes.visible = time >= ALONGSIDE_AT;
