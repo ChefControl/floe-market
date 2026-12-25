@@ -80,7 +80,7 @@ function fence()
     return whole;
 }
 
-// The whole fence made of one kind of panel and one kind of post, in the same paint so that they can be one mesh.
+// The whole fence made of one kind of panel and one kind of post.
 function inRows(panel: string, post: string)
 {
     const all = new Group();
@@ -93,13 +93,6 @@ function inRows(panel: string, post: string)
     for (const spot of POSTS)
     {
         all.add(placed(pieceOf('picketFence', post), spot));
-    }
-
-    const paint = meshesOf(partOf(copyOf('picketFence'), post))[0].material;
-
-    for (const mesh of meshesOf(all))
-    {
-        mesh.material = paint;
     }
 
     return all;

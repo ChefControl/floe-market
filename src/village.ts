@@ -97,7 +97,6 @@ function houseAt(house: House)
     const { z, side, width, depth, height, paint } = house;
 
     const model = paint === 'rose' ? copyOf('villageHouse') : copyIn('villageHouse', paint);
-    (partOf(model, 'fence') as Solid).material = (partOf(model, 'body') as Solid).material;
     // The snow looks the same whatever the paint.
     (partOf(model, 'snow') as Solid).material = (partOf(copyOf('villageHouse'), 'snow') as Solid).material;
     placed(model, { x: middleOf(house), y: 0, z, turn: -side * Math.PI / 2 });
