@@ -1,11 +1,14 @@
 import { SLOT_BANK as BANK } from './ecs/salonPlan';
 
 export { SLOT_BANK as BANK } from './ecs/salonPlan';
-import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, type Object3D } from 'three';
 import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
+import { apart, dice } from './kit';
 import { GAMES } from './layout';
-import { bake, bakePainted, canvasTex, EMOJI, FONT, G, mesh, painted, rr, scene, type Part } from './render';
+import { placed, still } from './modelPlaces';
+import { copyOf, pieceOf, without } from './models';
+import { bake, canvasTex, EMOJI, FONT, rr, scene } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';
 import { slotsLine } from './casinoWords';
 import { lineMultiplier, pullLever, REEL, REELS_STOP, THREE, TWO_CHERRIES, type SlotsRound } from './ecs/slots';
@@ -95,73 +98,45 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
     }
 }
 
-export function slotCabinet(screen: MeshBasicMaterial)
+// The model's flat parts, which the game's own lit pictures take the place of.
+const FLATS = {
+    reels:    { width: 0.54, height: 0.36, y: 1.08, z: 0.28 },
+    sign:     { width: 0.66, height: 0.24, y: 1.6, z: 0.255 },
+    paytable: { width: 0.6, height: 0.22, y: 0.77, z: 0.278 },
+};
+const LEVER_AT    = { x: 0.43, y: 1, z: 0 };
+const machineLuck = dice(0x777);
+
+// Machines in a row, each with a screen and a lever of its own.
+export const slotMachines = (xs: readonly number[], screens: CanvasTexture[]) => apart(() => lineUp(xs, screens), machineLuck);
+
+function lineUp(xs: readonly number[], screens: CanvasTexture[])
 {
-    const group = new Group();
-    group.add(mesh({ geo: new BoxGeometry(0.72, 0.5, 0.6), material: 0x3A1A22, x: 0, y: 0.25, z: 0, cast: true }));
-    group.add(mesh({ geo: new BoxGeometry(0.7, 0.95, 0.55), material: 0xC0392B, x: 0, y: 0.97, z: 0, cast: true }));
-    group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, 0.2), material: 0xE3B23C, x: 0, y: 0.62, z: 0.32, cast: true }));
-    const scr = new Mesh(new PlaneGeometry(0.54, 0.36), screen);
-    scr.position.set(0, 1.08, 0.28);
-    group.add(scr);
-    group.add(mesh({ geo: new BoxGeometry(0.74, 0.3, 0.5), material: 0xE3B23C, x: 0, y: 1.6, z: 0, cast: true }));
-    const sign = new Mesh(new PlaneGeometry(0.66, 0.24), new MeshBasicMaterial({ map: SIGN.tex }));
-    sign.position.set(0, 1.6, 0.255);
-    group.add(sign);
-    const pays = new Mesh(new PlaneGeometry(0.6, 0.22), new MeshBasicMaterial({ map: PAYS.tex }));
-    pays.position.set(0, 0.77, 0.278);
-    group.add(pays);
-    group.add(mesh({ geo: new CylinderGeometry(0.06, 0.06, 0.1, 10), material: 0x8A949C, x: 0.39, y: 1.0, z: 0, cast: true }).rotateZ(Math.PI / 2));
-    const lever = new Group();
-    addKnob();
+    const bodies: Object3D[] = [];
+    const levers: Object3D[] = [];
+    const lit: Mesh[]        = [];
 
-    return { g: group, lever };
-
-    function addKnob()
+    for (const [i, x] of xs.entries())
     {
-        lever.position.set(0.44, 1.0, 0);
-        group.add(lever);
-        lever.add(mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: 0xB9C2C9, x: 0, y: 0.21, z: 0, cast: true }));
-        const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true });
-        knob.scale.setScalar(0.06);
-        lever.add(knob);
+        bodies.push(placed(without(copyOf('slotMachine'), 'lever', ...Object.keys(FLATS)), { x, y: 0, z: 0 }));
+        levers.push(placed(pieceOf('slotMachine', 'lever'), { ...LEVER_AT, x: x + LEVER_AT.x }));
+        lit.push(litFlat('reels', [x], screens[i]));
     }
-}
 
-export function slotRow(xs: number[], screens: MeshBasicMaterial[])
-{
-    const group                          = new Group();
-    const body: (Part & { c: number })[] = [];
-    const signs: Part[]                  = [];
-    const pays: Part[]                   = [];
-    const box                            = (width: number, height2: number, distance: number) => new BoxGeometry(width, height2, distance);
-    const shapes                         = { base: box(0.72, 0.5, 0.6), cab: box(0.7, 0.95, 0.55), ledge: box(0.6, 0.08, 0.2), top: box(0.74, 0.3, 0.5), hub: new CylinderGeometry(0.06, 0.06, 0.1, 10) };
-    const levers                         = xs.map((x, i) =>
-    {
-        body.push({ geo: shapes.base, at: [x, 0.25, 0], c: 0x3A1A22 }, { geo: shapes.cab, at: [x, 0.97, 0], c: 0xC0392B },
-            { geo: shapes.ledge, at: [x, 0.62, 0.32], c: 0xE3B23C }, { geo: shapes.top, at: [x, 1.6, 0], c: 0xE3B23C },
-            { geo: shapes.hub, at: [x + 0.39, 1.0, 0], rot: [0, 0, Math.PI / 2], c: 0x8A949C });
-        signs.push({ geo: SIGN_PLANE, at: [x, 1.6, 0.255] });
-        pays.push({ geo: PAYS_PLANE, at: [x, 0.77, 0.278] });
-        const scr = new Mesh(new PlaneGeometry(0.54, 0.36), screens[i]);
-        scr.position.set(x, 1.08, 0.28);
-        group.add(scr);
-        const lever = new Group();
-        lever.position.set(x + 0.44, 1.0, 0);
-        group.add(lever);
-        lever.add(mesh({ geo: bakePainted([{ geo: LEVER_ROD, at: [0, 0.21, 0], c: 0xB9C2C9 }, { geo: G.sphere, at: [0, 0.44, 0], scale: [0.06, 0.06, 0.06], c: 0xD8394B }]), material: painted, x: 0, y: 0, z: 0, cast: true }));
-
-        return lever;
-    });
-    group.add(mesh({ geo: bakePainted(body), material: painted, x: 0, y: 0, z: 0, cast: true }));
-    group.add(new Mesh(bake(signs), new MeshBasicMaterial({ map: SIGN.tex })), new Mesh(bake(pays), new MeshBasicMaterial({ map: PAYS.tex })));
+    const group = still(bodies);
+    group.add(...levers, ...lit, litFlat('sign', xs, SIGN.tex), litFlat('paytable', xs, PAYS.tex));
 
     return { g: group, levers };
 }
 
-const SIGN_PLANE = new PlaneGeometry(0.66, 0.24);
-const PAYS_PLANE = new PlaneGeometry(0.6, 0.22);
-const LEVER_ROD  = new CylinderGeometry(0.022, 0.022, 0.42, 8);
+function litFlat(name: keyof typeof FLATS, xs: readonly number[], picture: CanvasTexture)
+{
+    const { width: wide, height: tall, y, z } = FLATS[name];
+    const geo                                 = new PlaneGeometry(wide, tall);
+    const sheets                              = xs.map(x => ({ geo, at: [x, y, z] as [number, number, number] }));
+
+    return new Mesh(bake(sheets), new MeshBasicMaterial({ map: picture }));
+}
 
 const SIGN = canvasTex(256, 96, (context, width, height2) =>
 {
@@ -210,22 +185,13 @@ const PAYS     = canvasTex(330, 120, (context, width, height2) =>
 
 function buildBank()
 {
-    const live = new CanvasTexture(reels.canvas);
-    const side = (pos: number[]) => new MeshBasicMaterial({ map: canvasTex(winner, height, context => drawReels(context, pos)).tex });
-
-    const at = (color: ReturnType<typeof slotCabinet>, x: number) =>
-    {
-        color.g.position.set(x, AT.y, BANK.z);
-
-        return color;
-    };
-
-    const mid   = at(slotCabinet(new MeshBasicMaterial({ map: live })), BANK.x);
-    const group = new Group();
-    group.add(at(slotCabinet(side([3, 9, 15])), BANK.x - BANK.gap).g, mid.g, at(slotCabinet(side([11, 1, 6])), BANK.x + BANK.gap).g);
+    const live                 = new CanvasTexture(reels.canvas);
+    const stopped              = (at: number[]) => canvasTex(winner, height, context => drawReels(context, at)).tex;
+    const { g: group, levers } = slotMachines([-BANK.gap, 0, BANK.gap], [stopped([3, 9, 15]), live, stopped([11, 1, 6])]);
+    group.position.set(BANK.x, AT.y, BANK.z);
 
     // the middle machine's sign calls out a jackpot or three of a kind
-    return { g: group, lever: mid.lever, live, sign: speaker(mid.g, 2.2) };
+    return { g: group, lever: levers[1], live, sign: speaker(group, 2.2) };
 }
 
 // ---------- state ----------

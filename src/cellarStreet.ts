@@ -2,9 +2,11 @@ import { CylinderGeometry, DoubleSide, Mesh, MeshLambertMaterial, PlaneGeometry,
 import { CY, PIT_STEPS, type Place, places, RING, RING_HALF, RING_R } from './cellar';
 import { BAR, TUNNELS } from './ecs/cellarPlan';
 import { Build, detail, K, rbox, tube } from './kit';
+import { bulbsAt } from './bulbString';
+import type { Spot } from './modelPlaces';
 import { ARENA } from './layout';
 import { canvasTex, FONT, G, MINCHO } from './render';
-import { BANNERS, BUILD_STREET_BUILD4_COUNT, BUILD_STREET_SIDE_LIMIT, COUNTERCLOCKWISE, LANTERNS, PALLET_BUILD_COUNT, TIN, TOP_STEP_COUNT, add, balls, banner, board, clad, compute, flat, glow, hash, look, onBack, panels, planks, right, sag, sawdust, seatGroups, sheet, sheets, stoneTiles, tracks, wire } from './cellarMaterials';
+import { BANNERS, BUILD_STREET_BUILD4_COUNT, BUILD_STREET_SIDE_LIMIT, COUNTERCLOCKWISE, LANTERNS, PALLET_BUILD_COUNT, TIN, TOP_STEP_COUNT, add, banner, board, clad, compute, flat, glow, hash, look, onBack, panels, planks, right, sag, sawdust, seatGroups, sheet, sheets, stoneTiles, tracks, wire } from './cellarMaterials';
 
 export function buildStreet()
 {
@@ -180,9 +182,9 @@ export function buildStreet()
         function addArena2()
         {
             {
-                const group2           = look({ track: street2, from: 1, to: 99, x: NX, y: CY + 4.4, z: NZ });
-                const offsetY          = CY + 4.45;
-                const bulbs: Vector3[] = [];
+                const group2        = look({ track: street2, from: 1, to: 99, x: NX, y: CY + 4.4, z: NZ });
+                const offsetY       = CY + 4.45;
+                const bulbs: Spot[] = [];
 
                 const run = (side: 'n' | 'w', hooks: number[]) =>
                 {
@@ -196,7 +198,8 @@ export function buildStreet()
 
                         for (const factor of [2, 4, 6])
                         {
-                            bulbs.push(span[factor].clone().setY(span[factor].y - 0.1));
+                            const { x, y, z } = span[factor];
+                            bulbs.push({ x, y, z, turn: side === 'n' ? 0 : Math.PI / 2 });
                         }
                     }
 
@@ -205,15 +208,7 @@ export function buildStreet()
 
                 run('n', [ARENA.x0 + 0.2, ...LANTERNS.n, ARENA.x1 - 0.2]);
                 run('w', [ARENA.z0 + 0.2, ...LANTERNS.w, ARENA.z1 - 0.2]);
-                balls({ object: group2, material: glow(0xFFF1C8, 0xFFC872), at: bulbs, radius: 0.055, ry: 0.07 });
-                const caps = new Build();
-
-                for (const bulb of bulbs)
-                {
-                    caps.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.06, sides: 6 }), color: 0x2A2420, x: bulb.x, y: bulb.y + 0.08, z: bulb.z });
-                }
-
-                add(group2, caps.mesh({ cast: false }));
+                add(group2, bulbsAt(bulbs, glow(0xFFF1C8, 0xFFC872)));
             }
         }
     }

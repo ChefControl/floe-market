@@ -205,6 +205,20 @@ describe('seasons', () =>
         expect(game2.render.fog.color.getHex()).toBe(summer);
     });
 
+    it('tones the painted snow down by day, when the light would wash it out, and not at dusk', async () =>
+    {
+        const market          = await loadGame();
+        const { winterLight } = await seasonMod();
+        market.run(0.1);
+        expect(winterLight.r).toBeCloseTo(0.78, 1);
+        expect(winterLight.r).toBeLessThan(0.85);
+
+        const restaurant = await loadGame({ tiles: bought(...MARKET, 'sushi') });
+        const atDusk     = await seasonMod();
+        restaurant.run(0.1);
+        expect(atDusk.winterLight.r).toBe(1);
+    });
+
     it('saves the season and how far into it, and old saves start in winter', async () =>
     {
         const game2 = await loadGame({ season: 3, seasonT: 100 });

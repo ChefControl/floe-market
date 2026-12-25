@@ -252,8 +252,8 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
                     }
                 }
 
-                // pulling with the right arm; both arms up for a win
-                person.arms[1].rotation.x = gm.t < UPD_CROWD_GM_T_THRESHOLD && machine2.spin > 0 ? -1.4 : -0.5;
+                // pulling with the right arm, the lever's side; both arms up for a win
+                person.arms[0].rotation.x = gm.t < UPD_CROWD_GM_T_THRESHOLD && machine2.spin > 0 ? -1.4 : -0.5;
 
                 if (gm.joy > 0)
                 {
@@ -262,7 +262,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
                 }
                 else
                 {
-                    person.arms[0].rotation.x = -0.4;
+                    person.arms[1].rotation.x = -0.4;
                 }
             };
 

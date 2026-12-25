@@ -1,12 +1,19 @@
-import { type BufferGeometry, Euler, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { Euler, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { dice } from './kit';
-import { backdrop, merge, PARKED, rad } from './landscape';
-import { many } from './modelPlaces';
-import { copyOf, joined, meshesOf, partOf, pieceOf, type Solid } from './models';
+import { backdrop, PARKED, rad } from './landscape';
+import { many, placed } from './modelPlaces';
+import { copyOf, type Finished, joined, meshesOf, partOf, pieceOf, type Solid } from './models';
 import { C } from './palette';
 import { sky } from './render';
 
 const CLOUD_COUNT = 11;
+// How big each of the two was made, in the sizes the clouds are told in.
+const CLOUD_SIZE = { bank: 10.5, small: 5.5 };
+// Drawn nearer and smaller, which looks the same from the middle, or the far mountains would cut through them.
+const NEARER = 0.6;
+// Mostly their own light, or the ground's green shows underneath them.
+const CLOUD_GLOW  = 0.75;
+const CLOUD_SHADE = 0.5;
 const GULLS_GONE  = 0.5;
 const CLOUDS_GONE = 0.99;
 
@@ -29,58 +36,39 @@ const rotation = new Quaternion();
 const point    = new Vector3();
 const vector   = new Vector3();
 const lean     = new Euler();
-const UP       = new Vector3(0, 1, 0);
 
 export function addClouds()
 {
-    const roll4                  = dice(0xC10D5);
-    const list: BufferGeometry[] = [];
-
-    const puff = ({ x, y, z, width, height, distance2, yaw }: { x: number; y: number; z: number; width: number; height: number; distance2: number; yaw: number }) =>
-    {
-        const geometry2 = new IcosahedronGeometry(1, 1);
-        const at        = geometry2.attributes.position;
-
-        // (flat underneath)
-        for (let i = 0; i < at.count; i++)
-        {
-            if (at.getY(i) < -0.3)
-            {
-                at.setY(i, -0.3);
-            }
-        }
-
-        list.push(geometry2.applyMatrix4(matrix.compose(point.set(x, y, z), rotation.setFromAxisAngle(UP, yaw), vector.set(width, height, distance2))));
-    };
+    const roll = dice(0xC10D5);
+    const ring = new Group();
 
     for (let i = 0; i < CLOUD_COUNT; i++)
     {
-        const angle3 = rad(i * 360 / 11 + roll4() * 16);
-        const right2 = 128 + roll4() * 24;
-        const cx     = Math.cos(angle3) * right2;
-        const cz     = Math.sin(angle3) * right2;
+        const angle  = rad(i * 360 / CLOUD_COUNT + roll() * 16);
+        const radius = 128 + roll() * 24;
         // every third a big bank, lower; the rest small, some higher up
-        const bank   = i % 3 === 0;
-        const y      = bank ? 11 + roll4() * 4 : 15 + roll4() * 16;
-        const size   = bank ? 9 + roll4() * 3 : 4 + roll4() * 3;
-        const count2 = bank ? 4 : 2;
-
-        for (let j = 0; j < count2; j++)
-        {
-            const along  = (j - (count2 - 1) / 2) * size * 1.25;
-            const factor = 1 - Math.abs(j - (count2 - 1) / 2) / count2 * 0.9;
-            // along the bank, across the line of sight
-            puff({ x: cx - Math.sin(angle3) * along, y: y + size * 0.3 * factor, z: cz + Math.cos(angle3) * along, width: size * 1.5 * factor, height: size * 0.62 * factor, distance2: size * factor, yaw: -angle3 });
-        }
+        const bank = i % 3 === 0;
+        const y    = bank ? 11 + roll() * 4 : 15 + roll() * 16;
+        const size = bank ? 9 + roll() * 3 : 4 + roll() * 3;
+        // its front or its back to the player, by turns
+        const turn  = -angle - Math.PI / 2 + i % 2 * Math.PI;
+        const cloud = placed(pieceOf('seaCloud', bank ? 'bank' : 'small'), { x: Math.cos(angle) * radius, y: y + size * 0.08, z: Math.sin(angle) * radius, turn });
+        cloud.scale.setScalar(size / (bank ? CLOUD_SIZE.bank : CLOUD_SIZE.small));
+        ring.add(cloud);
     }
 
-    hangClouds(merge(list));
+    ring.scale.setScalar(NEARER);
+    const [whole] = meshesOf(joined(ring));
+    hangClouds(whole);
 }
 
-function hangClouds(shape: BufferGeometry)
+function hangClouds({ geometry, material }: Solid)
 {
-    const cloudMat = new MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.5, fog: false, transparent: true, opacity: 0.9, depthWrite: false });
-    const clouds   = new Mesh(shape, cloudMat);
+    const { map }  = material as Finished;
+    const cloudMat = new MeshLambertMaterial({
+        map, emissiveMap: map, emissive: 0xFFFFFF, emissiveIntensity: CLOUD_GLOW, fog: false, transparent: true, opacity: 0.9, depthWrite: false,
+    });
+    const clouds = new Mesh(geometry, cloudMat);
     clouds.frustumCulled = false;
     clouds.position.y = PARKED;
 
@@ -138,6 +126,7 @@ export function skyNight(factor: number)
     const mat = clouds.material as MeshLambertMaterial;
     mat.color.setHex(C.snow).lerp(sky.bg, 0.3);
     mat.emissive.copy(mat.color);
+    mat.color.multiplyScalar(CLOUD_SHADE);
     mat.opacity = 0.9 * (1 - factor);
     clouds.visible = factor < CLOUDS_GONE;
 }

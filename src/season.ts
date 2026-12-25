@@ -3,7 +3,7 @@ import {
 } from 'three';
 import * as rules from './ecs/season';
 import { currentSeason, SEASON_LEN, SEASONS, type Season } from './ecs/season';
-import { camera, canvasTex, scene } from './render';
+import { camera, canvasTex, hemi, scene, sun, sunOff } from './render';
 import { simulation } from './simulation';
 import { FY, type XZ } from './util';
 
@@ -34,7 +34,7 @@ export const PAL = {
 
     lawn: [0xEEF3F6, 0x9CD07E, 0x86C262, 0xA9A564],
 
-    path: [0xE2EAF0, 0xD9CBA6, 0xD6C7A0, 0xC8B288],
+    path: [0xE2EAF0, 0xBCAE8E, 0xBAAB88, 0xB3A27F],
 
     drift: [0xFFFFFF, 0xFFB7D3, 0x7CC45A, 0xF2B640],
 
@@ -46,6 +46,8 @@ export const PAL = {
 
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];
 export const SNOWY: Swatch     = [1, 0, 0, 0];
+// By day, the light makes snow that faces up brighter than white. This undoes only that, for snow painted as it should look.
+export const winterLight = new Color(1, 1, 1);
 
 const ease = (factor: number) => factor < EASE_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
 
@@ -93,6 +95,19 @@ function paint()
 
     hooks.forEach(callback => callback());
 }
+
+const fallsOn = new Color();
+
+function matchLight()
+{
+    const upward = sunOff.y / sunOff.length();
+    fallsOn.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI);
+    first.copy(sun.color).multiplyScalar(sun.intensity / Math.PI * upward);
+    fallsOn.add(first);
+    winterLight.setScalar(1 / Math.max(1, (fallsOn.r + fallsOn.g + fallsOn.b) / 3));
+}
+
+matchLight();
 
 const SPREAD = 16;
 const TOP    = 10;
@@ -237,6 +252,7 @@ export function drawSeason(dt: number, at: XZ, clear: number)
         paintedK = season.k;
     }
 
+    matchLight();
     const pct = Math.floor(season.t / SEASON_LEN * 100);
 
     if (pct !== shownPct)

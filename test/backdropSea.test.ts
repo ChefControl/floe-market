@@ -10,7 +10,7 @@ import { AUTUMN, type Game, loadWith, SPRING, STAGE2, SUMMER, WINTER } from './s
 
 const ISLAND = new BoxGeometry(11, 2, 5.6);
 const OTHER  = new BoxGeometry(1, 1, 1);
-const PARTS  = ['body', 'wingLeft', 'wingRight', 'big', 'small', 'windows', 'snow', 'fence'];
+const PARTS  = ['body', 'wingLeft', 'wingRight', 'big', 'small', 'bank', 'windows', 'snow', 'fence'];
 
 function partsOf(url: string)
 {
@@ -198,6 +198,18 @@ describe('the sky and the open sea', () =>
         }
 
         expect(lifts.size).toBeGreaterThan(3);
+    });
+
+    it('has its clouds in one mesh, in their own picture', async () =>
+    {
+        await withSeaModels();
+        const { backdrop } = await import('../src/backdrop');
+        const [clouds]     = backdrop.clouds.children as Mesh[];
+        const material     = clouds.material as MeshLambertMaterial;
+        expect(backdrop.clouds.children).toHaveLength(1);
+        expect(clouds.geometry.attributes.position.count).toBe(11 * OTHER.attributes.position.count);
+        expect(material.map).toBeTruthy();
+        expect(material.emissiveMap).toBe(material.map);
     });
 
     it('has sailboats in summer only, joined by their paint', async () =>

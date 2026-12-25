@@ -1,15 +1,10 @@
 import { ROAD_HALF } from './ecs/marketPlan';
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial } from 'three';
-import { apart, dice, shade } from './kit';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh } from 'three';
+import { apart, dice } from './kit';
 import { BAY } from './layout';
+import { type Along, roadPaint, startOf, STRETCH, stretchAt, stripsOf, surface } from './propsRoad';
 
 const ROAD_ON_LINE_PTS_COUNT = 6;
-const LANE_ROLL_THRESHOLD    = 0.5;
-const WEAR_FROM_THRESHOLD    = 2.5;
-const WEAR_FROM_THRESHOLD_2  = 10.5;
-const WEAR_KIND_THRESHOLD    = 0.55;
-const WEAR_ROLL_THRESHOLD    = 0.6;
-const WEAR_STEP_COUNT        = 4;
 export const TRI_COL_COUNT   = 3;
 const MID                    = { x: 0, z: 8 };
 export const FROM            = -92;
@@ -155,10 +150,10 @@ function rounded(pts: [number, number][], rounds: number)
     return pts;
 }
 
-export function evenly(pts: [number, number][], step: number)
+export function evenly(pts: [number, number][], step: number, first = step)
 {
     const out: [number, number][] = [pts[0]];
-    let need                      = step;
+    let need                      = first;
 
     for (let i = 0; i < pts.length - 1; i++)
     {
@@ -189,17 +184,17 @@ export function evenly(pts: [number, number][], step: number)
     return out;
 }
 
-// A dash's length: a third of the 2.2 m from one of the roads' dashes to the next, so every third stretch is a dash.
+// A dash's length on the road behind the hills: a third of the 2.2 m from one to the next, so every third stretch is a dash.
 export const DASH = 2.2 / 3;
+// And from point to point on the way there.
+const STEP = STRETCH / 14;
 
-export function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; dx?: number; startDir?: [number, number]; endDir?: [number, number] })
+// Each point's left-hand side, across the road.
+function sidesOf(line: [number, number][], { startDir, endDir }: { startDir?: [number, number]; endDir?: [number, number] })
 {
-    const tar   = new Color(0x6B7785);
-    const kerb  = new Color(0xB4BEC8);
-    const white = new Color(0xE8EEF2);
-    const last  = line.length - 1;
-    // each point's left-hand side, across the road
-    const side = line.map((_, i) =>
+    const last = line.length - 1;
+
+    return line.map((_, i): [number, number] =>
     {
         const [ax, az] = line[Math.max(0, i - 1)];
         const [bx, bz] = line[Math.min(last, i + 1)];
@@ -220,6 +215,15 @@ export function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number
 
         return [tz / distance, -tx / distance];
     });
+}
+
+export function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; dx?: number; startDir?: [number, number]; endDir?: [number, number] })
+{
+    const tar   = new Color(0x616F7D);
+    const kerb  = new Color(0xA3ADB6);
+    const white = new Color(0xD3D9DD);
+    const last  = line.length - 1;
+    const side  = sidesOf(line, { startDir, endDir });
 
     const strip = ({ index: i, offset: j, first, second, y, color: color2 }: { index: number; offset: number; first: number; second: number; y: number; color: Color }) =>
     {
@@ -267,128 +271,72 @@ export function ringDir(first: number): [number, number]
     return [bx - ax, bz - az];
 }
 
-function roadOnLine(x: number, scale: -1 | 1)
+const bendAt = ({ x, way, out, angle }: { x: number; way: -1 | 1; out: number; angle: number }): [number, number] =>
+    [x + BEND * (1 - Math.cos(angle)), way * (out + BEND * Math.sin(angle))];
+
+// How far straight on before the bend, so the bend comes out on the road behind the hills.
+function bendFrom(x: number, way: -1 | 1)
 {
-    const end = (zc: number, time2: number): [number, number] => [x + BEND * (1 - Math.cos(time2)), scale * (zc + BEND * Math.sin(time2))];
-    // how far straight on before the bend, so the bend comes out on the road behind the hills
-    let zc   = ROAD_END;
+    let from = ROAD_END;
     let best = Infinity;
 
-    for (let z = ROAD_END; z < ROAD_END + 40; z += 0.1)
+    for (let out = ROAD_END; out < ROAD_END + 40; out += 0.1)
     {
-        const [ex, ez] = end(z, rad(SWEEP));
+        const [ex, ez] = bendAt({ x, way, out, angle: rad(SWEEP) });
         const off      = Math.abs(Math.hypot(ex - MID.x, ez - MID.z) - ringR(Math.atan2(ez - MID.z, ex - MID.x) * 180 / Math.PI));
 
         if (off < best)
         {
             best = off;
-            zc = z;
+            from = out;
         }
     }
 
+    return from;
+}
+
+function roadOnLine(x: number, way: -1 | 1)
+{
+    const from                    = bendFrom(x, way);
     const pts: [number, number][] = [];
 
-    for (let z = ROAD_END; z < zc; z += 2)
+    for (let z = ROAD_END; z < from; z += 2)
     {
-        pts.push([x, scale * z]);
+        pts.push([x, way * z]);
     }
 
     for (let index2 = 0; index2 <= ROAD_ON_LINE_PTS_COUNT; index2++)
     {
-        pts.push(end(zc, rad(SWEEP * index2 / 6)));
+        pts.push(bendAt({ x, way, out: from, angle: rad(SWEEP * index2 / 6) }));
     }
 
     const [lx, lz] = pts[pts.length - 1];
-    const from     = Math.abs(Math.atan2(lz - MID.z, lx - MID.x) * 180 / Math.PI) - 4;
 
-    for (let angle = from; angle > JOIN; angle -= 3)
+    for (let angle = Math.abs(Math.atan2(lz - MID.z, lx - MID.x) * 180 / Math.PI) - 4; angle > JOIN; angle -= 3)
     {
-        pts.push(ringAt(scale * angle));
+        pts.push(ringAt(way * angle));
     }
 
-    pts.push(ringAt(scale * JOIN));
+    pts.push(ringAt(way * JOIN));
+    const first = untilStretchEnds(way * ROAD_END) % STEP;
 
-    return evenly(rounded(pts, 3), DASH);
+    return { line: evenly(rounded(pts, 3), STEP, first), first };
 }
 
-function wear(pos: number[], col: number[], roll: () => number)
+// So that a point falls wherever the road's picture begins again.
+function untilStretchEnds(metres: number)
 {
-    const tar    = 0x6B7785;
-    const y      = 0.0075;
-    const color2 = new Color();
+    const from = startOf(stretchAt(metres));
 
-    const quad = ({ x0, z0, x1, z1, x2, z2, x3, z3, colour }: { x0: number; z0: number; x1: number; z1: number; x2: number; z2: number; x3: number; z3: number; colour: number }) =>
-    {
-        color2.setHex(colour);
-
-        // (corners round the patch; wound to face up)
-        for (const [px, pz] of [[x0, z0], [x3, z3], [x1, z1], [x1, z1], [x3, z3], [x2, z2]])
-        {
-            pos.push(px, y, pz);
-            col.push(color2.r, color2.g, color2.b);
-        }
-    };
-
-    for (let z = -ROAD_END + 6; z < ROAD_END - 6; z += 9 + roll() * 7)
-    {
-        const lane = roll() < LANE_ROLL_THRESHOLD ? -1 : 1;
-        const kind = roll();
-        const from = z + roll() * 3;
-
-        if (from > WEAR_FROM_THRESHOLD && from < WEAR_FROM_THRESHOLD_2)
-        {
-            continue;
-        }
-
-        const applyRoll = () =>
-        {
-            if (kind < WEAR_KIND_THRESHOLD)
-            {
-            // a mended patch: a rectangle in one lane, not quite square to the road
-                const x0   = lane * (0.2 + roll() * 0.15);
-                const x1   = lane * (0.78 + roll() * 0.17);
-                const len  = 1.2 + roll() * 1.8;
-                const skew = (roll() - 0.5) * 0.25;
-                quad({ x0, z0: from, x1, z1: from + skew, x2: x1, z2: from + len + skew, x3: x0, z3: from + len, colour: shade(tar, roll() < WEAR_ROLL_THRESHOLD ? 0.83 : 1.1) });
-            }
-            else
-            {
-            // a crack: a thin dark line wandering across the lane
-                let px = lane * 0.16;
-                let pz = from;
-
-                for (let index2 = 0; index2 < WEAR_STEP_COUNT; index2++)
-                {
-                    const nx = lane * (0.16 + (index2 + 1) * 0.2);
-                    const nz = pz + (roll() - 0.5) * 0.7;
-                    quad({ x0: px, z0: pz - 0.018, x1: nx, z1: nz - 0.018, x2: nx, z2: nz + 0.018, x3: px, z3: pz + 0.018, colour: shade(tar, 0.6) });
-                    px = nx;
-                    pz = nz;
-                }
-            }
-        };
-
-        applyRoll();
-    }
+    return metres > 0 ? from + STRETCH - metres : metres - from;
 }
 
 export function roadOn(x: number)
 {
     return apart(() =>
     {
-        const pos: number[] = [];
-        const col: number[] = [];
-
-        for (const scale of [-1, 1] as const)
-        {
-
-            const [dx, dz] = ringDir(scale * JOIN);
-            pave({ pos, col, line: roadOnLine(x, scale), dx: x, startDir: [0, scale], endDir: [-scale * dx, -scale * dz] });
-        }
-
-        wear(pos, col, dice(0x3EA20 + Math.round(x * 100)));
-        // (a hair nearer the eye than it lies, so the wear shows on the road's own surface, a few millimetres under it)
-        const mesh = new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+        const pairs = [...pairsPast(x, -1), ...pairsPast(x, 1)];
+        const mesh  = new Mesh(surface(pairs, stripsOf(x)), roadPaint());
         mesh.name = 'roadOn';
 
         mesh.raycast = () =>
@@ -396,6 +344,30 @@ export function roadOn(x: number)
 
         return mesh;
     }, dice(0x40AD0 + Math.round(x * 100)));
+}
+
+// The road past one of its ends (-1 north, 1 south), from there out.
+function pairsPast(x: number, way: -1 | 1)
+{
+    const [dx, dz]                = ringDir(way * JOIN);
+    const { line, first }         = roadOnLine(x, way);
+    const sides                   = sidesOf(line, { startDir: [0, way], endDir: [-way * dx, -way * dz] });
+    const pairs: [Along, Along][] = [];
+
+    const at = (i: number): Along =>
+    {
+        const [sx, sz] = sides[i];
+        const metres   = way * (ROAD_END + (i ? first + (i - 1) * STEP : 0));
+
+        return { x: line[i][0] - x, z: line[i][1], right: [way * sx, way * sz], metres };
+    };
+
+    for (let i = 0; i + 1 < line.length; i++)
+    {
+        pairs.push(way > 0 ? [at(i), at(i + 1)] : [at(i + 1), at(i)]);
+    }
+
+    return pairs;
 }
 
 // One geometry from many, positions and normals only, its facets flat.

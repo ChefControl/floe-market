@@ -1,56 +1,209 @@
-import { Build, rbox } from './kit';
+import { BufferGeometry, Float32BufferAttribute, Group, type Mesh, type MeshLambertMaterial, type Object3D } from 'three';
+import { ROAD_HALF } from './ecs/marketPlan';
+import { dice, seasonLayer } from './kit';
+import { HOUSE_PATH_Z } from './layout';
+import { copyOf, joined, partOf, pieceOf } from './models';
+import { SNOWY } from './season';
 
-const ROAD_Z_LIMIT = 64;
-const SNOW         = 0xFFFFFF;
+export type Corner = [x: number, z: number, right: number, down: number];
 
-export function road(len: number, half: number, gaps: number[])
+// Four corners each, in turn: back left, front left, front right, back right.
+export function flat(pieces: Corner[][], y: number)
 {
-    const build = new Build();
-    const snow  = new Build();
-    const tar   = 0x6B7785;
-    const kerb  = 0xB4BEC8;
-    build.add({ geo: rbox({ width: half * 2, height: 0.04, depth: len, radius: 0.015 }), color: tar, x: 0, y: -0.015, z: 0 });
+    const at: number[]    = [];
+    const uv: number[]    = [];
+    const up: number[]    = [];
+    const index: number[] = [];
 
-    for (let z = -64; z < ROAD_Z_LIMIT; z += 2.2)
+    for (const piece of pieces)
     {
-        build.add({ geo: rbox({ width: 0.12, height: 0.012, depth: 0.9, radius: 0.005 }), color: 0xE8EEF2, x: 0, y: 0.007, z });
-    }
+        const first = at.length / 3;
+        index.push(first, first + 1, first + 2, first, first + 2, first + 3);
 
-    // stretches between the crossings
-    const cuts = [-len / 2, ...gaps.flatMap(gap => [gap - 0.85, gap + 0.85]), len / 2];
-
-    for (let index = 0; index + 1 < cuts.length; index += 2)
-    {
-        const z0   = cuts[index];
-        const z1   = cuts[index + 1];
-        const left = z1 - z0;
-        const zm   = (z0 + z1) / 2;
-
-        for (const scale2 of [-1, 1])
+        for (const [x, z, right, down] of piece)
         {
-            build.add({ geo: rbox({ width: 0.14, height: 0.06, depth: left, radius: 0.025 }), color: kerb, x: scale2 * (half - 0.07), y: 0.02, z: zm });
-            build.add({ geo: rbox({ width: 0.05, height: 0.008, depth: left, radius: 0.003 }), color: 0xE8EEF2, x: scale2 * (half - 0.26), y: 0.006, z: zm });
-            snow.add({ geo: rbox({ width: 0.22, height: 0.05, depth: left - 0.2, radius: 0.025 }), color: SNOW, x: scale2 * (half - 0.1), y: 0.05, z: zm });
+            at.push(x, y, z);
+            uv.push(right, down);
+            up.push(0, 1, 0);
         }
     }
 
-    return { road: build, snow };
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(at, 3));
+    geometry.setAttribute('normal', new Float32BufferAttribute(up, 3));
+    geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+
+    return geometry.setIndex(index);
 }
 
-export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: number; y: number })
-{
-    const build  = new Build();
-    const count2 = Math.max(1, Math.round((x1 - x0) / 0.55));
-    const left   = (x1 - x0) / count2;
+// The road's picture is four strips of road side by side. Each stretch of road gets one of them.
+export const STRETCH = 10.4;
+const STRIPS         = 4;
+const CLEAN          = 0;
+const FARTHEST       = 14;
+const SURFACE_Y      = 0.005;
+// The crossing hides the middle dash of a stretch, so it never cuts one in two.
+const START = HOUSE_PATH_Z - STRETCH / 2;
 
-    for (const scale2 of [-1, 1])
+// A place in the middle of the road.
+export interface Along {
+    x:      number;
+    z:      number;
+    right:  [x: number, z: number];
+    // How far along the road it is: its z, while that runs straight.
+    metres: number;
+}
+
+export const stretchAt = (metres: number) => Math.floor((metres - START) / STRETCH);
+export const startOf   = (stretch: number) => START + stretch * STRETCH;
+
+// Which strip lies on each stretch: never the same twice running, and the one without marks at the crossing.
+export function stripsOf(x: number)
+{
+    const roll   = dice(0x57A1B + Math.round(x * 100));
+    const strips = new Map([[0, CLEAN]]);
+
+    for (const way of [-1, 1])
     {
-        for (let i = 0; i < count2; i++)
+        let last = CLEAN;
+
+        for (let count = 1; count <= FARTHEST; count++)
         {
-            build.add({ geo:   rbox({ width: +(left - 0.04).toFixed(3), height: y + 0.03, depth: 0.1, radius: 0.03 }), color: (i + (scale2 > 0 ? 1 : 0)) % 2 ? 0xB9B2A8 : 0xA9A298,
-                x:     x0 + (i + 0.5) * left, y:     (y + 0.03) / 2 - 0.02, z:     scale2 * (half + 0.05) });
+            last = (last + 1 + Math.floor(roll() * (STRIPS - 1))) % STRIPS;
+            strips.set(way * count, last);
         }
     }
 
-    return build;
+    return strips;
+}
+
+export const roadPaint = () => paintOf('road', 'road');
+
+// The paint of a flat part, for ground the game lays by itself. Without the models that ground isn't drawn.
+export function paintOf(name: string, part: string)
+{
+    const paint = (partOf(copyOf(name), part) as Mesh).material as MeshLambertMaterial;
+
+    if (paint.map)
+    {
+        return paint;
+    }
+
+    const nothing = paint.clone();
+    nothing.visible = false;
+
+    return nothing;
+}
+
+// From the first place of each pair to the second, which has more metres and lies on the same stretch.
+export function surface(pairs: [Along, Along][], strips: Map<number, number>)
+{
+    const pieces: Corner[][] = [];
+
+    for (const [from, to] of pairs)
+    {
+        const stretch = stretchAt((from.metres + to.metres) / 2);
+        const strip   = strips.get(stretch)!;
+
+        const corner = ({ x, z, right, metres }: Along, across: number): Corner => [
+            x + right[0] * across * ROAD_HALF, z + right[1] * across * ROAD_HALF,
+            (strip + 0.5 + across / 2) / STRIPS, (metres - startOf(stretch)) / STRETCH,
+        ];
+
+        pieces.push([corner(from, -1), corner(to, -1), corner(to, 1), corner(from, 1)]);
+    }
+
+    return flat(pieces, SURFACE_Y);
+}
+
+const PIECE    = 2.6;
+const EDGE     = 1.16;
+const HEAP     = 0.2;
+const EVEN     = 0.5;
+const TOGETHER = 4;
+// The snow's outline is the same from both sides, so a piece can also lie the other way round, this much further out.
+const TURNED = 0.17;
+
+interface Beside {
+    side:   number;
+    z:      number;
+    turned: boolean;
+    long:   number;
+}
+
+function beside(piece: Object3D, { side, z, turned, long }: Beside)
+{
+    piece.position.set(side * (EDGE + (turned ? TURNED : 0)), 0, z);
+    piece.rotation.y = side * (turned ? -1 : 1) * Math.PI / 2;
+    piece.scale.x = long;
+
+    return piece;
+}
+
+const oneOf = (roll: () => number, name: string) => pieceOf('road', name + (roll() < EVEN ? 'A' : 'B'));
+
+// Both sides of the road from the crossing (at `from`) out to its end, a mesh for every few pieces.
+export function kerbs({ from, to, roll }: { from: number; to: number; roll: () => number })
+{
+    const way   = Math.sign(to - from);
+    const count = Math.round(Math.abs(to - from) / PIECE);
+    const whole = new Group();
+
+    for (let first = 0; first < count; first += TOGETHER)
+    {
+        const stone = new Group();
+        const snow  = new Group();
+
+        for (let i = first; i < Math.min(count, first + TOGETHER); i++)
+        {
+            addPair({ stone, snow, i });
+        }
+
+        if (first === 0)
+        {
+            addHeaps(snow);
+        }
+
+        whole.add(...flatOnGround(stone));
+
+        for (const mesh of flatOnGround(snow))
+        {
+            whole.add(seasonLayer(mesh, SNOWY));
+        }
+    }
+
+    return whole;
+
+    function addPair({ stone, snow, i }: { stone: Group; snow: Group; i: number })
+    {
+        const stoneStep = (to - from) / count;
+        const snowStep  = (to - from - way * HEAP) / count;
+
+        for (const side of [-1, 1])
+        {
+            stone.add(beside(oneOf(roll, 'kerb'), { side, z: from + (i + 0.5) * stoneStep, turned: false, long: Math.abs(stoneStep) / PIECE }));
+            snow.add(beside(oneOf(roll, 'snow'), { side, z: from + way * HEAP + (i + 0.5) * snowStep, turned: roll() < EVEN, long: Math.abs(snowStep) / PIECE }));
+        }
+    }
+
+    function addHeaps(snow: Group)
+    {
+        for (const side of [-1, 1])
+        {
+            snow.add(beside(pieceOf('road', 'snowEnd'), { side, z: from + way * HEAP, turned: side !== way, long: 1 }));
+        }
+    }
+}
+
+// As one mesh for each paint, too low to throw a shadow.
+export function flatOnGround(group: Group)
+{
+    const meshes = [...joined(group).children] as Mesh[];
+
+    for (const mesh of meshes)
+    {
+        mesh.castShadow = false;
+    }
+
+    return meshes;
 }

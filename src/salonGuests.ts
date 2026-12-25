@@ -2,16 +2,19 @@ import { GLASS_S } from './ecs/champagne';
 import { FAN } from './ecs/salonPlan';
 
 export { FAN } from './ecs/salonPlan';
-import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3 } from 'three';
+import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshLambertMaterial, Vector3, type Object3D } from 'three';
 import { leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, Person } from './characters';
 import { easeInOut } from './ecs/ease';
+import { apart, dice as diceOf } from './kit';
+import { placed, still } from './modelPlaces';
+import { copyIn, copyOf, joined, meshesOf } from './models';
 import { simulation } from './simulation';
 import { SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
-import { bake, bakePainted, canvasTex, G, mesh, scene, type Part } from './render';
-import { drawReels, REELS_PX, slotRow } from './slotMachine';
+import { bakePainted, canvasTex, G, mesh, scene, type Part } from './render';
+import { drawReels, REELS_PX, slotMachines } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
 import { V } from './util';
 import { BAR, GOLD, PALMS, ROW, STOOL_X, buildRoof, buildSigns, buildWalls, dice, guest, type Fader } from './salonWalls';
@@ -28,79 +31,81 @@ export const salonGuestsState = {
 };
 
 // ---------- the bar ----------
+const BAR_LUCK    = 0xBA12;
+const INTO_ROOM   = Math.PI / 2;
+const BACK_BAR_X  = SALON.x0 + 0.22;
+const SHELVES     = [0.9, 1.27, 1.77];
+const PAINTS      = ['', 'red', 'gold'];
+const BOTTLE_GAP  = 0.22;
+const SHELF_START = 0.2;
+
 function buildBar(group: Group)
 {
-    const { x, z0, z1 } = BAR;
-    const wood          = 0x5A2E1F;
-    const len           = z1 - z0;
-    const mid           = (z0 + z1) / 2;
-    group.add(mesh({ geo: new BoxGeometry(0.5, 1.05, len), material: wood, x, y: UPPER + 0.525, z: mid, cast: true }));
-    group.add(mesh({ geo: new BoxGeometry(0.62, 0.06, len + 0.1), material: 0x2A1410, x, y: UPPER + 1.08, z: mid, cast: true }));
-    const brass: Part[] = [
-        { geo: G.box, at: [x + 0.27, UPPER + 0.3, mid], scale: [0.04, 0.06, len] },
-        { geo: G.cyl, at: [x + 0.4, UPPER + 0.18, mid], rot: [Math.PI / 2, 0, 0], scale: [0.025, len, 0.025] },
-    ];
-    group.add(mesh({ geo: bake(brass), material: GOLD }));
-    // the back bar against the stern wall: shelves of bottles under a long mirror, lit from above
-    const bx   = SALON.x0 + 0.22;
-    const wide = len - 0.2;
-    group.add(mesh({ geo: new BoxGeometry(0.3, 0.9, wide), material: wood, x: bx, y: UPPER + 0.45, z: mid, cast: true }));
-    group.add(mesh({ geo: new BoxGeometry(0.02, 0.9, wide - 0.6), material: 0xBFD4DC, x: bx - 0.05, y: UPPER + 1.6, z: mid }));
-    group.add(mesh({ geo: new BoxGeometry(0.05, 0.04, wide - 0.4), material: new MeshBasicMaterial({ color: 0xFFD98A }), x: bx + 0.05, y: UPPER + 2.12, z: mid }));
-    const shelf: Part[]     = [];
-    const bottles: Part[][] = [[], [], []];
-
-    for (const y of [1.25, 1.75])
-    {
-        shelf.push({ geo: G.box, at: [bx + 0.02, UPPER + y, mid], scale: [0.26, 0.04, wide] });
-    }
-
-    let count = 0;
-
-    addStools();
-
-    function addStools()
-    {
-        for (const y of [0.9, 1.27, 1.77])
-        {
-            for (let z = z0 + 0.2; z <= z1 - 0.2; z += 0.22)
-            {
-                bottles[count++ % 3].push({ geo: G.cyl, at: [bx + 0.02, UPPER + y + 0.13, z], scale: [0.045, 0.24, 0.045] });
-            }
-        }
-
-        group.add(mesh({ geo: bake(shelf), material: wood }));
-        [0x2E7D4F, 0x8E1F2F, 0xC9A24A].forEach((color2, i) => group.add(mesh({ geo: bake(bottles[i]), material: color2 })));
-        // stools in front of the bar
-        const stools: Part[] = [];
-
-        for (const z of BAR.stools)
-        {
-            stools.push({ geo: G.cyl, at: [STOOL_X, UPPER + 0.35, z], scale: [0.05, 0.7, 0.05] });
-            stools.push({ geo: G.cyl, at: [STOOL_X, UPPER + 0.72, z], scale: [0.2, 0.07, 0.2] });
-        }
-
-        group.add(mesh({ geo: bake(stools), material: GOLD, x: 0, y: 0, z: 0, cast: true }));
-        // and a potted palm by the door
-        const palms: (Part & { c: number })[] = [];
-
-        for (const [px, pz] of PALMS)
-        {
-            palms.push({ geo: G.cyl, at: [px, UPPER + 0.1, pz], scale: [0.11, 0.2, 0.11], c: GOLD });
-            palms.push({ geo: G.cyl, at: [px, UPPER + 0.32, pz], scale: [0.025, 0.44, 0.025], c: 0x7A5634 });
-
-            for (let i = 0; i < PALM_LEAVES; i++)
-            {
-                const angle = i / 7 * Math.PI * 2;
-                palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
-            }
-        }
-
-        group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
-    }
+    group.add(...apart(() => [counter(), bottles()], diceOf(BAR_LUCK)));
+    addPalms(group);
 }
 
-interface Machine { i: number; lever: Group; ctx: CanvasRenderingContext2D; tex: CanvasTexture; from: number[]; to: number[]; spin: number; len: number; next: number }
+function counter()
+{
+    const middle = (BAR.z0 + BAR.z1) / 2;
+    const things = [
+        placed(copyOf('barCounter'), { x: BAR.x, y: UPPER, z: middle, turn: INTO_ROOM }),
+        placed(copyOf('yachtBackBar'), { x: BACK_BAR_X, y: UPPER, z: middle, turn: INTO_ROOM }),
+    ];
+
+    for (const z of BAR.stools)
+    {
+        things.push(placed(copyOf('yachtBarStool'), { x: STOOL_X, y: UPPER, z }));
+    }
+
+    return still(things);
+}
+
+function bottles()
+{
+    const all = new Group();
+
+    for (const shelf of SHELVES)
+    {
+        for (let z = BAR.z0 + SHELF_START; z <= BAR.z1 - SHELF_START; z += BOTTLE_GAP)
+        {
+            const paint  = PAINTS[all.children.length % PAINTS.length];
+            const bottle = paint ? copyIn('barBottle', paint) : copyOf('barBottle');
+            all.add(placed(bottle, { x: BACK_BAR_X + 0.02, y: UPPER + shelf, z }));
+        }
+    }
+
+    const rows = joined(all);
+
+    for (const row of meshesOf(rows))
+    {
+        row.castShadow = false;
+    }
+
+    return rows;
+}
+
+// A potted palm by the door.
+function addPalms(group: Group)
+{
+    const palms: (Part & { c: number })[] = [];
+
+    for (const [px, pz] of PALMS)
+    {
+        palms.push({ geo: G.cyl, at: [px, UPPER + 0.1, pz], scale: [0.11, 0.2, 0.11], c: GOLD });
+        palms.push({ geo: G.cyl, at: [px, UPPER + 0.32, pz], scale: [0.025, 0.44, 0.025], c: 0x7A5634 });
+
+        for (let i = 0; i < PALM_LEAVES; i++)
+        {
+            const angle = i / 7 * Math.PI * 2;
+            palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
+        }
+    }
+
+    group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
+}
+
+interface Machine { i: number; lever: Object3D; ctx: CanvasRenderingContext2D; tex: CanvasTexture; from: number[]; to: number[]; spin: number; len: number; next: number }
 export const SPINS                                                    = [{ at: 0.35, len: 3.8 }, { at: 5.35, len: 3.55 }, { at: 9.75, len: 3.7 }];
 export const STOPS                                                    = [0.56, 0.78, 1];
 export const onGuestPull: ((machine: number, spin: number) => void)[] = [];
@@ -118,7 +123,7 @@ export function buildCrowd(group: Group)
 
         return { ctx, tex, pos };
     });
-    const row = slotRow(ROW.zs, screens.map(screen => new MeshBasicMaterial({ map: screen.tex })));
+    const row = slotMachines(ROW.zs, screens.map(screen => screen.tex));
     row.g.position.set(ROW.x, UPPER, 0);
     row.g.rotation.y = -Math.PI / 2;
     group.add(row.g);

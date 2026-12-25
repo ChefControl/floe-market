@@ -2,7 +2,7 @@ import type { ModelList } from './list';
 
 export const ground: ModelList = {
     folder:    'street',
-    models:    [],
+    models:    ['road', 'herPath'],
     paints:    [],
-    repeating: [],
+    repeating: ['path-winter'],
 };

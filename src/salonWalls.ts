@@ -1,14 +1,16 @@
 export { BAR, PALMS, SLOT_ROW as ROW, STOOL_X } from './ecs/salonPlan';
 import {
-    BoxGeometry, Euler, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, Shape,
+    CatmullRomCurve3, Euler, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, MathUtils, TubeGeometry, Shape,
     ShapeGeometry, Vector3, type Material,
 } from 'three';
+import { bulbsAt } from './bulbString';
 import { allYear, Person, SUITS } from './characters';
 import { dice as luckOf, K, quietly } from './kit';
 import { SALON, SHIP, UPPER } from './layout';
 import { type Fading, seeThrough } from './modelPaint';
-import { copyOf, meshesOf, partOf } from './models';
-import { bake, bakePainted, canvasTex, FONT, G, mesh, type Part } from './render';
+import { placed } from './modelPlaces';
+import { copyOf, joined, meshesOf, partOf } from './models';
+import { bake, canvasTex, FONT, G, mesh, type Part } from './render';
 import { crowd, DRESSES, rng } from './wardrobe';
 
 const STRING_LENGTHS                             = 18;
@@ -20,9 +22,10 @@ export const WIN_DICE_THRESHOLD                  = 0.18;
 export const UPD_CROWD_DICE_THRESHOLD            = 0.25;
 export const UPD_CROWD_GM_T_THRESHOLD            = 0.4;
 export const GOLD                                = 0xE3B23C;
-const WHITE                                      = 0xFFFFFF;
+const WIRE                                       = 0x2A2420;
 const GLOW                                       = 0xFFD98A;
 const WALLS_LUCK                                 = 0x3A115;
+const DECK_LUCK                                  = 0xDEC4;
 const ROOF_LUCK                                  = 0x400F;
 // Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone.
 export const dice = rng(0xCA5170);
@@ -107,13 +110,14 @@ export const bulbsOff = new MeshBasicMaterial({ color: 0xB07A2A });
 const JACK       = { x: 8.15, y: 3.15 };
 const MAST       = { x: 1.47, y: 7.18, spread: 0.7 };
 const BRIDGE     = { x0: -0.8, x1: 2.9, half: 1.85 };
-const SUNDECK    = { x1: -1.2 };
+const PROP       = { at: 14, y: 6.38 };
 export const TUB = { x: -3.3, z: -0.5, r: 0.8 };
 const SIGN       = { x: -2.3, w: 3.04, h: 0.95, y: 1.48, out: SHIP.beam - 0.38 + 0.07 };
 
 const DECK_Y = UPPER + SALON.h + 0.16;
-const LIP    = DECK_Y + 0.5;
-const WATER  = LIP + 0.03;
+const WATER  = DECK_Y + 0.53;
+
+const SUNDECK = { x1: -1.2, y: DECK_Y + 0.005, beds: 2.08 };
 
 const LEGS_OUT  = -1.45;
 const LINE_WIDE = 0.15;
@@ -125,10 +129,10 @@ export function buildRoof()
     const fading: Fading = { mats: [], base: [] };
     const turning        = quietly(() => addHardtop(group, fading), luckOf(ROOF_LUCK));
     addGlow(group, fading);
-    addTub(group, fading);
+    quietly(() => addDeckThings(group, fading), luckOf(DECK_LUCK));
+    addWater(group, fading);
     const bathers = addBathers(group, fading);
-    addLoungers(group, fading);
-    const lights = addStrings(group);
+    const lights  = addStrings(group);
 
     return { g: group, ...fading, ...turning, ...bathers, lights };
 }
@@ -141,8 +145,6 @@ function own<Item extends Material>(material: Item, { mats, base }: Fading)
 
     return material;
 }
-
-const painted = (color: number, fading: Fading) => own(new MeshLambertMaterial({ color }), fading);
 
 function addHardtop(group: Group, fading: Fading)
 {
@@ -175,27 +177,27 @@ function rim(edge: Parameters<typeof oblong>[0])
     return shape;
 }
 
-const tubShape = (out: number, round: number) =>
-    oblong({ x0: TUB.x - TUB.r - out, x1: TUB.x + TUB.r + out, half: TUB.r + out, rb: round, rf: round });
-
-function addTub(group: Group, fading: Fading)
+// The hot tub, and the sunbeds along the quay side with their backs up towards it.
+function addDeckThings(group: Group, fading: Fading)
 {
-    const white = painted(WHITE, fading);
-    const body  = slab({ shape: tubShape(0.12, 0.4), height: 0.5, y: DECK_Y, material: painted(0x8A5A3B, fading) });
-    const ring  = tubShape(0.16, 0.42);
-    ring.holes.push(tubShape(-0.06, 0.3));
-    const lip  = slab({ shape: ring, height: 0.07, y: LIP, material: white });
-    const pool = new Mesh(new ShapeGeometry(tubShape(-0.06, 0.3), 6), own(new MeshBasicMaterial({ color: 0x5ED8E0 }), fading));
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.y = WATER;
+    const things = new Group().add(placed(copyOf('hotTub'), { x: TUB.x, y: DECK_Y, z: TUB.z }));
 
-    for (const part of [body, lip, pool])
+    for (let x = SALON.x0 + 0.6; x < SUNDECK.x1 - 0.3; x += 0.85)
     {
-        part.position.z = TUB.z;
-        group.add(part);
+        things.add(placed(copyOf('sunLounger'), { x, y: SUNDECK.y, z: SUNDECK.beds }));
     }
 
-    group.add(mesh({ geo: new BoxGeometry(0.7, 0.22, 0.32), material: white, x: TUB.x, y: DECK_Y + 0.11, z: TUB.z + TUB.r + 0.28, cast: true }));
+    group.add(seeThrough(joined(things), fading));
+}
+
+function addWater(group: Group, fading: Fading)
+{
+    const half  = TUB.r - 0.06;
+    const sheet = oblong({ x0: TUB.x - half, x1: TUB.x + half, half, rb: 0.3, rf: 0.3 });
+    const pool  = new Mesh(new ShapeGeometry(sheet, 6), own(new MeshBasicMaterial({ color: 0x5ED8E0 }), fading));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, WATER, TUB.z);
+    group.add(pool);
 }
 
 function addBathers(group: Group, fading: Fading)
@@ -251,42 +253,42 @@ function steamAt(soakers: Group)
     });
 }
 
-// Along the quay side of the sundeck, their backs up towards the far side, a red towel on each.
-function addLoungers(group: Group, fading: Fading)
-{
-    const parts: (Part & { c: number })[] = [];
-    const z                               = SALON.side - 1.0;
-
-    for (let x = SALON.x0 + 0.6; x < SUNDECK.x1 - 0.3; x += 0.85)
-    {
-        parts.push({ geo: G.box, at: [x, DECK_Y + 0.1, z + 0.15], scale: [0.56, 0.14, 1.25], c: 0x9A9086 });
-        parts.push({ geo: G.box, at: [x, DECK_Y + 0.22, z + 0.25], scale: [0.54, 0.1, 1.05], c: 0xFFFFFF });
-        parts.push({ geo: G.box, at: [x, DECK_Y + 0.44, z - 0.6], rot: [0.7, 0, 0], scale: [0.54, 0.08, 0.6], c: 0xFFFFFF });
-        parts.push({ geo: G.box, at: [x, DECK_Y + 0.28, z + 0.55], scale: [0.5, 0.03, 0.34], c: 0xB0283A });
-    }
-
-    group.add(mesh({ geo: bakePainted(parts), material: own(new MeshLambertMaterial({ vertexColors: true }), fading), cast: true }));
-}
-
-// The strings of lights from the bow up to the mast's crossbar.
+// The strings of lights from the bow up to the mast's crossbar, held up by the edge of the bridge's roof on the way.
 function addStrings(group: Group)
 {
-    const bulbs: Part[] = [];
+    const lights = new Group();
 
     for (const side of [-1, 1])
     {
-        for (let i = 1; i < STRING_LENGTHS; i++)
-        {
-            const time = i / STRING_LENGTHS;
-            const sag  = Math.sin(Math.PI * time) * 0.1;
-            bulbs.push({ geo: K.ball, at: [JACK.x + (MAST.x - JACK.x) * time, JACK.y + (MAST.y - JACK.y) * time - sag, side * MAST.spread * time], scale: [0.06, 0.06, 0.06] });
-        }
+        const points = Array.from({ length: STRING_LENGTHS + 1 }, (_, i) => alongString(i, side));
+        const turn   = Math.atan2(-side * MAST.spread, MAST.x - JACK.x);
+        const spots  = points.slice(1, -1).map(({ x, y, z }) => ({ x, y, z, turn }));
+        const line   = new TubeGeometry(new CatmullRomCurve3(points), STRING_LENGTHS * 2, 0.01, 4);
+        lights.add(mesh({ geo: line, material: WIRE }), bulbsAt(spots, bulbsOn));
     }
 
-    const lights = mesh({ geo: bake(bulbs), material: bulbsOn });
     group.add(lights);
 
     return lights;
+}
+
+function alongString(i: number, side: number)
+{
+    const time = i / STRING_LENGTHS;
+
+    return new Vector3(JACK.x + (MAST.x - JACK.x) * time, stringHeight(i), side * MAST.spread * time);
+}
+
+function stringHeight(i: number)
+{
+    if (i > PROP.at)
+    {
+        return MathUtils.lerp(PROP.y, MAST.y, (i - PROP.at) / (STRING_LENGTHS - PROP.at));
+    }
+
+    const time = i / PROP.at;
+
+    return MathUtils.lerp(JACK.y, PROP.y, time) - Math.sin(Math.PI * time) * 0.1;
 }
 
 export function buildSigns(group: Group)

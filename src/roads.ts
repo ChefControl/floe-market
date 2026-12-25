@@ -1,52 +1,48 @@
-import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { Group } from 'three';
+import { ROAD1_X, ROAD2_X } from './ecs/marketPlan';
+import { apart, dice } from './kit';
 import { roadOn } from './landscape';
-import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
-import { high, quietly, seasonLayer } from './kit';
 import { HOUSE_PATH_Z } from './layout';
-import { bake, mesh, scene, type Part } from './render';
-import { road as roadProp } from './propsRoad';
-import { SNOWY } from './season';
+import { type Along, kerbs, roadPaint, startOf, stretchAt, stripsOf, surface } from './propsRoad';
+import { mesh, scene } from './render';
 
-const ROAD_Z_LIMIT = 64;
-
-const dashGeo = new PlaneGeometry(0.12, 0.9);
-const dashMat = new MeshBasicMaterial({ color: 0xE8EEF2 });
+const ROAD_END      = 65;
+const CROSSING_HALF = 0.85;
 
 function road(x: number)
 {
-    const group2 = new Group();
-    group2.position.x = x;
-    scene.add(group2);
-    const mesh4 = mesh({ geo: new PlaneGeometry(ROAD_HALF * 2, 130), material: 0x6B7785 });
-    mesh4.rotation.x = -Math.PI / 2;
-    group2.add(mesh4);
-    const dashes: Part[] = [];
+    const roll  = dice(0x40AD5 + Math.round(x * 100));
+    const group = apart(() => new Group().add(
+        ...tar(x),
+        kerbs({ from: HOUSE_PATH_Z - CROSSING_HALF, to: -ROAD_END, roll }),
+        kerbs({ from: HOUSE_PATH_Z + CROSSING_HALF, to: ROAD_END, roll }),
+    ), roll);
+    // past its two ends, it carries on, bends east and joins the road behind the hills (backdropLand.ts)
+    group.add(roadOn(x));
+    group.position.x = x;
+    scene.add(group);
 
-    for (let z = -64; z < ROAD_Z_LIMIT; z += 2.2)
+    return group;
+}
+
+// A mesh for each stretch, so that only what's on screen is drawn.
+function tar(x: number)
+{
+    const strips = stripsOf(x);
+    const paint  = roadPaint();
+    const meshes = [];
+    const at     = (z: number): Along => ({ x: 0, z, right: [1, 0], metres: z });
+
+    for (let stretch = stretchAt(-ROAD_END); stretch <= stretchAt(ROAD_END); stretch++)
     {
-        dashes.push({ geo: dashGeo, at: [0, 0.01, z], rot: [-Math.PI / 2, 0, 0] });
+        const from = Math.max(-ROAD_END, startOf(stretch));
+        const to   = Math.min(ROAD_END, startOf(stretch + 1));
+        meshes.push(mesh({ geo: surface([[at(from), at(to)]], strips), material: paint }));
     }
 
-    const lines = new Mesh(bake(dashes), dashMat);
-    group2.add(lines);
-    const low = quietly(() => new Group());
-    low.add(mesh4, lines);
-    group2.add(low);
-    high(group2, () =>
-    {
-        const hi                  = new Group();
-        const { road: tar, snow } = roadProp(130, ROAD_HALF, [HOUSE_PATH_Z]);
-        hi.add(tar.mesh({ cast: false }), seasonLayer(snow.mesh({ cast: false }), SNOWY));
-
-        return hi;
-    }, low);
-
-    return group2;
+    return meshes;
 }
 
 export const road1 = road(ROAD1_X);
 export const road2 = road(ROAD2_X);
 road2.visible = false;
-// past its two ends, each carries on, bends east and joins the road behind the hills (backdropLand.ts)
-road1.add(roadOn(ROAD1_X));
-road2.add(roadOn(ROAD2_X));

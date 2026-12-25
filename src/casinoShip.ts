@@ -1,21 +1,19 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
+import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
 import { BOLLARDS_X } from './casinoQuay';
 import { buildRestroom } from './casinoRestroom';
 import { buildSalon } from './casinoSalon';
 import { piece, put } from './harborPiece';
-import { dice, quietly } from './kit';
+import { apart, dice, quietly } from './kit';
 import { DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
-import { inFrontOf } from './modelPlaces';
+import { inFrontOf, standing } from './modelPlaces';
 import { copyOf, joined, partOf, without } from './models';
-import { bake, canvasTex, FONT, G, mesh, scene, type Part } from './render';
+import { bake, canvasTex, FONT, mesh, scene, type Part } from './render';
 import { oblong, slab, strut } from './salonWalls';
-import { FY, V } from './util';
+import { V } from './util';
 import { buildShame } from './wallOfShame';
 
-const GOLD = 0xE3B23C;
-const TEAK = 0xA8693F;
-
-const HULL_LUCK = 0x1ADE;
+const HULL_LUCK    = 0x1ADE;
+const GANGWAY_LUCK = 0x6A96;
 
 // The salon puts these in itself: they fade or turn.
 const APART = ['wallQuay', 'wallBow', 'roof', 'radar', 'flag'];
@@ -96,20 +94,7 @@ export function buildGangway()
     const cz    = (z0 + z1) / 2;
     const group = piece(x, cz);
     const plank = put({ group, object: new Group(), x, y: 0, z: z0 });
-    plank.add(mesh({ geo: new BoxGeometry(0.9, 0.08, z1 - z0), material: TEAK, x: 0, y: FY + 0.12, z: (z1 - z0) / 2, cast: true }));
-    const rails: Part[] = [];
-
-    for (const scale2 of [-1, 1])
-    {
-        rails.push(strut(V(scale2 * 0.45, FY + 0.75, 0), V(scale2 * 0.45, FY + 0.75, z1 - z0), 0.025));
-
-        for (const z of [z0, z1])
-        {
-            rails.push({ geo: G.cyl, at: [scale2 * 0.45, FY + 0.45, z - z0], scale: [0.03, 0.66, 0.03] });
-        }
-    }
-
-    plank.add(mesh({ geo: bake(rails), material: GOLD, x: 0, y: 0, z: 0, cast: true }));
+    plank.add(apart(() => standing('yachtGangway'), dice(GANGWAY_LUCK)));
     const tied = ropesFrom(x, cz);
     group.add(tied);
 

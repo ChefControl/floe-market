@@ -1,4 +1,4 @@
-import { Mesh, type MeshLambertMaterial } from 'three';
+import { Mesh, type MeshLambertMaterial, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGame } from './helpers';
 import { corners, loadWith, meshes, named, STAGE2, SUMMER, WINTER } from './scenery';
@@ -101,10 +101,6 @@ describe('the roads', () =>
 
             // east, to behind the hills
             expect(Math.max(...at.map(vector => vector.x))).toBeGreaterThan(35);
-            // and the wear on the road itself keeps off the crossing to her house
-            const worn = at.filter(vector => Math.abs(vector.y - 0.0075) < 1e-4);
-            expect(worn.length).toBeGreaterThan(20);
-            expect(worn.every(vector => Math.abs(vector.x - x) < 1.0 && (vector.z < 2.5 || vector.z > 10.5))).toBe(true);
         }
 
         // the same every time it's built
@@ -113,6 +109,83 @@ describe('the roads', () =>
         const hits: never[] = [];
         again.raycast(null as never, hits);
         expect(hits).toEqual([]);
+    });
+});
+
+describe('the road\'s picture', () =>
+{
+    const STRIP = 1 / 4;
+
+    // Which strip of the picture lies on the road at each place along it.
+    const stripsAlong = (road: Object3D) =>
+    {
+        const found: { from: number; to: number; strip: number }[] = [];
+
+        for (const mesh of meshes(road))
+        {
+            const { position, uv, normal } = mesh.geometry.attributes;
+
+            if (position.count !== 4 || normal.getY(0) !== 1)
+            {
+                continue;
+            }
+
+            const [first, second] = [position.getZ(0), position.getZ(1)];
+            found.push({ from: first, to: second, strip: Math.round(uv.getX(0) / STRIP) });
+        }
+
+        return found.sort((one, other) => one.from - other.from);
+    };
+
+    it('is laid without a gap, never the same strip twice running, and without marks at the crossing', async () =>
+    {
+        const { world } = await loadGame();
+
+        for (const road of [world.stage1Only.road, world.stage2Only.road])
+        {
+            const along = stripsAlong(road);
+            expect([along[0].from, along[along.length - 1].to]).toEqual([-65, 65]);
+
+            for (let i = 1; i < along.length; i++)
+            {
+                expect(along[i].from).toBeCloseTo(along[i - 1].to, 4);
+                expect(along[i].strip).not.toBe(along[i - 1].strip);
+            }
+
+            const crossing = along.find(({ from, to }) => from < 2.5 && to > 10.5);
+            expect(crossing?.strip).toBe(0);
+        }
+    });
+
+    it('runs on past the road\'s ends without a jump', async () =>
+    {
+        const { world } = await loadGame();
+        const { road }  = world.stage1Only;
+        const on        = road.children.find(object => object.name === 'roadOn') as Mesh;
+
+        const pictureAt = (mesh: Mesh, end: number) =>
+        {
+            const { position, uv } = mesh.geometry.attributes;
+
+            for (let i = 0; i < position.count; i++)
+            {
+                if (Math.abs(position.getZ(i) - end) < 1e-3 && position.getX(i) > 0)
+                {
+                    return [uv.getX(i), uv.getY(i)];
+                }
+            }
+
+            return [];
+        };
+
+        for (const end of [-65, 65])
+        {
+            const last = meshes(road).find(mesh => mesh !== on && mesh.geometry.attributes.position.count === 4 && pictureAt(mesh, end).length)!;
+            const from = pictureAt(on, end);
+            expect(from).toHaveLength(2);
+            expect(from[0]).toBeCloseTo(pictureAt(last, end)[0], 4);
+            expect(from[1]).toBeCloseTo(pictureAt(last, end)[1], 4);
+        }
     });
 });
 
