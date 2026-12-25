@@ -13,15 +13,14 @@ import { copyIn, copyOf, joined, meshesOf } from './models';
 import { simulation } from './simulation';
 import { SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
-import { bakePainted, canvasTex, G, mesh, scene, type Part } from './render';
+import { canvasTex, mesh, scene } from './render';
 import { drawReels, REELS_PX, slotMachines } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
 import { V } from './util';
-import { BAR, GOLD, PALMS, ROW, STOOL_X, buildRoof, buildSigns, buildWalls, dice, guest, type Fader } from './salonWalls';
+import { BAR, PALMS, ROW, STOOL_X, buildRoof, buildSigns, buildWalls, dice, guest, type Fader } from './salonWalls';
 
-const PALM_LEAVES = 7;
-const LEANS_BACK  = 0.5;
-const PICKED_UP   = 0.05;
+const LEANS_BACK = 0.5;
+const PICKED_UP  = 0.05;
 
 export const salonGuestsState = {
     get salon()
@@ -31,7 +30,11 @@ export const salonGuestsState = {
 };
 
 // ---------- the bar ----------
-const BAR_LUCK    = 0xBA12;
+const BAR_LUCK  = 0xBA12;
+const TRAY_LUCK = 0x7124;
+// Where the glasses stand on the tray, and how high that is in its model.
+const GLASSES_AT  = 0.015;
+const TRAY_FLOOR  = 0.03;
 const INTO_ROOM   = Math.PI / 2;
 const BACK_BAR_X  = SALON.x0 + 0.22;
 const SHELVES     = [0.9, 1.27, 1.77];
@@ -41,8 +44,7 @@ const SHELF_START = 0.2;
 
 function buildBar(group: Group)
 {
-    group.add(...apart(() => [counter(), bottles()], diceOf(BAR_LUCK)));
-    addPalms(group);
+    group.add(...apart(() => [counter(), bottles(), palms()], diceOf(BAR_LUCK)));
 }
 
 function counter()
@@ -85,24 +87,10 @@ function bottles()
     return rows;
 }
 
-// A potted palm by the door.
-function addPalms(group: Group)
+// In the restroom's corner, leaning out of it towards the light.
+function palms()
 {
-    const palms: (Part & { c: number })[] = [];
-
-    for (const [px, pz] of PALMS)
-    {
-        palms.push({ geo: G.cyl, at: [px, UPPER + 0.1, pz], scale: [0.11, 0.2, 0.11], c: GOLD });
-        palms.push({ geo: G.cyl, at: [px, UPPER + 0.32, pz], scale: [0.025, 0.44, 0.025], c: 0x7A5634 });
-
-        for (let i = 0; i < PALM_LEAVES; i++)
-        {
-            const angle = i / 7 * Math.PI * 2;
-            palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
-        }
-    }
-
-    group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
+    return still(PALMS.map(([x, z]) => placed(copyOf('yachtPalm'), { x, y: UPPER, z })));
 }
 
 interface Machine { i: number; lever: Object3D; ctx: CanvasRenderingContext2D; tex: CanvasTexture; from: number[]; to: number[]; spin: number; len: number; next: number }
@@ -170,11 +158,11 @@ export function buildCrowd(group: Group)
         tray.position.set(0, -0.33, 0.07);
         tray.rotation.x = TRAY_ARM;
         waiter.grips[0].add(tray);
-        tray.add(mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 16), material: 0xC0C6CC }));
+        tray.add(apart(() => placed(copyOf('champagneTray'), { x: 0, y: GLASSES_AT - TRAY_FLOOR, z: 0 }), diceOf(TRAY_LUCK)));
         const trayGlasses = [[-0.07, 0], [0.07, 0.04], [0, -0.08]].map(([dx, dz]) =>
         {
             const item = flute();
-            item.g.position.set(dx, 0.015, dz);
+            item.g.position.set(dx, GLASSES_AT, dz);
             item.g.scale.setScalar(0.8);
             tray.add(item.g);
 

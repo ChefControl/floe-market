@@ -1,13 +1,13 @@
 import { ROULETTE_TABLE } from './ecs/salonPlan';
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, type Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, type Vector3 } from 'three';
 import { every } from './audio';
 import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
 import { apart, dice } from './kit';
 import { GAMES } from './layout';
-import { still } from './modelPlaces';
+import { placed, still } from './modelPlaces';
 import { copyOf, pieceOf, without } from './models';
-import { canvasTex, FONT, mesh, rr, scene } from './render';
+import { canvasTex, FONT, rr, scene } from './render';
 import { rouletteLine } from './casinoWords';
 import { colorOf, multiplier, spinWheel, SPIN_TIME, WHEEL, type Bet, type RouletteRound } from './ecs/roulette';
 import { lose, tick, win } from './sfx';
@@ -27,6 +27,7 @@ const HALF     = ROULETTE_TABLE.half;
 const WHEEL_AT = { y: 0.785, z: -0.3 };
 
 const TABLE_LUCK = 0x7001;
+const BOARD_LUCK = 0x7002;
 // Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
 const LAND = 4.3;
 const TAU  = Math.PI * 2;
@@ -124,7 +125,8 @@ function drawFelt(context: CanvasRenderingContext2D, width: number, height: numb
 // ---------- the board of last numbers ----------
 const BOARD = { w: 128, h: 256 };
 
-const BOARD_AT = { x: 0.58, y: TOP + 0.36, z: -0.26, w: 0.2, h: 0.42 };
+const BOARD_AT = { x: 0.58, y: TOP, z: -0.26, turn: -0.25 };
+const SCREEN   = { w: 0.18, h: 0.36, y: 0.36, z: 0.027 };
 
 function drawBoard(context: CanvasRenderingContext2D, width: number, height: number)
 {
@@ -152,7 +154,7 @@ function drawBoard(context: CanvasRenderingContext2D, width: number, height: num
         };
 
         const col = colorOf(count);
-        const y   = 26 + i * 33;
+        const y   = 35 + i * 32;
         const x   = chooseX();
         context.font = `800 ${i ? 26 : 34}px ${FONT}`;
         context.textAlign = 'center';
@@ -170,7 +172,7 @@ function buildTable()
     const pivot = new Object3D().add(ball);
     pivot.position.set(0, TOP + 0.1, WHEEL_AT.z);
     ball.visible = false;
-    const { board, boardTex } = lastNumbersBoard();
+    const { board, boardTex } = apart(lastNumbersBoard, dice(BOARD_LUCK));
     const croupier            = allYear(new Person(SUITS[2], 'fancy')).standStill();
     croupier.position.set(0, 0, -1.15);
     group.add(body, feltPrint(), face, pivot, board, croupier);
@@ -210,20 +212,15 @@ function feltPrint()
     return print;
 }
 
-// On its post beside the wheel, low enough to stay in view at the table.
+// Beside the wheel, low enough to stay in view at the table. The live numbers take the place of the model's screen.
 function lastNumbersBoard()
 {
     const boardTex = canvasTex(BOARD.w, BOARD.h, drawBoard);
-    const board    = new Group();
-    const post     = BOARD_AT.y - BOARD_AT.h / 2 - TOP;
-    board.position.set(BOARD_AT.x, 0, BOARD_AT.z);
-    board.rotation.y = -0.25;
-    board.add(mesh({ geo: new CylinderGeometry(0.02, 0.02, post, 8), material: 0x8A949C, x: 0, y: TOP + post / 2, z: 0 }));
-    board.add(mesh({ geo: new CylinderGeometry(0.06, 0.07, 0.02, 12), material: 0x8A949C, x: 0, y: TOP + 0.01, z: 0, cast: true }));
-    board.add(mesh({ geo: new BoxGeometry(BOARD_AT.w, BOARD_AT.h, 0.05), material: 0x2A0F16, x: 0, y: BOARD_AT.y, z: 0, cast: true }));
-    const screen = new Mesh(new PlaneGeometry(BOARD_AT.w - 0.02, 2 * (BOARD_AT.w - 0.02)), new MeshBasicMaterial({ map: boardTex.tex }));
-    screen.position.set(0, BOARD_AT.y, 0.027);
+    const board    = still([without(copyOf('rouletteBoard'), 'screen')]);
+    const screen   = new Mesh(new PlaneGeometry(SCREEN.w, SCREEN.h), new MeshBasicMaterial({ map: boardTex.tex }));
+    screen.position.set(0, SCREEN.y, SCREEN.z);
     board.add(screen);
+    placed(board, BOARD_AT);
 
     return { board, boardTex };
 }
