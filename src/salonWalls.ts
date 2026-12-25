@@ -8,7 +8,7 @@ import { allYear, Person, SUITS } from './characters';
 import { dice as luckOf, K, quietly } from './kit';
 import { SALON, SHIP, UPPER } from './layout';
 import { type Fading, seeThrough } from './modelPaint';
-import { placed } from './modelPlaces';
+import { inFrontOf, placed, type Spot, still } from './modelPlaces';
 import { copyOf, joined, meshesOf, partOf } from './models';
 import { bake, canvasTex, FONT, G, mesh, type Part } from './render';
 import { crowd, DRESSES, rng } from './wardrobe';
@@ -27,6 +27,7 @@ const GLOW                                       = 0xFFD98A;
 const WALLS_LUCK                                 = 0x3A115;
 const DECK_LUCK                                  = 0xDEC4;
 const ROOF_LUCK                                  = 0x400F;
+const SIGN_LUCK                                  = 0x51617;
 // Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone.
 export const dice = rng(0xCA5170);
 
@@ -87,14 +88,9 @@ export function slab({ shape, height, y, material: model }: { shape: Shape; heig
 }
 
 // ---------- roof ----------
-const SIGN_TEX = canvasTex(512, 160, (context, width, height) =>
+const SIGN_WORD = canvasTex(512, 130, (context, width, height) =>
 {
-    context.fillStyle = '#5A1420';
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = '#E3B23C';
-    context.lineWidth = 6;
-    context.strokeRect(14, 14, width - 28, height - 28);
-    context.font = `800 96px ${FONT}`;
+    context.font = `800 116px ${FONT}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.lineJoin = 'round';
@@ -113,6 +109,8 @@ const BRIDGE     = { x0: -0.8, x1: 2.9, half: 1.85 };
 const PROP       = { at: 14, y: 6.38 };
 export const TUB = { x: -3.3, z: -0.5, r: 0.8 };
 const SIGN       = { x: -2.3, w: 3.04, h: 0.95, y: 1.48, out: SHIP.beam - 0.38 + 0.07 };
+const WORD       = { w: 2.76, h: 0.7 };
+const BULB       = { r: 0.04, out: 0.02, past: 0.06, across: 14, up: 0.2 };
 
 const DECK_Y = UPPER + SALON.h + 0.16;
 const WATER  = DECK_Y + 0.53;
@@ -291,53 +289,65 @@ function stringHeight(i: number)
     return MathUtils.lerp(JACK.y, PROP.y, time) - Math.sin(Math.PI * time) * 0.1;
 }
 
+// CASINO on both sides of the hull. Gives back its two sets of bulbs, which take turns.
 export function buildSigns(group: Group)
 {
-    const sets: Part[][] = [[], []];
-    const frames: Part[] = [];
-    const signMat        = new MeshBasicMaterial({ map: SIGN_TEX.tex });
-
-    for (const side of [-1, 1])
+    return quietly(() =>
     {
-        const z = side * SIGN.out;
-        frames.push({ geo: G.box, at: [SIGN.x, SIGN.y, z - side * 0.03], scale: [SIGN.w + 0.16, SIGN.h + 0.16, 0.08] });
-        const face = new Mesh(new PlaneGeometry(SIGN.w, SIGN.h), signMat);
-        face.position.set(SIGN.x, SIGN.y, z + side * 0.015);
+        const sides = [{ x: SIGN.x, y: SIGN.y, z: SIGN.out }, { x: SIGN.x, y: SIGN.y, z: -SIGN.out, turn: Math.PI }];
+        const word  = new MeshBasicMaterial({ map: SIGN_WORD.tex, transparent: true, depthWrite: false });
+        group.add(still(sides.map(side => placed(copyOf('casinoSign'), side))));
+        group.add(...sides.map(side => placed(wordOn(word), side)));
+        const chase = [0, 1].map(set => bulbsRound(sides, set));
+        group.add(...chase);
 
-        const addSign = () =>
-        {
-            if (side < 0)
-            {
-                face.rotation.y = Math.PI;
-            }
+        return chase;
+    }, luckOf(SIGN_LUCK));
+}
 
-            group.add(face);
-            let i      = 0;
-            const bulb = (x: number, y: number) => sets[i++ % 2].push({ geo: K.ball, at: [x, y, z + side * 0.02], scale: [0.04, 0.04, 0.04] });
+function wordOn(word: Material)
+{
+    const panel = partOf(copyOf('casinoSign'), 'panel');
 
-            for (let x = -SIGN.w / 2; x <= SIGN.w / 2 + 0.01; x += SIGN.w / 14)
-            {
-                bulb(SIGN.x + x, SIGN.y + SIGN.h / 2 + 0.06);
-                bulb(SIGN.x + x, SIGN.y - SIGN.h / 2 - 0.06);
-            }
+    return new Group().add(inFrontOf(panel, new Mesh(new PlaneGeometry(WORD.w, WORD.h), word)));
+}
 
-            for (const entry of [-1, 1])
-            {
-                for (let y = -SIGN.h / 2 + 0.14; y < SIGN.h / 2 - 0.08; y += 0.2)
-                {
-                    bulb(SIGN.x + entry * (SIGN.w / 2 + 0.06), SIGN.y + y);
-                }
-            }
-        };
+// Every other bulb, so the top row and the bottom one blink in turn.
+function bulbsRound(sides: Spot[], set: number)
+{
+    const bulbs: Part[] = [];
 
-        addSign();
+    for (const { x, y, z } of sides)
+    {
+        const lit = bulbPlaces().filter((_, i) => i % 2 === set);
+        const out = z + Math.sign(z) * BULB.out;
+        bulbs.push(...lit.map(place => ({ geo: K.ball, at: [x + place.x, y + place.y, out], scale: [BULB.r, BULB.r, BULB.r] } satisfies Part)));
     }
 
-    group.add(mesh({ geo: bake(frames), material: 0x5A1420, x: 0, y: 0, z: 0, cast: true }));
-    const chase = sets.map(part => mesh({ geo: bake(part), material: bulbsOn }));
-    group.add(...chase);
+    return mesh({ geo: bake(bulbs), material: bulbsOn });
+}
 
-    return chase;
+// Round one sign from its middle: over and under it by turns, then up its two ends. The model has a socket at each.
+function bulbPlaces()
+{
+    const places  = [];
+    const halfway = { x: SIGN.w / 2 + BULB.past, y: SIGN.h / 2 + BULB.past };
+
+    for (let i = 0; i <= BULB.across; i++)
+    {
+        const x = SIGN.w * (i / BULB.across - 0.5);
+        places.push({ x, y: halfway.y }, { x, y: -halfway.y });
+    }
+
+    for (const x of [-halfway.x, halfway.x])
+    {
+        for (let y = -SIGN.h / 2 + 0.14; y < SIGN.h / 2 - 0.08; y += BULB.up)
+        {
+            places.push({ x, y });
+        }
+    }
+
+    return places;
 }
 
 export function guest({ index: i, hatless = false }: { index: number; hatless?: boolean })

@@ -1,12 +1,15 @@
-import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
+import { type CanvasTexture, type Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { isAtTheWall, SHAME_PAD } from './ecs/yachtPlan';
 import { isSeated } from './ecs/yachtSeats';
 import { simulation } from './simulation';
 import { cloud, onCloud, postShame, publicName, topShame, type Shame } from './cloud';
 import { decal, drawPad } from './decals';
+import { apart, dice } from './kit';
 import { inSalon, SALON, UPPER } from './layout';
+import { placed, still } from './modelPlaces';
+import { copyOf, without } from './models';
 import { player } from './player';
-import { canvasTex, FONT, G, mesh } from './render';
+import { canvasTex, FONT } from './render';
 import { panel as kitPanel } from './uiKit';
 import { money } from './util';
 import { betOn, onWorse, worstBet } from './worstBet';
@@ -18,8 +21,9 @@ const CARD              = { w: 390, h: 252 };
 
 // Seconds between fetches of the wall while the player's in the salon.
 const FETCH_EVERY = 60;
-const GOLD        = 0xE3B23C;
-const WOOD        = 0x4A2416;
+const BOARD_LUCK  = 0x5AAE;
+// How far the card stands before the middle of the board.
+const CARD_OUT = 0.037;
 
 export type Entry = Omit<Shame, 'uid'> & { mine: boolean };
 
@@ -94,25 +98,10 @@ let board: { card: ReturnType<typeof canvasTex>; says: string } | null = null;
 
 export function buildShame(group: Group)
 {
-    const { x, z, w, h, y } = SHAME_WALL;
-    const top               = y + h / 2;
-    const card              = canvasTex(CARD.w, CARD.h, drawBoard);
-    // a dark wooden board in a gold frame, the card on its window side, hung on two short rods from a gold bracket
-    const back = mesh({ geo: G.box, material: WOOD, x, y: UPPER + y, z, cast: true });
-    back.scale.set(w + 0.12, h + 0.12, 0.05);
-    const frame = mesh({ geo: G.box, material: GOLD, x, y: UPPER + y, z: z + 0.02 });
-    frame.scale.set(w + 0.04, h + 0.04, 0.03);
-    const face = new Mesh(new PlaneGeometry(w, h), new MeshLambertMaterial({ map: card.tex }));
-    face.position.set(x, UPPER + y, z + 0.037);
-    const arm = mesh({ geo: G.box, material: GOLD, x: (SALON.x0 + x + w / 2 + 0.1) / 2, y: UPPER + top + 0.2, z });
-    arm.scale.set(x + w / 2 + 0.1 - SALON.x0, 0.04, 0.04);
-    group.add(back, frame, face, arm);
-
-    addCyl();
-
-    const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '💔' }));
+    const card = canvasTex(CARD.w, CARD.h, drawBoard);
+    const pad  = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '💔' }));
     pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z);
-    group.add(pad.mesh);
+    group.add(apart(() => hungBoard(card.tex), dice(BOARD_LUCK)), pad.mesh);
     board = { card, says: '' };
 
     onWorse(() =>
@@ -124,16 +113,18 @@ export function buildShame(group: Group)
         });
     });
     onCloud(updBoard);
+}
 
-    function addCyl()
-    {
-        for (const dx of [-0.5, 0.5])
-        {
-            const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z });
-            rod.scale.set(0.012, 0.18, 0.012);
-            group.add(rod);
-        }
-    }
+// Hung from the wall over the bar's end. The live card takes the place of the model's.
+function hungBoard(words: CanvasTexture)
+{
+    const { x, z, w, h, y } = SHAME_WALL;
+    const hung              = still([without(copyOf('wallOfShameBoard'), 'card')]);
+    const face              = new Mesh(new PlaneGeometry(w, h), new MeshLambertMaterial({ map: words }));
+    face.position.z = CARD_OUT;
+    hung.add(face);
+
+    return placed(hung, { x, y: UPPER + y, z });
 }
 
 function updBoard()
