@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture, TextureLoader } from 'three';
+import { BoxGeometry, Group, Mesh, type MeshLambertMaterial, MeshStandardMaterial, Texture, TextureLoader } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { runSeasons } from '../src/ecs/season';
@@ -7,12 +7,24 @@ import { AUTUMN, corners, loadWith, meshes, named, SPRING, STAGE2, SUMMER } from
 const CHAPEL = [['body', 'Plain'], ['windows', 'Lamp'], ['snow', 'Snow']];
 const HOUSE  = [...CHAPEL, ['fence', 'Plain']];
 
+const PINE = [['tree', 'Plain'], ['low', 'Plain'], ['far', 'Plain']];
+
+function partsOf(url: string)
+{
+    if (url.includes('pineTree'))
+    {
+        return PINE;
+    }
+
+    return url.includes('chapel') ? CHAPEL : HOUSE;
+}
+
 // Each part a box in its own finish.
 function building(url: string)
 {
     const scene = new Group();
 
-    for (const [name, finish] of url.includes('chapel') ? CHAPEL : HOUSE)
+    for (const [name, finish] of partsOf(url))
     {
         const part = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ name: finish, map: new Texture() }));
         part.name = name;
@@ -22,12 +34,17 @@ function building(url: string)
     return { scene };
 }
 
-async function builtVillage()
+async function loadStandIns()
 {
     vi.resetModules();
     vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url => building(url) as never);
     vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture() as never);
     await (await import('../src/models')).loadModels();
+}
+
+async function builtVillage()
+{
+    await loadStandIns();
     const season            = await import('../src/season');
     const { village }       = await import('../src/village');
     const pines: number[][] = [];
@@ -63,6 +80,21 @@ describe('the far pines and the village', () =>
         expect(Math.min(...corners(town).map(({ x }) => x))).toBeGreaterThan(24);
     });
 
+    it('paints every pine, near, far and plain, with one material that turns with the seasons', async () =>
+    {
+        await loadStandIns();
+        const { pineAt } = await import('../src/pines');
+        const season     = await import('../src/season');
+        const spot       = { x: 1, y: 2, z: 3, scale: 0.5, turn: 1 };
+        const pines      = [pineAt('tree', spot), pineAt('low', spot), pineAt('far', spot)] as Mesh[];
+        const [first]    = pines;
+        const { map }    = first.material as MeshLambertMaterial;
+        expect(new Set(pines.map(pine => pine.material)).size).toBe(1);
+        expect([first.position.toArray(), first.scale.x, first.rotation.y]).toEqual([[1, 2, 3], 0.5, 1]);
+        season.setSeason({ index: SUMMER, silent: true });
+        expect((first.material as MeshLambertMaterial).map).not.toBe(map);
+    });
+
     it('leaves the far pines, the clouds and the beach grass out on Potato', async () =>
     {
         // a load that starts on Potato never builds them
@@ -78,7 +110,7 @@ describe('the far pines and the village', () =>
         ({ backdrop } = await import('../src/backdrop'));
         const { choose } = await import('../src/graphics');
         const grass      = named(game, 'beachEdge').children[2];
-        expect(backdrop.pines.children.length).toBe(2);
+        expect(backdrop.pines.children.length).toBe(1);
 
         for (const [other, shown] of [['high', true], ['potato', false], ['low', true]] as const)
         {

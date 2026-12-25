@@ -1,11 +1,10 @@
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { at, Build, rbox, seasonLayer } from './kit';
+import { apart, at, Build, dice, rbox, seasonLayer } from './kit';
 import { EAST_DOOR, FARM_DOOR, GATE_W, KIOSK_BOOTH } from './layout';
 import { floorBoards, HALL, kerb as kerbRun, niwaki, norenRod, post as hallPost, signBoard, steppingStone, torii, toro } from './propsHall';
-import { bake, canvasTex, FONT, G, mesh, scene, type Part } from './render';
+import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { FY, rand, type XZ } from './util';
-import { amount, shelter } from './season';
-import { TREE_MATS } from './world';
+import { amount, PAL, seasonal, shelter } from './season';
 import { BOARD_SIDE, FADE_FACTOR_THRESHOLD, FADE_FACTOR_THRESHOLD_2, HALL_STONES_COUNT, KERB_H, KIOSK, MID, NEAR_POINT2_X_THRESHOLD, NEAR_POINT2_Z_LIMIT, NOREN_STEP_COUNT, SNOWY, STONE_LAMP, UPD_ROOF_M_OPACITY_THRESHOLD, X0, X1, Z0, Z1, boards, floor, frame, hiLo, lamps, lanterns, lanternsHigh, piece, put, roof, roofMat, shojiHigh, shojiWall, signTex, slabs, slopeHigh, tips, type Fader, walls } from './hallBuilding';
 
 export { KIOSK, glowMats, lamps } from './hallBuilding';
@@ -124,6 +123,8 @@ const gate = piece(0, Z1 + 0.4);
 const GARDEN_Z = 18.4;
 const garden   = piece(0, GARDEN_Z);
 
+const PINE_PAINT = apart(() => ({ trunk: mat(0x7A5236), pads: seasonal(PAL.pine), drift: seasonal(PAL.drift) }), dice(0xC10D));
+
 {
     // two stone lanterns either side of a stepping-stone path down to the street
     for (const x of [-3.4, 3.4])
@@ -159,8 +160,8 @@ const garden   = piece(0, GARDEN_Z);
         snow.push({ geo: G.cone, at: [x, 0.85, z - GARDEN_Z], scale: [0.34, 0.5, 0.34] });
     }
 
-    garden.add(mesh({ geo: bake(pines), material: TREE_MATS[1], x: 0, y: 0, z: 0, cast: true }));
-    garden.add(mesh({ geo: bake(snow), material: TREE_MATS[3] }));
+    garden.add(mesh({ geo: bake(pines), material: PINE_PAINT.pads, x: 0, y: 0, z: 0, cast: true }));
+    garden.add(mesh({ geo: bake(snow), material: PINE_PAINT.drift }));
 
     hiLo({ group: garden, build: () =>
     {
@@ -175,9 +176,8 @@ const garden   = piece(0, GARDEN_Z);
         const pads  = new Build();
         const drift = new Build();
         [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]].forEach(([x, z], i) => niwaki({ trunk, pads, drift, x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 }));
-        const tm = TREE_MATS as MeshLambertMaterial[];
         group2.add(stone.mesh(), glowing.mesh({ cast: false, material: STONE_LAMP }), seasonLayer(cap.mesh({ cast: false }), SNOWY));
-        group2.add(trunk.mesh({ cast: true, material: tm[0] }), pads.mesh({ cast: true, material: tm[1] }), drift.mesh({ cast: false, material: tm[3] }));
+        group2.add(trunk.mesh({ cast: true, material: PINE_PAINT.trunk }), pads.mesh({ cast: true, material: PINE_PAINT.pads }), drift.mesh({ cast: false, material: PINE_PAINT.drift }));
 
         return group2;
 

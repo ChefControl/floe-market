@@ -1,9 +1,8 @@
 import { Euler, IcosahedronGeometry, LatheGeometry, Matrix4, Quaternion, Vector2, Vector3 } from 'three';
-import { Build, K, quietly, shade } from './kit';
+import { Build, quietly } from './kit';
 import type { Part } from './render';
 
 const TURNED_DISTANCE_THRESHOLD = 1e-6;
-const PINE_TRUNK_BUILD2_COUNT   = 3;
 
 export function turned({ profile, seg, lumps = 0, out = 0, droop = 0, from = 0.45 }: { profile: [number, number][]; seg: number; lumps?: number; out?: number; droop?: number; from?: number })
 {
@@ -61,47 +60,8 @@ const s3       = new Vector3();
 
 const partMatrix = (part: Part) => new Matrix4().compose(
     p3.set(...part.at), rotation.setFromEuler(angles.set(...(part.rot ?? [0, 0, 0]))), s3.set(...(part.scale ?? [1, 1, 1])));
-const TUFTS = 6;
-const PINE  = quietly(() => ({
 
-    tier: turned({ profile: [[0.2, -0.42], [0.86, -0.56], [1.0, -0.47], [0.62, -0.08], [0, 0.52]], seg: TUFTS * 2, lumps: TUFTS, out: 0.1, droop: 0.08 }),
-
-    drift: turned({ profile: [[0.6, -0.24], [0.8, -0.3], [0.7, -0.15], [0.32, 0.26], [0, 0.575]], seg: TUFTS * 2, lumps: TUFTS, out: 0.1, droop: 0.08 }),
-
-    trunk: turned({ profile: [[1.5, -0.5], [1.05, -0.35], [0.9, 0.1], [0.8, 0.9]], seg: 6 }),
-
-    lump: new IcosahedronGeometry(1, 1),
-}));
-// The middle tier is turned half a tuft, so its tufts sit between the ones above and below it.
-const STAGGER = new Matrix4().makeRotationY(Math.PI / TUFTS);
-
-export function pineTier({ needles, drift, part, stagger }: { needles: Build; drift: Build; part: Part; stagger: boolean })
-{
-    const matrix = partMatrix(part);
-
-    if (stagger)
-    {
-        matrix.multiply(STAGGER);
-    }
-
-    needles.pieces.push({ geo: PINE.tier, c: 0xFFFFFF, m: matrix });
-    drift.pieces.push({ geo: PINE.drift, c: 0xFFFFFF, m: matrix });
-}
-
-export function pineTrunk(build: Build, part: Part)
-{
-    const build2 = new Build();
-    const bark   = 0x7A5236;
-    build2.add({ geo: PINE.trunk, color: bark, x: 0, y: 0, z: 0 });
-
-    for (let i = 0; i < PINE_TRUNK_BUILD2_COUNT; i++)
-    {
-        const angle = i * 2.1 + 0.4;
-        build2.add({ geo: K.dot, color: shade(bark, 0.88), x: Math.sin(angle) * 1.15, y: -0.48, z: Math.cos(angle) * 1.15, rot: [0, angle, 0], scale: [0.5, 0.09, 0.75] });
-    }
-
-    build.addAll(build2, partMatrix(part));
-}
+const LUMP = quietly(() => new IcosahedronGeometry(1, 1));
 
 const BUSH: [x: number, y: number, z: number, radius: number][] = [
     [0, 0.05, 0, 0.85],
@@ -119,7 +79,7 @@ export function bush(build: Build, part: Part)
     {
         const cosine = Math.cos(ry);
         const sine   = Math.sin(ry);
-        build2.add({ geo: PINE.lump, color: 0xFFFFFF, x: x * cosine + z * sine, y, z: z * cosine - x * sine, rot: null, scale: radius });
+        build2.add({ geo: LUMP, color: 0xFFFFFF, x: x * cosine + z * sine, y, z: z * cosine - x * sine, rot: null, scale: radius });
     }
 
     build.addAll(build2, matrix);

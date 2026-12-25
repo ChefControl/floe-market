@@ -18,7 +18,8 @@ export function followSeasons(material: Finished, name: string)
         return material;
     }
 
-    const pictures = [material.map, ...OTHER_SEASONS.map(other => pictureOf(`${name}-${other}`)!)];
+    const winter   = material.map;
+    const pictures = [winter, ...OTHER_SEASONS.map(other => pictureOf(`${name}-${other}`) ?? winter)];
     const before   = { value: pictures[season.from] };
     const turned   = { value: 1 };
 

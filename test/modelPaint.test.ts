@@ -1,6 +1,7 @@
-import { type Material, type Mesh, type MeshLambertMaterial, ShaderLib, type WebGLProgramParametersWithUniforms } from 'three';
+import { type Material, type Mesh, type MeshLambertMaterial, ShaderLib, Texture, TextureLoader, type WebGLProgramParametersWithUniforms } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { withModels } from './madeUpModels';
+import { model, withModels } from './madeUpModels';
 
 const PINE = { models: ['pineTree'], paints: ['pineTree-spring', 'pineTree-summer', 'pineTree-fall'] };
 
@@ -60,6 +61,34 @@ describe('a picture for each season (modelPaint.ts)', () =>
         expect(fragmentShader).toContain('uniform sampler2D pictureBefore;');
         expect(fragmentShader).toContain('texture2D(pictureBefore, vMapUv)');
         expect(material.customProgramCacheKey()).toBe('followSeasons');
+    });
+
+    it('wears winter\'s picture in a season whose own never came', async () =>
+    {
+        vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => model() as never);
+        vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async url =>
+        {
+            if (url.includes('pineTree-summer'))
+            {
+                throw new Error('404');
+            }
+
+            return Object.assign(new Texture(), { name: url }) as never;
+        });
+        const { loadModels, pieceOf } = await import('../src/models');
+        await loadModels();
+        const material          = (pieceOf('pineTree', 'tree') as Mesh).material as MeshLambertMaterial;
+        const winter            = material.map;
+        const season            = await import('../src/season');
+        const { followSeasons } = await import('../src/modelPaint');
+        followSeasons(material, 'pineTree');
+        season.setSeason({ index: 1 });
+        expect(material.map!.name).toContain('pineTree-spring');
+        season.setSeason({ index: 2 });
+        expect(material.map).toBe(winter);
+        season.setSeason({ index: 3 });
+        expect(shaderOf(material).uniforms.pictureBefore.value).toBe(winter);
+        expect(material.map!.name).toContain('pineTree-fall');
     });
 
     it('leaves a material alone when the models are missing', async () =>

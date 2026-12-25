@@ -5,8 +5,7 @@ import { BAY } from './layout';
 import { type Along, roadPaint, startOf, STRETCH, stretchAt, stripsOf, surface } from './propsRoad';
 
 const ROAD_ON_LINE_PTS_COUNT = 6;
-export const TRI_COL_COUNT   = 3;
-const MID                    = { x: 0, z: 8 };
+export const MID             = { x: 0, z: 8 };
 export const FROM            = -92;
 export const TO              = 202;
 const ROADS_X                = 12;
@@ -14,7 +13,7 @@ const ROAD_GAP               = 5;
 
 export const PARKED = 400;
 
-// Each part in a group of its own, so each can be shown or hidden. (The road behind the hills is in the mountains' mesh.)
+// Each part in a group of its own, so each can be shown or hidden. (The road behind the hills goes with the mountains.)
 export const backdrop = apart(() => ({
     sky:    new Group(), hills:  new Group(), pines:  new Group(), peaks:  new Group(), town:   new Group(), bergs:  new Group(), boats:  new Group(),
     clouds: new Group(), gulls:  new Group(),
@@ -31,8 +30,8 @@ export const rad = (deg: number) => deg * Math.PI / 180;
 
 export const waves = (first: number, list: [amp: number, freq: number, phase: number][]) =>
     list.reduce((total, [amp, item, ph]) => total + amp * Math.sin(rad(first) * item + ph), 0);
-const ends   = (first: number) => smooth(FROM, FROM + 14, first) * smooth(TO, TO - 14, first);
-const stands = (first: number, x: number) =>
+export const ends = (first: number) => smooth(FROM, FROM + 14, first) * smooth(TO, TO - 14, first);
+const stands      = (first: number, x: number) =>
     ends(first) * smooth(ROAD_GAP, ROAD_GAP + 9, Math.abs(x - ROADS_X)) * (first < -60 ? smooth(BAY.x1 - 0.5, BAY.x1 + 3.5, x) : 1);
 
 export function facets(pos: number[], col?: number[])
@@ -73,54 +72,6 @@ export function onHills(first: number, time2: number): [number, number, number]
     const x      = MID.x + Math.cos(rad(first)) * radius;
 
     return [x, hillY(first, time2) * stands(first, x) - 0.05, MID.z + Math.sin(rad(first)) * radius];
-}
-
-export function ridge({ pos, col, seg, callback, callback2, depth, tint }: { pos: number[]; col: number[]; seg: number; callback: (first: number) => number; callback2: (first: number) => number; depth: number; tint: (factor: number, count2: number) => Color })
-{
-    const rows = (first: number, i: number) =>
-    {
-        const right  = callback(first);
-        const cos    = Math.cos(rad(first));
-        const sin    = Math.sin(rad(first));
-        const height = callback2(first) * ends(first);
-        // (foot, lower and upper shoulder, crest, back), each [distance out, height], the shoulders in and out by turns
-        const widthAt = (count2: number) => Math.sin(i * 1.7 + count2 * 2.3);
-
-        return [[right - depth, -0.05], [right - depth * (0.62 + 0.08 * widthAt(1)), height * (0.34 + 0.1 * widthAt(2))], [right - depth * (0.28 + 0.07 * widthAt(3)), height * (0.7 + 0.08 * widthAt(4))], [right, height],
-            [right + depth * 0.6, height * 0.35], [right + depth * 1.1, -0.05]].map(([distance, y]) => [MID.x + cos * distance, y, MID.z + sin * distance] as const);
-    };
-
-    let prev = rows(FROM, 0);
-
-    for (let i = 1; i <= seg; i++)
-    {
-        const first = FROM + (TO - FROM) * i / seg;
-        const cur   = rows(first, i);
-
-        for (let j = 0; j < prev.length - 1; j++)
-        {
-            const p0  = prev[j];
-            const p1  = prev[j + 1];
-            const c0  = cur[j];
-            const c1  = cur[j + 1];
-            const top = Math.max(prev[3][1], cur[3][1], 6);
-            // (wound to face up and out towards MID; the diagonal the other way every other square)
-            const tris = (i + j) % 2 ? [[p0, c0, p1], [p1, c0, c1]] : [[p0, c0, c1], [p0, c1, p1]];
-
-            for (const tri2 of tris)
-            {
-                const color2 = tint((tri2[0][1] + tri2[1][1] + tri2[2][1]) / 3 / top, pos.length);
-
-                for (const value of tri2)
-                {
-                    pos.push(...value);
-                    col.push(color2.r, color2.g, color2.b);
-                }
-            }
-        }
-
-        prev = cur;
-    }
 }
 
 const ringR         = (first: number) => footR(first) + HILL_DEPTH + 2.3;
@@ -217,7 +168,7 @@ function sidesOf(line: [number, number][], { startDir, endDir }: { startDir?: [n
     });
 }
 
-export function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; dx?: number; startDir?: [number, number]; endDir?: [number, number] })
+export function pave({ pos, col, line, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; startDir?: [number, number]; endDir?: [number, number] })
 {
     const tar   = new Color(0x616F7D);
     const kerb  = new Color(0xA3ADB6);
@@ -227,7 +178,7 @@ export function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number
 
     const strip = ({ index: i, offset: j, first, second, y, color: color2 }: { index: number; offset: number; first: number; second: number; y: number; color: Color }) =>
     {
-        const at = (factor: number, object: number) => [line[factor][0] + side[factor][0] * object - dx, y, line[factor][1] + side[factor][1] * object];
+        const at = (factor: number, object: number) => [line[factor][0] + side[factor][0] * object, y, line[factor][1] + side[factor][1] * object];
         const p0 = at(i, first);
         const p1 = at(i, second);
         const p2 = at(j, first);
@@ -368,25 +319,4 @@ function pairsPast(x: number, way: -1 | 1)
     }
 
     return pairs;
-}
-
-// One geometry from many, positions and normals only, its facets flat.
-export function merge(list: BufferGeometry[])
-{
-    const pos: number[] = [];
-    const nrm: number[] = [];
-
-    for (const g0 of list)
-    {
-        const geometry = g0.index ? g0.toNonIndexed() : g0;
-        geometry.computeVertexNormals();
-        pos.push(...(geometry.attributes.position.array as Float32Array));
-        nrm.push(...(geometry.attributes.normal.array as Float32Array));
-    }
-
-    const out = new BufferGeometry();
-    out.setAttribute('position', new Float32BufferAttribute(pos, 3));
-    out.setAttribute('normal', new Float32BufferAttribute(nrm, 3));
-
-    return out;
 }

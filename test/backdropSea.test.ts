@@ -10,7 +10,7 @@ import { AUTUMN, type Game, loadWith, SPRING, STAGE2, SUMMER, WINTER } from './s
 
 const ISLAND = new BoxGeometry(11, 2, 5.6);
 const OTHER  = new BoxGeometry(1, 1, 1);
-const PARTS  = ['body', 'wingLeft', 'wingRight', 'big', 'small', 'bank', 'windows', 'snow', 'fence'];
+const PARTS  = ['body', 'wingLeft', 'wingRight', 'big', 'small', 'bank', 'windows', 'snow', 'fence', 'hillside', 'mountain', 'tree', 'low', 'far'];
 
 function partsOf(url: string)
 {

@@ -8,7 +8,7 @@ import { trees1, trees2 } from './woods';
 export { gapLogs, quayLogs } from './dockFence';
 export { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
 export { planks, updFloes } from './marketGround';
-export { treeGroup, TREE_MATS, treeSpots } from './woods';
+export { treeGroup } from './woods';
 
 export const stage1Only = { fence: fence1, road: road1, trees: trees1 };
 export const stage2Only = { road: road2, trees: trees2 };

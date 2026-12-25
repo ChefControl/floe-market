@@ -1,11 +1,12 @@
 import { BoxGeometry, Group, type MeshLambertMaterial } from 'three';
 import { HER_WALL } from './ecs/home';
+import { groundPaint } from './groundPaint';
 import { apart, dice, seasonLayer } from './kit';
 import { HALL_BOX, HOUSE_PATH_Z, YARD } from './layout';
 import { pictureOf, pieceOf } from './models';
 import { type Corner, flat, flatOnGround, paintOf } from './propsRoad';
 import { mesh, scene } from './render';
-import { PAL, seasonal, SNOWY, winterLight } from './season';
+import { PAL, SNOWY, winterLight } from './season';
 import { FY } from './util';
 import { ROAD1_X, ROAD2_X, ROAD_HALF } from './world';
 
@@ -13,8 +14,6 @@ const LAWN_X0 = YARD.x0 - 0.6;
 const DECK_X1 = 8;
 
 // The front yard (behind a low picket fence with a gate where the path comes in) and the path are in layout.ts.
-
-const lawnMat = seasonal(PAL.lawn);
 
 const PATH_HALF = 0.55;
 // The path's picture is two strips of it, one behind the other, this long.
@@ -109,5 +108,5 @@ export function houseStage2()
 }
 
 // The yard: a snowy patch (a lawn out of winter), level with the path.
-scene.add(mesh({ geo:      new BoxGeometry(HER_WALL - LAWN_X0, FY + 0.02, YARD.z1 - YARD.z0 + 1.1), material: lawnMat,
-    x:        (LAWN_X0 + HER_WALL) / 2, y:        (FY + 0.02) / 2 - 0.02, z:        HOUSE_PATH_Z }));
+scene.add(apart(() => mesh({ geo:      new BoxGeometry(HER_WALL - LAWN_X0, FY + 0.02, YARD.z1 - YARD.z0 + 1.1), material: groundPaint(PAL.lawn),
+    x:        (LAWN_X0 + HER_WALL) / 2, y:        (FY + 0.02) / 2 - 0.02, z:        HOUSE_PATH_Z }), dice(0x1A3B)));
