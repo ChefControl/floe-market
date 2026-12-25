@@ -148,8 +148,9 @@ interface Machine { i: number; lever: Object3D; ctx: CanvasRenderingContext2D; t
 export const SPINS                                                    = [{ at: 0.35, len: 3.8 }, { at: 5.35, len: 3.55 }, { at: 9.75, len: 3.7 }];
 export const STOPS                                                    = [0.56, 0.78, 1];
 export const onGuestPull: ((machine: number, spin: number) => void)[] = [];
-// Which way the guests face: their drinks and levers before them, and their faces to the room's open side, where they're seen from.
-const AT_MACHINE = { off: 0.7, faces: 1.2 };
+// How far from their machine the players stand.
+const AT_MACHINE = 0.75;
+// Towards the room's open side, where they're seen from.
 const FAN_FACES  = 1;
 const DRINK_LUCK = 0xD21;
 // How far an arm is forward and out to the side. Arms don't bend, and a guest's never leaves their side by more than about 35 degrees.
@@ -233,7 +234,7 @@ export function buildCrowd(group: Group)
 
         return { ctx, tex, pos };
     });
-    const row = slotMachines(ROW.zs.map((z, i) => ({ x: z, z: ROW.out[i], turn: ROW.turn })), screens.map(screen => screen.tex));
+    const row = slotMachines(ROW.zs, screens.map(screen => screen.tex));
     row.g.position.set(ROW.x, UPPER, 0);
     row.g.rotation.y = -Math.PI / 2;
     group.add(row.g);
@@ -241,8 +242,8 @@ export function buildCrowd(group: Group)
     const gamblers: Gambler[] = [0, 1].map((model, i) =>
     {
         const person = guest({ index: i });
-        person.position.set(ROW.x - ROW.out[model] - AT_MACHINE.off * Math.cos(ROW.turn), UPPER, ROW.zs[model] + AT_MACHINE.off * Math.sin(ROW.turn));
-        person.rotation.y = AT_MACHINE.faces;
+        person.position.set(ROW.x - AT_MACHINE, UPPER, ROW.zs[model]);
+        person.rotation.y = Math.PI / 2;
         group.add(person);
 
         return { p: person, m: machines[model], wait: 1 + i * 1.7, t: 0, joy: 0, say: speaker(person, 2.1) };

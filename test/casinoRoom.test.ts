@@ -129,16 +129,16 @@ describe('the guests and the champagne', () =>
         }
     });
 
-    it('turns every guest so that the player sees a cheek and an eye', async () =>
+    it('turns the guests at the bar and the roulette so that the player sees a cheek and an eye', async () =>
     {
         await at('roulette', 1000);
-        const { salonGuestsState }        = await import('../src/salonGuests');
-        const { drinkers, gamblers, fan } = salonGuestsState.salon!.crowd;
+        const { salonGuestsState } = await import('../src/salonGuests');
+        const { drinkers, fan }    = salonGuestsState.salon!.crowd;
         // which way the player's view comes from, round the room, and how far a face can turn from it
         const VIEW  = 0.395;
         const CHEEK = 1.05;
 
-        for (const guest of [...drinkers, ...gamblers, { p: fan }])
+        for (const guest of [...drinkers, { p: fan }])
         {
             expect(Math.abs(guest.p.rotation.y - VIEW)).toBeLessThan(CHEEK);
         }

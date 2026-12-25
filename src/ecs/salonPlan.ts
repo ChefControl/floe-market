@@ -3,10 +3,9 @@ import { DECKS, GAMES, SALON, SHIP } from './floorPlan';
 import type { Box } from './obstacles';
 
 // From the middle of the ship.
-export const BAR     = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1, -1.05, 0, 1.05, 2.1] };
-export const STOOL_X = BAR.x + 0.55;
-// The guests' machines, turned a little towards the room's open side, the far one out from the wall so its player can be seen.
-export const SLOT_ROW = { x: SALON.x1 - 0.46, zs: [-2.62, -1.65], out: [0.25, 0], turn: 0.3, half: 0.45 };
+export const BAR      = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1, -1.05, 0, 1.05, 2.1] };
+export const STOOL_X  = BAR.x + 0.55;
+export const SLOT_ROW = { x: SALON.x1 - 0.42, zs: [-2.55, -1.7] };
 export const PALMS    = [[SALON.x1 - 0.26, SALON.side - 0.24]];
 // At the front corner of the roulette table.
 export const FAN = { x: -6.05, z: -0.6 };
@@ -35,8 +34,8 @@ export function salonBoxes(): Box[]
     const along  = (x: number) => SHIP.x + x;
     const across = (z: number) => SHIP.z + z;
     const bar1   = STOOL_X + 0.25;
-    const row0   = SLOT_ROW.x - 1.15;
-    const rowZ   = [SLOT_ROW.zs[0] - SLOT_ROW.half, SLOT_ROW.zs[SLOT_ROW.zs.length - 1] + SLOT_ROW.half];
+    const row0   = SLOT_ROW.x - 1.0;
+    const rowZ   = [SLOT_ROW.zs[0] - 0.37, SLOT_ROW.zs[SLOT_ROW.zs.length - 1] + 0.37];
     const wall   = { x: along(SALON.x1), hx: 0.08 + ROOM, hz: (SALON.side - DOORWAY) / 2 };
 
     return [
