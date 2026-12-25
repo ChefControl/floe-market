@@ -1,11 +1,11 @@
-import { Group } from 'three';
-import { apart, Build, detail, dice } from './kit';
+import { Box3, Group } from 'three';
+import { apart, dice } from './kit';
 import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
+import { followSeasons } from './modelPaint';
 import { plainerOnLow } from './modelPlaces';
+import { type Finished, isMissing, joined, meshesOf, pieceOf, type Solid } from './models';
 import { pineAt, type PinePart } from './pines';
-import { bake, G, mesh, scene, type Part } from './render';
-import { bush } from './propsWorld';
-import { PAL, seasonal } from './season';
+import { scene } from './render';
 import { rand } from './util';
 
 const HOUSE_PATH_X_THRESHOLD = 8.2;
@@ -28,7 +28,11 @@ const WORLD_TREE_SPOTS_COUNT = 900;
 const WORLD_PLACED_LIMIT     = 96;
 const WORLD_STEP_COUNT       = 40;
 
-const BUSH_PAINT = seasonal(PAL.bush);
+// A little inside the ground a mound was given, so that no tuft hangs over a path.
+const BUSH_REACH  = 0.9;
+const EVERY_POINT = true;
+const BUSH        = apart(() => pieceOf('snowBush', 'body') as Solid, dice(0xB054));
+followSeasons(BUSH.material as Finished, 'snowBush');
 
 interface Tree { x: number; z: number; scale: number; turn: number }
 interface Mound { x: number; z: number; size: [width: number, height: number, depth: number] }
@@ -100,21 +104,35 @@ function pines(trees: Tree[], part: PinePart)
 
 function bushes(mounds: Mound[])
 {
-    const balls: Part[] = [];
-    const lumps         = new Build();
-
-    for (const { x, z, size } of mounds)
+    if (isMissing('snowBush'))
     {
-        const part: Part = { geo: G.sphere, at: [x, 0, z], scale: size };
-        balls.push(part);
-        bush(lumps, part);
+        return new Group();
     }
 
-    const plain = mesh({ geo: bake(balls), material: BUSH_PAINT });
-    const lumpy = lumps.mesh({ cast: false, material: BUSH_PAINT });
-    detail(plain, lumpy);
+    const whole = joined(new Group().add(...mounds.map(bushAt)));
 
-    return new Group().add(plain, lumpy);
+    for (const mesh of meshesOf(whole))
+    {
+        mesh.castShadow = false;
+    }
+
+    return whole;
+}
+
+// Turned by where it stands, and then stretched to its mound's size, so that they don't all look alike.
+function bushAt({ x, z, size: [width, height, depth] }: Mound)
+{
+    const bush = BUSH.clone();
+    bush.rotation.y = (x * 1.7 + z * 2.3) % (Math.PI * 2);
+
+    const { min, max } = new Box3().setFromObject(bush, EVERY_POINT);
+    const reachX       = Math.max(max.x, -min.x);
+    const reachZ       = Math.max(max.z, -min.z);
+    const stretched    = new Group().add(bush);
+    stretched.position.set(x, 0, z);
+    stretched.scale.set(width * BUSH_REACH / reachX, height / max.y, depth * BUSH_REACH / reachZ);
+
+    return stretched;
 }
 
 // Pines by themselves, each with a turn of its own unless it's given one.

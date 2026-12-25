@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
+import { STAGE2 } from './scenery';
 
 const shown = (object: Object3D) =>
 {
@@ -47,9 +48,9 @@ async function loadWith(other: 'potato' | 'low' | 'high')
 
 describe('eye candy', () =>
 {
-    it('draws the scenery and props on High, and on Low exactly as before: nothing of the new kind shows', async () =>
+    it('draws the scenery and props on High, and on Low without them', async () =>
     {
-        const game       = await loadGame();
+        const game       = await loadGame({ tiles: STAGE2 });
         const { Person } = await import('../src/characters');
         const { choose } = await import('../src/graphics');
 
@@ -80,9 +81,9 @@ describe('eye candy', () =>
             return found;
         };
 
-        expect(newKind().length).toBeGreaterThan(5); // the deck, the fences, the counter, the sign, the bench...
+        expect(newKind().length).toBeGreaterThan(5); // the restaurant, its kitchen, the farm...
         choose('low');
-        expect(newKind()).toEqual([]);
+        expect(newKind()).toHaveLength(1); // the farm's hillside, the same on every setting
         choose('high');
         expect(newKind().length).toBeGreaterThan(5);
     });

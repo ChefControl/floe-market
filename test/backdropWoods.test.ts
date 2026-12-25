@@ -19,14 +19,17 @@ function partsOf(url: string)
     return url.includes('chapel') ? CHAPEL : HOUSE;
 }
 
-// Each part a box in its own finish.
+// Each part a box, with one material for each finish, as in the real files.
 function building(url: string)
 {
-    const scene = new Group();
+    const scene     = new Group();
+    const materials = new Map<string, MeshStandardMaterial>();
 
     for (const [name, finish] of partsOf(url))
     {
-        const part = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ name: finish, map: new Texture() }));
+        const material = materials.get(finish) ?? new MeshStandardMaterial({ name: finish, map: new Texture() });
+        materials.set(finish, material);
+        const part = new Mesh(new BoxGeometry(1, 1, 1), material);
         part.name = name;
         scene.add(part);
     }

@@ -2,8 +2,6 @@ import { BufferAttribute, type BufferGeometry, RingGeometry } from 'three';
 import { Build, K, shade } from './kit';
 import { turned } from './streetBuildings';
 
-export { bush } from './streetBuildings';
-
 const FACTOR_DISTANCE_THRESHOLD = 1.14;
 
 export function guideArrow(gold: number)

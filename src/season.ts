@@ -40,8 +40,7 @@ export const PAL = {
 
     bush: [0xFFFFFF, 0x6DBA55, 0x579E45, 0xB8642C],
 
-    pine:  [0x2E6E5E, 0x3C8E50, 0x2F7D3A, 0xC2562B],
-    pine2: [0x3B8270, 0x5AAA62, 0x46A04A, 0xE08A2E],
+    pine: [0x2E6E5E, 0x3C8E50, 0x2F7D3A, 0xC2562B],
 } satisfies Record<string, Swatch>;
 
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];
