@@ -1,7 +1,65 @@
-import { type InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, PerspectiveCamera, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import {
+    Box3, BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, MeshStandardMaterial, type Object3D, PerspectiveCamera, Texture,
+    TextureLoader, Vector3,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { describe, expect, it, vi } from 'vitest';
+import { runSeasons } from '../src/ecs/season';
 import { loadGame } from './helpers';
-import { AUTUMN, named, SPRING, STAGE2, SUMMER, WINTER } from './scenery';
+import { AUTUMN, type Game, loadWith, SPRING, STAGE2, SUMMER, WINTER } from './scenery';
+
+const ISLAND = new BoxGeometry(11, 2, 5.6);
+const OTHER  = new BoxGeometry(1, 1, 1);
+const PARTS  = ['body', 'wingLeft', 'wingRight', 'big', 'small', 'windows', 'snow', 'fence'];
+
+function partsOf(url: string)
+{
+    if (url.includes('farIsland'))
+    {
+        return ['body'];
+    }
+
+    return url.includes('sailboat') ? ['body', 'mizzen'] : PARTS;
+}
+
+// Every model a box for each part, the island in its own size.
+function seaModel(url: string)
+{
+    const scene = new Group();
+    const paint = new MeshStandardMaterial({ name: 'Plain', map: new Texture() });
+
+    for (const name of partsOf(url))
+    {
+        const part = new Mesh(url.includes('farIsland') ? ISLAND : OTHER, paint);
+        part.name = name;
+        scene.add(part);
+    }
+
+    return { scene };
+}
+
+async function withSeaModels()
+{
+    vi.resetModules();
+    vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url => seaModel(url) as never);
+    vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture() as never);
+    await (await import('../src/models')).loadModels();
+}
+
+function floesOf(game: Game)
+{
+    const floes: Object3D[] = [];
+
+    for (const object of game.render.scene.children)
+    {
+        if (object.name === 'floe')
+        {
+            floes.push(object);
+        }
+    }
+
+    return floes;
+}
 
 describe('the sky and the open sea', () =>
 {
@@ -25,7 +83,7 @@ describe('the sky and the open sea', () =>
         expect(Math.min(dome.position.y, clouds.position.y)).toBeGreaterThan(300);
     });
 
-    it('has sailboats in summer only, and icebergs when the floes are out', async () =>
+    it('has icebergs when the floes are out', async () =>
     {
         const { FLOE_SIZE } = await import('../src/season');
 
@@ -33,7 +91,6 @@ describe('the sky and the open sea', () =>
         {
             await loadGame({ tiles: STAGE2, season });
             const { backdrop } = await import('../src/backdrop');
-            expect(backdrop.boats.children[0].visible).toBe(season === SUMMER);
             expect(backdrop.bergs.visible).toBe(FLOE_SIZE[season] > 0);
         }
     });
@@ -83,30 +140,99 @@ describe('the sky and the open sea', () =>
         const scale = await import('../src/season');
         scale.setSeason({ index: SUMMER });
         game2.run(scale.BLEND);
-        const floes = game2.render.scene.children.filter(object => object instanceof Mesh && object.geometry === game2.render.G.cyl && object.position.z < -15);
-        expect(floes.length).toBeGreaterThan(0);
+        const floes = floesOf(game2);
+        expect(floes).toHaveLength(9);
         expect(floes.every(object => !object.visible)).toBe(true);
         scale.setSeason({ index: AUTUMN });
         game2.run(scale.BLEND);
         expect(floes.every(object => object.visible)).toBe(true);
     });
 
-    it('have the lighthouse and its island out in the sea, clear of the roads', async () =>
+    it('floats the ice clear of each other, with foam round it on High only, and lower on the flat sea', async () =>
     {
-        const game    = await loadGame();
-        const horizon = named(game, 'horizon');
-        const tower   = horizon.children.find(object => object.type === 'Group')!;
-        // (the coast runs north at BAY.x1, and stage 1's road a step inside it)
-        expect(tower.position.x).toBeLessThan(game.layout.BAY.x1 - 5);
-        const rocks = horizon.children.filter(object => object instanceof Mesh && object.geometry.type === 'ConeGeometry') as Mesh[];
+        const heights: number[] = [];
 
-        for (const rock of rocks)
+        for (const quality of ['high', 'low'] as const)
         {
-            expect(rock.position.x + Math.max(rock.scale.x, rock.scale.z) * (rock.geometry as unknown as { parameters: { radius: number } }).parameters.radius).toBeLessThan(game.layout.BAY.x1);
+            const game  = await loadWith(quality);
+            const floes = floesOf(game);
+            game.run(0.1);
+            let total     = 0;
+            let rightmost = -Infinity;
+
+            for (const { position, children: [ice, ring] } of floes)
+            {
+                const radius = Math.max(ice.scale.x, ice.scale.z);
+                expect(ring.visible).toBe(quality === 'high');
+                expect(position.x - radius).toBeGreaterThan(rightmost - 0.05);
+                rightmost = position.x + radius;
+                total += ice.position.y / floes.length;
+            }
+
+            heights.push(total);
         }
 
+        expect(heights[0] - heights[1]).toBeGreaterThan(0.01);
+    });
+
+    it("beats the gulls' wings together, one up on each side", async () =>
+    {
+        const game          = await loadGame();
+        const { backdrop }  = await import('../src/backdrop');
+        const [, ...wings]  = backdrop.gulls.children as InstancedMesh[];
+        const [left, right] = wings.map(() => new Matrix4());
+        const inverse       = new Matrix4();
+        const lifts         = new Set<string>();
+
+        for (let i = 0; i < 40; i++)
+        {
+            game.run(0.05);
+            wings[0].getMatrixAt(0, left);
+            wings[1].getMatrixAt(0, right);
+            // how far apart they've turned is twice how far each is up
+            const apart = inverse.copy(right).invert().multiply(left).elements;
+            const lift  = Math.atan2(apart[1], apart[0]) / 2;
+            expect(lift).toBeGreaterThan(-0.55);
+            expect(lift).toBeLessThan(0.5);
+            lifts.add(lift.toFixed(1));
+        }
+
+        expect(lifts.size).toBeGreaterThan(3);
+    });
+
+    it('has sailboats in summer only, joined by their paint', async () =>
+    {
+        await withSeaModels();
+        const season       = await import('../src/season');
+        const { backdrop } = await import('../src/backdrop');
+        // (four paint jobs, and the second mast of two of them)
+        expect(backdrop.boats.children.length).toBeGreaterThanOrEqual(4);
+        expect(backdrop.boats.children.length).toBeLessThanOrEqual(6);
+
+        for (const index of [SPRING, SUMMER, AUTUMN, WINTER])
+        {
+            season.setSeason({ index, silent: true });
+            runSeasons(season.season, season.BLEND);
+            season.drawSeason(season.BLEND, { x: 0, z: 0 }, 1);
+            expect(backdrop.boats.children.every(boats => boats.visible === (index === SUMMER))).toBe(true);
+        }
+    });
+
+    it('has the lighthouse and the islands out in the sea, clear of the roads', async () =>
+    {
+        await withSeaModels();
+        await import('../src/horizon');
+        const { scene } = await import('../src/render');
+        const { BAY }   = await import('../src/layout');
+        const horizon   = scene.getObjectByName('horizon')!;
+        const box       = new Box3();
+
+        // (the coast runs north at BAY.x1, and stage 1's road a step inside it)
+        expect(box.setFromObject(horizon.getObjectByName('lighthouse')!).max.x).toBeLessThan(BAY.x1 - 5);
+        expect(box.setFromObject(horizon.getObjectByName('islands')!).max.x).toBeLessThan(BAY.x1);
+
         // and the open sea round them has ripples on it
-        const sheet = horizon.children.find(object => object instanceof Mesh && object.geometry.attributes.uv) as Mesh;
+        const sheet = horizon.children.find(object => object instanceof Mesh) as Mesh;
         expect((sheet.material as MeshLambertMaterial).map).toBeTruthy();
     });
 });

@@ -90,10 +90,14 @@ async function loadList({ folder, models: names, paints, repeating }: ModelList)
 async function loadModel(folder: string, name: string)
 {
     const { scene } = await loader.loadAsync(`${FOLDER}${folder}/${name}.glb`);
+    const made      = new Map<Material, Finished>();
 
     for (const mesh of meshesOf(scene))
     {
-        mesh.material = finished(mesh.material as MeshStandardMaterial);
+        const from     = mesh.material as MeshStandardMaterial;
+        const material = made.get(from) ?? finished(from);
+        made.set(from, material);
+        mesh.material = material;
         mesh.castShadow = !FINISHES[mesh.material.name]?.noShadow;
         mesh.receiveShadow = true;
     }

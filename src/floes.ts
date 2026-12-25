@@ -1,44 +1,78 @@
-import { Group, type Mesh } from 'three';
-import { high, jitter, quietly } from './kit';
-import { FLOES } from './props';
-import { G, mesh, scene } from './render';
+import { Group } from 'three';
+import { isHigh } from './graphics';
+import { detail, dice, jitter, quietly } from './kit';
+import { pieceOf, type Solid } from './models';
+import { scene } from './render';
 import { foamRing, SEA_Y } from './sea';
 import { amount, FLOE_SIZE, onBlend } from './season';
 import { rand } from './util';
 
 const FLOE_COUNT = 9;
+const SHAPES     = ['floe1', 'floe2', 'floe3'];
+const FLOE_LUCK  = 0xF10E;
+const BAY_WIDE   = { from: -20, to: 5 };
 const MELTED     = 0.01;
 
-// Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
-const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
+const FLAT_SEA_Y = 0.01;
+const AFLOAT     = 0.03;
+// Just over the highest wave, or the sea cuts through it.
+const FOAM_Y = SEA_Y + 0.06;
+
+// Slabs of ice rocking on the swell, on High in a ring of foam.
+const floes: { floe: Group; ice: Solid; phase: number }[] = [];
 
 export function addFloes()
 {
     for (let i = 0; i < FLOE_COUNT; i++)
     {
-        const mesh2 = mesh({ geo: G.cyl, material: 0xFFFFFF, x: rand(-20, 5), y: 0.03, z: rand(-30, -16) });
-        mesh2.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
-        scene.add(mesh2);
-        const item = { m: mesh2, hi: quietly(() => new Group()), ph: rand(0, 6), sx: mesh2.scale.x, sz: mesh2.scale.z };
-        high(scene, () =>
-        {
-            // the outer group shows on High, the inner one melts away with the seasons
-            const group = new Group();
-            group.position.copy(mesh2.position);
-            group.rotation.y = jitter(0, 6);
-            const ice = FLOES[i % FLOES.length].mesh({ cast: false });
-            ice.scale.set(item.sx, 1, item.sz);
-            const ring = foamRing(Math.max(item.sx, item.sz) * 1.05);
-            ring.position.y = 0.03;
-            item.hi.add(ice, ring);
-            group.add(item.hi);
+        const along  = Math.random();
+        const z      = rand(-30, -16);
+        const width  = rand(.5, 1.4);
+        const depth  = rand(.4, 1.1);
+        const phase  = rand(0, 6);
+        const radius = Math.max(width, depth);
 
-            return group;
-        }, mesh2);
-        floes.push(item);
+        const floe = quietly(() => new Group());
+        floe.name = 'floe';
+        floe.position.set(acrossTheBay(i, along, radius), 0, z);
+        floe.rotation.y = jitter(0, 6);
+
+        const ice = slab(SHAPES[i % SHAPES.length], width, depth);
+        floe.add(ice, foamRound(width, depth));
+        scene.add(floe);
+        floes.push({ floe, ice, phase });
     }
 
     onBlend(melt);
+}
+
+// Each keeps to a strip of the bay of its own, so no two run into each other.
+function acrossTheBay(index: number, along: number, radius: number)
+{
+    const strip = (BAY_WIDE.to - BAY_WIDE.from) / FLOE_COUNT;
+    const free  = Math.max(0, strip - radius * 2);
+
+    return BAY_WIDE.from + strip * (index + 0.5) + (along - 0.5) * free;
+}
+
+function slab(shape: string, width: number, depth: number)
+{
+    const ice = quietly(() => pieceOf('iceFloe', shape) as Solid, dice(FLOE_LUCK));
+    ice.scale.set(width, 1, depth);
+    ice.castShadow = false;
+
+    return ice;
+}
+
+function foamRound(width: number, depth: number)
+{
+    const radius = Math.max(width, depth);
+    const ring   = quietly(() => foamRing(radius * 1.05));
+    ring.position.y = FOAM_Y;
+    ring.scale.set(width / radius, 1, depth / radius);
+    detail(null, ring);
+
+    return ring;
 }
 
 // They melt away by summer and start to form again in autumn (season.ts FLOE_SIZE).
@@ -46,24 +80,21 @@ function melt()
 {
     const factor = amount(FLOE_SIZE);
 
-    for (const floe of floes)
+    for (const { floe } of floes)
     {
-        floe.m.scale.x = floe.sx * factor;
-        floe.m.scale.z = floe.sz * factor;
-        floe.m.visible = factor > MELTED;
-        floe.hi.scale.set(factor, 1, factor);
-        floe.hi.visible = factor > MELTED;
+        floe.scale.set(factor, 1, factor);
+        floe.visible = factor > MELTED;
     }
 }
 
 export function rockFloes(time: number)
 {
-    for (const floe of floes)
+    const sea = isHigh() ? SEA_Y : FLAT_SEA_Y;
+
+    for (const { ice, phase } of floes)
     {
-        const bob = Math.sin(time * 1.3 + floe.ph);
-        floe.m.position.y = 0.03 + bob * 0.03;
-        floe.hi.position.y = SEA_Y + 0.03 + bob * 0.03;
-        floe.hi.rotation.x = Math.sin(time * 0.9 + floe.ph * 2) * 0.05;
-        floe.hi.rotation.z = Math.cos(time * 1.1 + floe.ph) * 0.05;
+        ice.position.y = sea + AFLOAT + Math.sin(time * 1.3 + phase) * 0.03;
+        ice.rotation.x = Math.sin(time * 0.9 + phase * 2) * 0.05;
+        ice.rotation.z = Math.cos(time * 1.1 + phase) * 0.05;
     }
 }

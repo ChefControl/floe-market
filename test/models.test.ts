@@ -1,4 +1,7 @@
-import { BoxGeometry, Float32BufferAttribute, Group, InstancedMesh, Mesh, type MeshLambertMaterial, type Object3D, RepeatWrapping, Texture, TextureLoader, Vector3 } from 'three';
+import {
+    BoxGeometry, Float32BufferAttribute, Group, InstancedMesh, type Material, Mesh, type MeshLambertMaterial, MeshStandardMaterial, type Object3D, RepeatWrapping,
+    Texture, TextureLoader, Vector3,
+} from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { model, withModels } from './madeUpModels';
@@ -47,6 +50,75 @@ describe('the Blender models (models.ts)', () =>
         expect(copyOf('bollard').children).toHaveLength(0);
         expect(partOf(copyOf('bollard'), 'body')).toBeInstanceOf(Mesh);
         expect(recentErrors.filter(line => line.includes('models are missing'))).toHaveLength(1);
+    });
+});
+
+// A boat whose hull and mast are painted alike, with a sail in a finish of the same name but another picture.
+function boat()
+{
+    const wood  = new MeshStandardMaterial({ name: 'Wood', map: new Texture() });
+    const sail  = new MeshStandardMaterial({ name: 'Wood', map: new Texture() });
+    const scene = new Group();
+
+    for (const [name, material] of [['hull', wood], ['mast', wood], ['sail', sail]] as const)
+    {
+        const part = new Mesh(new BoxGeometry(1, 1, 1), material);
+        part.name = name;
+        scene.add(part);
+    }
+
+    return { scene };
+}
+
+async function withBoats()
+{
+    const models = await withModels();
+    vi.mocked(GLTFLoader.prototype.loadAsync).mockImplementation(async () => boat() as never);
+    await models.loadModels();
+
+    return models;
+}
+
+describe('parts painted alike (models.ts)', () =>
+{
+    beforeEach(() => vi.resetModules());
+
+    it('share one material, so they can be joined, but not with another part or another model', async () =>
+    {
+        const { copyOf, joined, meshesOf } = await withBoats();
+        const [hull, mast, sail]           = meshesOf(copyOf('bollard'));
+        expect(hull.material).toBe(mast.material);
+        expect(hull.material).not.toBe(sail.material);
+        expect(joined(copyOf('bollard')).children).toHaveLength(2);
+        expect(meshesOf(copyOf('radio'))[0].material).not.toBe(hull.material);
+    });
+
+    it('leave each other and every other copy alone when one is painted, faded or melts', async () =>
+    {
+        const { copyIn, copyOf, meshesOf, partOf } = await withBoats();
+        const { seeThrough }                       = await import('../src/modelPaint');
+        const { seasonLayer }                      = await import('../src/kit');
+        const look                                 = () => meshesOf(copyOf('marketStall')).map(({ material }) =>
+        {
+            const { map, opacity, transparent } = material as MeshLambertMaterial;
+
+            return [material.uuid, map!.uuid, opacity, transparent];
+        });
+        const before = look();
+        const paints = meshesOf(copyIn('marketStall', 'yellow')).map(mesh => mesh.material);
+        expect(paints[0]).toBe(paints[1]);
+
+        const faded  = copyOf('marketStall');
+        const fading = { mats: [] as Material[], base: [] as number[] };
+        const whole  = partOf(faded, 'mast') as Mesh;
+        const plain  = whole.material;
+        seeThrough(partOf(faded, 'hull'), fading);
+        fading.mats[0].opacity = 0.2;
+        expect(fading.mats).toHaveLength(1);
+        expect(whole.material).toBe(plain);
+
+        seasonLayer(partOf(copyOf('marketStall'), 'mast') as Mesh, [0, 0.5, 0, 0]);
+        expect(look()).toEqual(before);
     });
 });
 

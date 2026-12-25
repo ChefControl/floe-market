@@ -3,6 +3,7 @@ import {
     Matrix4, Mesh, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, TorusGeometry,
     TubeGeometry, type Object3D,
 } from 'three';
+import { showCulvert } from './casinoQuay';
 import { apart, at, Build, detail, dice, mix, quietly, seasonLayer, shade, tube } from './kit';
 import { C } from './palette';
 import { casinoBoat, CHANNEL_X, FARM_DOOR, HALL_BOX, PATH_X, QUAY, TERRACE_Z, TERRACES } from './layout';
@@ -458,8 +459,6 @@ const waysLo   = lowOf(ways);
 const SHORE_Z = QUAY.z0;
 
 const KERB_H = FY - 0.01;
-// The dark openings in the casino's quay, where the channel runs under it: only while the quay's there.
-let culvert: Group;
 
 const MOUTH    = { len: 1.5, w0: 0.6, w1: 1.9 };
 const mouthMat = quietly(() => new MeshLambertMaterial({
@@ -532,12 +531,14 @@ function mouth()
     const len = z1 - z0;
     const zc  = (z0 + z1) / 2;
 
+    const inland = { len: z1 - QUAY.z1, middle: (z1 + QUAY.z1) / 2 - DOOR_Z };
+
     put({ group: ways, object: mesh({ geo: new BoxGeometry(0.6, 0.06, len), material: streamMat }), x: CHANNEL_X, y: 0.03, z: zc, into: waysLo });
     const edges: Part[] = [];
 
     for (const scale3 of [-1, 1])
     {
-        edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, zc - DOOR_Z], scale: [0.14, KERB_H, len] });
+        edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, inland.middle], scale: [0.14, KERB_H, inland.len] });
     }
 
     waysLo.add(mesh({ geo: bake(edges), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true }));
@@ -592,7 +593,7 @@ function mouth()
 
         for (const scale6 of [-1, 1])
         {
-            second.addAll(kerb({ len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: scale6 * 0.37, y: 0, z: zc - DOOR_Z }));
+            second.addAll(kerb({ len: inland.len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: scale6 * 0.37, y: 0, z: inland.middle }));
         }
 
         small.addAll(pebbles(sx1 - sx0 - 0.4, 0.5), at({ x: (sx0 + sx1) / 2 - CHANNEL_X, y: 0, z: STREAM_Z - DOOR_Z }));
@@ -608,20 +609,31 @@ function mouth()
 
         return hi;
     }, waysLo);
-
-    culvert = quietly(() =>
-    {
-        const group = new Group();
-        const dark  = new MeshLambertMaterial({ color: 0x1B2A31 });
-        group.add(new Mesh(new BoxGeometry(0.6, 0.075, 0.01), dark), new Mesh(new BoxGeometry(0.6, 0.1, 0.01), dark));
-        group.children[0].position.set(0, 0.1, QUAY.z1 + 0.005 - DOOR_Z);
-        group.children[1].position.set(0, 0.085, QUAY.z0 - 0.005 - DOOR_Z);
-
-        return group;
-    }, dice(7));
-    culvert.visible = false;
-    ways.add(culvert);
 }
+
+// The channel's edge from the quay's wall to the sea. They'd show between the quay's boards, so it's there only until the quay is.
+const seaEdges = apart(() =>
+{
+    const edges       = new Group();
+    const len         = QUAY.z1 - SHORE_Z;
+    const low: Part[] = [];
+    const stones      = new Build();
+    edges.position.z = (SHORE_Z + QUAY.z1) / 2 - DOOR_Z;
+
+    for (const side of [-1, 1])
+    {
+        low.push({ geo: G.box, at: [side * 0.37, KERB_H / 2, 0], scale: [0.14, KERB_H, len] });
+        stones.addAll(kerb({ len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: side * 0.37, y: 0, z: 0 }));
+    }
+
+    const plain = mesh({ geo: bake(low), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true });
+    const fine  = stones.mesh();
+    detail(plain, fine);
+    edges.add(plain, fine);
+
+    return edges;
+}, dice(7));
+ways.add(seaEdges);
 
 export const farmPieces = [ways, ...terracePieces, hill, house, racks];
 
@@ -641,7 +653,8 @@ export function updFarm(dt: number)
         return;
     }
 
-    culvert.visible = casinoBoat.open;
+    seaEdges.visible = !casinoBoat.open;
+    showCulvert();
     updRipples(dt);
     wheel.rotation.z += dt * 0.8;
 

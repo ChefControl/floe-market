@@ -1,6 +1,8 @@
-import { BufferGeometry, DoubleSide, Euler, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { type BufferGeometry, Euler, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { dice } from './kit';
 import { backdrop, merge, PARKED, rad } from './landscape';
+import { many } from './modelPlaces';
+import { copyOf, joined, meshesOf, partOf, pieceOf, type Solid } from './models';
 import { C } from './palette';
 import { sky } from './render';
 
@@ -8,11 +10,20 @@ const CLOUD_COUNT = 11;
 const GULLS_GONE  = 0.5;
 const CLOUDS_GONE = 0.99;
 
-const GULLS = [
+interface Gull { x: number; z: number; r: number; y: number; turn: number; at: number }
+
+const GULLS: Gull[] = [
     { x: -10, z: -25, r: 7, y: 9.5, turn: 19, at: 0 }, { x: -25, z: -35, r: 9, y: 11.5, turn: -24, at: 2.1 },
     { x: 1, z: -37, r: 6, y: 8.5, turn: 16, at: 4.0 }, { x: -41, z: -23, r: 8, y: 10.5, turn: -21, at: 5.2 },
 ];
 
+const WINGS = [{ part: 'wingLeft', side: 1 }, { part: 'wingRight', side: -1 }];
+const GLIDE = 0.2;
+const FLAP  = 1.6 / 3;
+
+const shoulders = [new Vector3(), new Vector3()];
+
+const wing     = new Matrix4();
 const matrix   = new Matrix4();
 const rotation = new Quaternion();
 const point    = new Vector3();
@@ -83,17 +94,36 @@ function hangClouds(shape: BufferGeometry)
 
 export function addGulls()
 {
-    const span = 0.6;
-    const lift = 0.2;
-    // two wings up from the body to their tips, swept back a little, and a stub of a tail
-    const wings = [[0, 0, 0.18], [0, 0, -0.14], [span, lift, -0.02], [0, 0, 0.18], [-span, lift, -0.02], [0, 0, -0.14], [0, 0, -0.14], [0.06, 0, -0.34], [-0.06, 0, -0.34]];
-    const geo   = new BufferGeometry();
-    geo.setAttribute('position', new Float32BufferAttribute(wings.flat(), 3));
-    geo.computeVertexNormals();
-    const gulls = new InstancedMesh(geo, new MeshBasicMaterial({ color: C.paper, side: DoubleSide }), GULLS.length);
-    gulls.frustumCulled = false;
-    backdrop.gulls.add(gulls);
+    const bird = copyOf('seagull');
+    backdrop.gulls.add(plumage(), ...WINGS.map(({ part }) => many('seagull', part, GULLS.length)));
+
+    for (const [i, { part }] of WINGS.entries())
+    {
+        shoulders[i].copy(partOf(bird, part).position);
+    }
+
+    for (const gulls of backdrop.gulls.children as InstancedMesh[])
+    {
+        gulls.frustumCulled = false;
+    }
 }
+
+// Beak, eyes and feet share the body's picture, and at this distance its finish too.
+function plumage()
+{
+    const [body, ...rest] = meshesOf(pieceOf('seagull', 'body')).sort((first, second) => size(second) - size(first));
+
+    for (const mesh of rest)
+    {
+        mesh.material = body.material;
+    }
+
+    const [whole] = meshesOf(joined(new Group().add(body, ...rest)));
+
+    return new InstancedMesh(whole.geometry, body.material.clone(), GULLS.length);
+}
+
+const size = ({ geometry }: Solid) => geometry.attributes.position.count;
 
 export function skyNight(factor: number)
 {
@@ -114,18 +144,42 @@ export function skyNight(factor: number)
 
 export function updGulls(time: number)
 {
-    const gulls = backdrop.gulls.children[0] as InstancedMesh;
-    GULLS.forEach((group, i) =>
+    const [bodies, ...wings] = backdrop.gulls.children as InstancedMesh[];
+
+    for (let i = 0; i < GULLS.length; i++)
     {
-        const angle = group.at + time * Math.PI * 2 / group.turn;
-        const way   = Math.sign(group.turn);
-        // flapping while this slow wave's up, gliding (wings a little raised) while it's down
-        const flapping = Math.max(0, Math.sin(time * 0.6 + group.at * 2));
-        const beat     = Math.sin(time * 9 + group.at * 5);
-        // (its nose along the way it's going, the wing on the inside of the turn down)
-        rotation.setFromEuler(lean.set(0, way > 0 ? -angle : Math.PI - angle, way * 0.35, 'YXZ'));
-        gulls.setMatrixAt(i, matrix.compose(
-            point.set(group.x + Math.cos(angle) * group.r, group.y + Math.sin(time * 0.4 + group.at) * 0.6, group.z + Math.sin(angle) * group.r), rotation, vector.set(1, 0.6 + flapping * beat * 1.6, 1)));
-    });
-    gulls.instanceMatrix.needsUpdate = true;
+        bodies.setMatrixAt(i, placeGull(GULLS[i], time));
+        const lift = wingLift(GULLS[i], time);
+
+        for (let j = 0; j < wings.length; j++)
+        {
+            wing.makeRotationZ(lift * WINGS[j].side).setPosition(shoulders[j]);
+            wings[j].setMatrixAt(i, wing.premultiply(matrix));
+        }
+    }
+
+    for (const gulls of backdrop.gulls.children as InstancedMesh[])
+    {
+        gulls.instanceMatrix.needsUpdate = true;
+    }
+}
+
+function placeGull(gull: Gull, time: number)
+{
+    const angle = gull.at + time * Math.PI * 2 / gull.turn;
+    const way   = Math.sign(gull.turn);
+    // (its nose along the way it's going, the wing on the inside of the turn down)
+    rotation.setFromEuler(lean.set(0, way > 0 ? -angle : Math.PI - angle, way * 0.35, 'YXZ'));
+    point.set(gull.x + Math.cos(angle) * gull.r, gull.y + Math.sin(time * 0.4 + gull.at) * 0.6, gull.z + Math.sin(angle) * gull.r);
+
+    return matrix.compose(point, rotation, vector.setScalar(1));
+}
+
+// Flapping while a slow wave's up, gliding while it's down. The model's own wings are in the glide.
+function wingLift(gull: Gull, time: number)
+{
+    const flapping = Math.max(0, Math.sin(time * 0.6 + gull.at * 2));
+    const beat     = Math.sin(time * 9 + gull.at * 5);
+
+    return Math.atan(GLIDE + flapping * beat * FLAP) - Math.atan(GLIDE);
 }

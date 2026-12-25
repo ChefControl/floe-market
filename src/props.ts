@@ -1,38 +1,9 @@
-import { ExtrudeGeometry, Shape } from 'three';
-import { Build, jitter, K, quietly, rbox, shade, tube } from './kit';
+import { Build, jitter, K, rbox, shade, tube } from './kit';
 import { C } from './palette';
 
 const STALL_BUILD_COUNT = 9;
 
 export const WOOD = { deck: C.deck, deck2: C.deck2, dark: C.timber, log: C.log, post: C.post, end: C.endGrain };
-
-export const FLOES = quietly(() => [0, 1, 2].map(() =>
-{
-    const shape = new Shape();
-    const count = 7 + Math.floor(jitter(0, 3));
-
-    for (let i = 0; i < count; i++)
-    {
-        const angle  = i / count * Math.PI * 2 + jitter(-0.2, 0.2);
-        const radius = jitter(0.78, 1.0);
-
-        if (i)
-        {
-            shape.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-        }
-        else
-        {
-            shape.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-        }
-    }
-
-    const slab = new ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.07, bevelSegments: 1, curveSegments: 1 });
-    slab.rotateX(-Math.PI / 2);
-    const build = new Build().add({ geo: slab, color: 0xD8EEF6, x: 0, y: -0.06, z: 0 });
-    build.add({ geo: K.dome, color: 0xF7FBFD, x: jitter(-0.15, 0.15), y: 0.1, z: jitter(-0.15, 0.15), rot: [0, jitter(0, 3), 0], scale: [0.62, 0.12, 0.5] });
-
-    return build;
-}));
 
 export function stall(len: number, depth: number, topC: number)
 {
