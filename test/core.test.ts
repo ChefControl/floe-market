@@ -6,7 +6,8 @@ import { animPerson, makeSled, Person } from '../src/characters';
 import { labelCargo } from '../src/cargo';
 import { moveFlights } from '../src/ecs/goods';
 import { carrySlot, drawGoods, fly, Holder, updArcs } from '../src/holder';
-import { painted, scene } from '../src/render';
+import { peoplePaint } from '../src/peopleModels';
+import { scene } from '../src/render';
 import { addStock, simulation } from '../src/simulation';
 import { amount, d2xz, fwd, money, pick, price, rand, randi, V } from '../src/util';
 
@@ -183,7 +184,7 @@ describe('characters', () =>
         const [one] = drawn(person);
         expect(one).toBeInstanceOf(SkinnedMesh);
         expect(one.parent).toBe(person.body);
-        expect([one.material, one.castShadow]).toEqual([painted, true]);
+        expect([one.material, one.castShadow]).toEqual([peoplePaint, true]);
         const twin = () => drawn(new Person(0x123456, 'parka', person.style))[0].geometry;
         expect(twin()).toBe(twin());
         const winter = one.geometry;
@@ -200,7 +201,7 @@ describe('characters', () =>
     {
         const person = new Person(0x123456, 'fancy').standStill();
         expect(drawn(person)).toHaveLength(6);
-        expect(drawn(person).every(mesh => !(mesh instanceof SkinnedMesh) && mesh.material === painted)).toBe(true);
+        expect(drawn(person).every(mesh => !(mesh instanceof SkinnedMesh) && mesh.material === peoplePaint)).toBe(true);
         // the body casts a shadow; the head and eyes never have
         const [shell, trim] = drawn(person).filter(mesh => mesh.parent === person.body);
         expect([shell.castShadow, trim.castShadow]).toEqual([true, false]);

@@ -262,13 +262,20 @@ did as a mesh of its own), then the body's, and the shadow pass draws from the f
 Low in the cellar, where those were too slight to cast: `limbShadows`). It's drawn there with a depth material of its
 own: three.js keys a material's shader on whether it draws a skinned mesh, and the shadow pass draws in no order. So:
 
-- **Anything worn goes in as a piece,** never as a mesh added to the body: `piece()` inside the class, `sew(mesh)` from
-  outside it (the cellar hires' patches, cellarLooks.ts), which bakes the mesh in and leaves it off the scene.
+- **Anything worn goes in as a piece,** never as a mesh added to the body: `put(part, colour, seasons)` when
+  dressing (characterClothes.ts, characterFeatures.ts), `sew(part, colour)` from outside (the cellar hires' patches,
+  cellarLooks.ts). What someone holds goes in `grips[0]` or `grips[1]`, which sit where the hands are.
+- **The parts are models** (`people.glb`, and `people-light.glb` with fewer corners for Low and the crowd), fetched by
+  peopleModels.ts. A part's name is all the code knows of it. Arms and legs are modelled for one side and mirrored.
+- **Everyone shares one material and one picture** (`peoplePaint`), which holds only light and shade. A part's colour is
+  in its corners. Nearly black colours are lifted a little (`lifted`), or the folds in them wouldn't show.
+- **Without the models** each part is a shape too small to see, so the game and the tests still know what's worn.
+  Tests that need shapes ask for boxes (`withPeople`, test/peopleShapes.ts).
 - **A bone only moves and turns what hangs from it, or sizes it evenly** (the headband popping in): the graphics
-  chip turns its corners' normals by the bone's matrix as it is, so a squashed ball's would lean. Squash the piece
-  (the toque's puff), or stretch only what has straight sides along it (the toque's band, growing taller).
-- **Hiding a group doesn't hide what hangs from it.** Take the pieces off and wear again (a disguise leaves out the
-  person's own body, head and arms: singer.ts).
+  chip turns its corners' normals by the bone's matrix as it is, so a squashed ball's would lean. Squash the piece,
+  or stretch only what has straight sides along it (the toque's band, growing taller).
+- **Hiding a group doesn't hide what hangs from it.** Take the pieces off and wear again (a disguise puts the
+  singer's on instead: characterClothes.ts).
 - **Its box is worked out where it stands** (each bone's pieces' box, moved by that bone), so `Box3.setFromObject` and
   the spotlight frame them as before; its sphere for culling is a fixed one round all they can reach.
 - **The graphics chip's copy of where their bones are** is let go by the same sweep as the clothes nobody wears

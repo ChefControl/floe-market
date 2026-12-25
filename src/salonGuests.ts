@@ -160,7 +160,7 @@ export function buildCrowd(group: Group)
         const tray = new Group();
         tray.position.set(0, -0.33, 0.07);
         tray.rotation.x = TRAY_ARM;
-        waiter.arms[0].add(tray);
+        waiter.grips[0].add(tray);
         tray.add(mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 16), material: 0xC0C6CC }));
         const trayGlasses = [[-0.07, 0], [0.07, 0.04], [0, -0.08]].map(([dx, dz]) =>
         {
@@ -279,7 +279,7 @@ function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnT
 
     // at the lips: the rim at the mouth, tipped further the emptier it is
     const tip     = 0.95 + 0.6 * (1 - level);
-    const mouth   = who.body.localToWorld(V(0, 0.98, 0.05)).addScaledVector(vector, 0.17);
+    const mouth   = who.body.localToWorld(V(0, 0.99, 0.05)).addScaledVector(vector, 0.22);
     const vector3 = UP.clone().applyAxisAngle(tmpC.crossVectors(vector, UP).normalize(), tip);
 
     return { foot: mouth.addScaledVector(vector3, -0.27), tip };

@@ -2,6 +2,7 @@ import { cellarRules } from './cellarRules';
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
+import { withPeople } from './peopleShapes';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
@@ -537,6 +538,7 @@ describe('the cooking show at the pot', () =>
     {
         const { g, plan, fight, show, run, F } = await atPot();
         const [{ Person }, cellar]             = await Promise.all([import('../src/characters'), import('../src/cellar')]);
+        await withPeople();
         fight.hire('picker');
         run(0.1);
         // the picker, straw hat and all, right in front of the prep board

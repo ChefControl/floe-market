@@ -170,8 +170,8 @@ export function flyers(): Ad
     group.add(person);
     person.arms[0].rotation.x = -0.5;
     const inHand = [{ x: 0, y: -0.36, z: 0.05 }];
-    person.arms[1].add(papers('sheet', inHand));
-    person.arms[0].add(papers('stack', inHand));
+    person.grips[1].add(papers('sheet', inHand));
+    person.grips[0].add(papers('stack', inHand));
     // a few dropped on the snow
     const dropped = [[0.6, 0.3, 0.4], [-0.5, 0.5, 1.2], [0.2, -0.6, 2.3], [-0.7, -0.3, 0.9]];
     group.add(papers('sheet', dropped.map(([x, z, turn]) => ({ x, y: 0.01, z, turn }))));

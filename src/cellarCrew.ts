@@ -1,7 +1,6 @@
-import { AdditiveBlending, type BufferGeometry, CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, Vector3 } from 'three';
+import { AdditiveBlending, CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { CY, WALL } from './cellar';
 import { BAR, FLAP } from './ecs/cellarPlan';
-import { Person } from './characters';
 import type { Role } from './fight';
 import { Build, detail, K, rbox, tube } from './kit';
 import { CRAFT, DOORS, KITCHEN, PREP } from './layout';
@@ -451,16 +450,3 @@ export const RAGS: Record<Role, [number, number]> = {
     washer:    [0x7A6650, 0x9A8A6A], salter:    [0x6B6F5E, 0xA8977A], picker:    [0x857257, 0x8A7A62],
     cook:      [0x6E5E52, 0x9C8A6A], attendant: [0x7C6A5C, 0xA8977A],
 };
-
-export const wear = ({ person, geo, color: color2, x, y, z, scale: scale2, rx = 0 }: { person: Person; geo: BufferGeometry; color: number; x: number; y: number; z: number; scale: [number, number, number]; rx?: number }) =>
-{
-    const mesh2 = mesh({ geo, material: color2, x, y, z });
-    mesh2.scale.set(...scale2);
-    mesh2.rotation.x = rx;
-    person.sew(mesh2);
-
-    return mesh2;
-};
-
-let collarGeo: TorusGeometry | null = null;
-export const COLLAR                 = () => (collarGeo ??= new TorusGeometry(0.19, 0.035, 5, 14));

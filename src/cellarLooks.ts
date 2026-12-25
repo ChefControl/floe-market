@@ -3,11 +3,10 @@ import { barFrame, parts } from './cellar';
 import { belowGround, Person } from './characters';
 import { mods } from './economy';
 import { currentFight, type Role } from './fight';
-import { apart, dice, K, quietly } from './kit';
+import { apart, dice, quietly } from './kit';
 import { CELLAR_STAGE, PREP, stage } from './layout';
 import { player } from './player';
 import { popIn } from './pop';
-import { G } from './render';
 import { dressCrew } from './ringKitchen';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
@@ -15,7 +14,7 @@ import { BANDCOLLAR_COUNT, DRESSED_AT_COUNT, DRESSED_AT_COUNT_2, UNIFORM_COUNT, 
 
 export { cellarLooks, looksOf } from './cellarMaterials';
 import { buildStreet } from './cellarStreet';
-import { COLLAR, RAGS, buildBowls, buildCrew, wear } from './cellarCrew';
+import { RAGS, buildBowls, buildCrew } from './cellarCrew';
 
 function uniform(count: number): ((role: Role) => Person) | null
 {
@@ -31,9 +30,8 @@ function uniform(count: number): ((role: Role) => Person) | null
             const [shirt, rag] = RAGS[role];
             const person       = belowGround(new Person(shirt));
             person.headband(rag);
-            // patches sewn on, front and back
-            wear({ person, geo: G.box, color: 0x5E4E3C, x: 0.09, y: 0.64, z: 0.255, scale: [0.1, 0.09, 0.02] });
-            wear({ person, geo: G.box, color: 0x9A8466, x: -0.1, y: 0.5, z: -0.27, scale: [0.11, 0.1, 0.02] });
+            person.sew('patchFront', 0x5E4E3C);
+            person.sew('patchBack', 0x9A8466);
 
             return person;
         };
@@ -56,12 +54,12 @@ function uniform(count: number): ((role: Role) => Person) | null
     {
         const person = belowGround(new Person(0xF4F6F8));
         person.headband(band);
-        wear({ person, geo: G.cyl, color: 0xF4F6F8, x: 0, y: 1.21, z: 0.02, scale: [0.18, 0.12, 0.18] });
-        wear({ person, geo: COLLAR(), color: collar, x: 0, y: 0.9, z: 0.02, scale: [1, 1, 1], rx: Math.PI / 2 });
+        person.sew('cookCap', 0xF4F6F8);
+        person.sew('collar', collar);
 
         if (count >= UNIFORM_COUNT_2)
         {
-            wear({ person, geo: K.dot, color: 0xD2AA4A, x: 0.08, y: 0.72, z: 0.265, scale: [0.035, 0.035, 0.012] });
+            person.sew('medal', 0xD2AA4A);
         }
 
         return person;

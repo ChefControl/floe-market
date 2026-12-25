@@ -280,10 +280,10 @@ export function build(): Built
             function finishBall()
             {
                 const his = paddle(C.endGrain, 0.7);
-                him.arms[0].add(his);
+                him.grips[0].add(his);
                 const yours = paddle(C.endGrain, -0.7);
                 yours.visible = false;
-                player.g.arms[0].add(yours);
+                player.g.grips[0].add(yours);
                 const ball = mesh({ geo: K.ball, material: C.tomato, x: HIM.x, y: 1.4, z: HIM.z + 0.5, cast: true });
                 ball.scale.setScalar(0.07);
                 ball.userData.noBatch = true;

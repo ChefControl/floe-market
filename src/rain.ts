@@ -412,7 +412,7 @@ function updCrying(dt: number)
     for (const tear2 of tears)
     {
         const item = (cryT / TEAR + tear2.ph) % 1;
-        tear2.m.position.set(tear2.side * (0.075 + item * 0.02), 1.03 - item * 0.2, 0.23 - item * 0.03);
+        tear2.m.position.set(tear2.side * (0.09 + item * 0.03), 1 - item * 0.16, 0.25 - item * 0.03);
     }
 
     const point = player.g.position;

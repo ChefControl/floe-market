@@ -63,16 +63,16 @@ export function meshesOf(model: Object3D)
 }
 
 // Fetches every model before the game starts, since it puts them down as it builds the world.
-export async function loadModels()
+export async function loadModels(...others: (() => Promise<void>)[])
 {
     try
     {
-        await Promise.all([...MODELS.map(loadModel), ...PICTURES.map(loadPicture)]);
+        await Promise.all([...MODELS.map(loadModel), ...PICTURES.map(loadPicture), ...others.map(load => load())]);
         allHere = true;
     }
     catch (cause)
     {
-        note(`The models are missing (npm run art), so the dock is bare: ${String(cause)}`);
+        note(`The models are missing (npm run art), so the dock is bare and nobody can be seen: ${String(cause)}`);
     }
 }
 
@@ -127,7 +127,7 @@ function glow(material: Finished, strength: number)
     }
 }
 
-function plainPicture(picture: Texture)
+export function plainPicture(picture: Texture)
 {
     picture.colorSpace = NoColorSpace;
     picture.anisotropy = SHARPEST;

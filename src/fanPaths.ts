@@ -7,7 +7,8 @@ import { crowdModel, SHIRT } from './characters';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
 import { ARENA } from './layout';
-import { painted, scene } from './render';
+import { peoplePaint } from './peopleModels';
+import { scene } from './render';
 import { crowdStyle } from './wardrobe';
 import type { XZ } from './util';
 
@@ -59,14 +60,20 @@ const allMeshes = () =>
     return result;
 };
 
+interface Half { position: number[]; color: number[]; normal: number[]; uv: number[] }
+
+const emptyHalf = (): Half => ({ position: [], color: [], normal: [], uv: [] });
+
 function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometry | null]
 {
-    const flat                        = geometry2.index ? geometry2.toNonIndexed() : geometry2;
-    const pos                         = flat.attributes.position;
-    const col                         = flat.attributes.color;
-    const out: [number[], number[]][] = [[[], []], [[], []]];
-    const shirt                       = new Color(SHIRT);
-    const near                        = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
+    const flat        = geometry2.index ? geometry2.toNonIndexed() : geometry2;
+    const pos         = flat.attributes.position;
+    const col         = flat.attributes.color;
+    const nor         = flat.attributes.normal;
+    const map         = flat.attributes.uv;
+    const out: Half[] = [emptyHalf(), emptyHalf()];
+    const shirt       = new Color(SHIRT);
+    const near        = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
 
     for (let time = 0; time < pos.count; time += 3)
     {
@@ -75,30 +82,33 @@ function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometr
 
         for (let index2 = time; index2 < time + 3; index2++)
         {
-            object[0].push(pos.getX(index2), pos.getY(index2), pos.getZ(index2));
+            object.position.push(pos.getX(index2), pos.getY(index2), pos.getZ(index2));
+            object.normal.push(nor.getX(index2), nor.getY(index2), nor.getZ(index2));
+            object.uv.push(map.getX(index2), map.getY(index2));
 
             if (isShirt)
             {
-                object[1].push(1, 1, 1);
+                object.color.push(1, 1, 1);
             }
             else
             {
-                object[1].push(col.getX(index2), col.getY(index2), col.getZ(index2));
+                object.color.push(col.getX(index2), col.getY(index2), col.getZ(index2));
             }
         }
     }
 
-    return out.map(([point, color2]) =>
+    return out.map(({ position, color, normal, uv }) =>
     {
-        if (!point.length)
+        if (!position.length)
         {
             return null;
         }
 
         const geo = new BufferGeometry();
-        geo.setAttribute('position', new Float32BufferAttribute(point, 3));
-        geo.setAttribute('color', new Float32BufferAttribute(color2, 3));
-        geo.computeVertexNormals();
+        geo.setAttribute('position', new Float32BufferAttribute(position, 3));
+        geo.setAttribute('color', new Float32BufferAttribute(color, 3));
+        geo.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
 
         return geo;
     }) as [BufferGeometry | null, BufferGeometry | null];
@@ -122,9 +132,9 @@ function withShadow(geometry2: BufferGeometry)
 
     const all = (first2: { array: ArrayLike<number> }, extra: number[]) =>
     {
-        const values2 = new Float32Array(count2 * 3 + model * 3);
+        const values2 = new Float32Array(first2.array.length + extra.length);
         values2.set(first2.array);
-        values2.set(extra, count2 * 3);
+        values2.set(extra, first2.array.length);
 
         return values2;
     };
@@ -132,6 +142,7 @@ function withShadow(geometry2: BufferGeometry)
     out.setAttribute('position', new Float32BufferAttribute(all(pos, point), 3));
     out.setAttribute('color', new Float32BufferAttribute(all(col, new Array<number>(model * 3).fill(0)), 3));
     out.setAttribute('normal', new Float32BufferAttribute(all(nor, new Array<number>(model * 3).fill(0)), 3));
+    out.setAttribute('uv', new Float32BufferAttribute(all(geometry2.attributes.uv, new Array<number>(model * 2).fill(0)), 2));
     out.setDrawRange(0, count2);
     geometry2.dispose();
 
@@ -158,7 +169,7 @@ let fanPaint: { plain: MeshLambertMaterial; shirts: MeshLambertMaterial } | null
 
 export function makeLooks()
 {
-    fanPaint ??= quietly(() => ({ plain: painted.clone(), shirts: painted.clone() }), dice(0xFA45));
+    fanPaint ??= quietly(() => ({ plain: peoplePaint.clone(), shirts: peoplePaint.clone() }), dice(0xFA45));
     looks = Array.from({ length: LOOKS }, (_, factor) =>
     {
         const person = crowdModel(crowdStyle(100_000 + factor), factor % 2 ? 'hooligan' : 'yakuza');

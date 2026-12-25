@@ -2,6 +2,7 @@ import { cellarRules } from './cellarRules';
 import { BoxGeometry, type InstancedMesh, Mesh, type Object3D, type PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
+import { withPeople } from './peopleShapes';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
@@ -271,6 +272,7 @@ describe('stage 3, Low and High', () =>
         expect(casters()).toBe(onHigh);
         expect(hire.limbShadows).toBe(true);
         hire.removeFromParent();
+        await withPeople();
         // a boss's crowd: their shadows from a plainer copy on High (after their own shape), none on Low
         const { ringGong } = await cellarRules();
         ringGong();

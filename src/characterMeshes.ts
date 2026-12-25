@@ -1,5 +1,6 @@
-import { type Bone, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DetachedBindMode, Matrix3, Matrix4, Mesh, MeshDepthMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Vector3, type Vector4 } from 'three';
-import { painted, scene } from './render';
+import { type Bone, Box3, BufferAttribute, BufferGeometry, Color, DetachedBindMode, Matrix3, Matrix4, Mesh, MeshDepthMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3, type Vector4 } from 'three';
+import { peoplePaint } from './peopleModels';
+import { scene } from './render';
 import type { Season } from './season';
 import { rng } from './wardrobe';
 
@@ -12,76 +13,19 @@ export const characterMeshesState = {
     {
         dressed = value;
     },
-    get coarsening()
-    {
-        return coarsening;
-    },
-    set coarsening(value)
-    {
-        coarsening = value;
-    },
 };
 const IS_LIMB_SECOND_LIMIT = 4;
 const INDEX_VERTS_LIMIT    = 65535;
 const UPDATE_STEP_COUNT    = 16;
+const WHOLE                = 65535;
+const DARKEST              = 96;
+const LIFT                 = 1.5;
 export const PARKAS        = [0xF2B33D, 0x7A6FF0, 0x3FA37C, 0xE85D75, 0x5B8DEF, 0xF08A4B, 0x9B5DE5, 0x2EC4B6];
 export const SUITS         = [0x22303C, 0x3B3F6B, 0x5A2E3A, 0x2F4A44, 0x4A4F57];
 export type Look = 'parka' | 'fancy' | 'chef' | 'farmer' | 'waiter' | 'yakuza' | 'hooligan';
 // ---------- seasonal clothes ----------
 export const ALL: Season[] = ['winter', 'spring', 'summer', 'fall'];
 let dressed                = 0;
-export const hairGeo       = new SphereGeometry(0.216, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.46);
-export const capGeo        = new SphereGeometry(0.217, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.4);
-export const beanieGeo     = new SphereGeometry(0.222, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.44);
-export const cuffGeo       = new TorusGeometry(0.205, 0.04, 6, 18);
-export const brimGeo       = new BoxGeometry(0.2, 0.016, 0.11);
-export const lensGeo       = new BoxGeometry(0.085, 0.05, 0.02);
-export const scarfGeo      = new TorusGeometry(0.19, 0.065, 6, 14);
-// Low graphics (graphics.ts): bare forearms and shins in summer, as blocks over the arm and leg.
-export const forearmBoxGeo = new BoxGeometry(0.106, 0.17, 0.126);
-export const shinBoxGeo    = new BoxGeometry(0.136, 0.125, 0.156);
-export const headbandGeo   = new TorusGeometry(0.195, 0.022, 6, 18);
-// The crowd's hair, hats and the like (wardrobe.ts). The head is a 0.2 sphere at (0, 1.03, 0.05); +z is the face.
-export const curlsGeo       = new SphereGeometry(0.245, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
-export const bobGeo         = new SphereGeometry(0.226, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
-export const fringeGeo      = new SphereGeometry(0.212, 14, 6, Math.PI / 2 + 1, Math.PI * 2 - 2, Math.PI * 0.42, Math.PI * 0.18);
-export const beardGeo       = new SphereGeometry(0.209, 14, 8, Math.PI / 2 - 1.3, 2.6, Math.PI * 0.52, Math.PI * 0.32);
-export const rimGeo         = new TorusGeometry(0.036, 0.008, 4, 12);
-export const aliceGeo       = new TorusGeometry(0.224, 0.018, 6, 16, Math.PI);
-export const domeGeo        = new SphereGeometry(0.2, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
-export const skirtGeo       = new CylinderGeometry(0.29, 0.37, 0.28, 14);
-export const pearlsGeo      = new TorusGeometry(0.2, 0.02, 6, 20);
-export const furGeo         = new TorusGeometry(0.212, 0.05, 6, 18);
-export const INK            = 0x1B2733;
-export const INSIDE         = 0x5A1E24;
-export const archGeo        = new TorusGeometry(1, 0.3, 4, 12, Math.PI);
-export const halfDiscGeo    = new CylinderGeometry(1, 1, 1, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
-const tube                  = (top: number, bottom: number, height2: number) => new CylinderGeometry(top, bottom, height2, 8, 1, true);
-export const sleeveGeo      = tube(0.06, 0.052, 0.3);
-export const shortSleeveGeo = tube(0.068, 0.064, 0.12);
-export const bareArmGeo     = tube(0.043, 0.039, 0.27);
-export const trouserGeo     = tube(0.066, 0.057, 0.27);
-export const shinGeo        = tube(0.062, 0.057, 0.13);
-export const ballGeo        = new SphereGeometry(1, 7, 5);
-export const dotGeo         = new SphereGeometry(1, 6, 4);
-export const shoeGeo        = new SphereGeometry(1, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-export const bootGeo        = tube(0.068, 0.064, 0.11);
-export const bootCuffGeo    = new TorusGeometry(0.068, 0.02, 5, 10);
-export const shoulderGeo    = new SphereGeometry(0.22, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-// Rings round the body (its hem, a sash): the same ten sides as the body, so they sit flat on it.
-export const ringGeo = new CylinderGeometry(1, 1, 1, 10, 1, true);
-export const SLOPE   = Math.atan2(0.08, 0.6);
-export const DENIM   = 0x3D5A80;
-
-export function bodyZ(x: number, y: number, slim = 1)
-{
-    const radius2 = (0.3 - (y - 0.3) * 0.08 / 0.6) * slim;
-    const seg     = Math.PI / 5;
-    const angle   = Math.asin(Math.max(-1, Math.min(1, x / radius2)));
-    const off     = ((angle % seg) + seg) % seg - seg / 2;
-
-    return radius2 * Math.cos(seg / 2) / Math.cos(off) * Math.cos(angle);
-}
 
 export function shade(color2: number, factor: number)
 {
@@ -90,26 +34,22 @@ export function shade(color2: number, factor: number)
     return ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 
-export function mix(color2: number, to: number, factor: number)
+// The picture darkens the folds, so a colour that's nearly black starts a little lighter.
+export function lifted(color: number)
 {
-    const ch = (scale2: number) => Math.round(((color2 >> scale2) & 255) * (1 - factor) + ((to >> scale2) & 255) * factor);
+    const brightest = Math.max(color >> 16, (color >> 8) & 255, color & 255);
 
-    return ch(16) << 16 | ch(8) << 8 | ch(0);
+    return brightest > 0 && brightest < DARKEST ? shade(color, Math.min(LIFT, DARKEST / brightest)) : color;
 }
 
 export const NOT_SUMMER: Season[] = ['winter', 'spring', 'fall'];
 
-export const LIMBS = {
-    sleeve:      sleeveGeo, shortSleeve: shortSleeveGeo, bareArm:     bareArmGeo, trouser:     trouserGeo, shin:        shinGeo,
-    hand:        ballGeo, shoe:        shoeGeo, boot:        bootGeo,
-};
-
 export interface Piece {
-    geo:      BufferGeometry;
-    c:        number;
-    o:        Object3D;
-    // Clothes, hair and the like: worn in these seasons only, and not under a disguise.
-    seasons?: Season[];
+    part:    string;
+    geo:     BufferGeometry;
+    c:       number;
+    o:       Object3D;
+    seasons: Season[];
 
     bone: number;
 }
@@ -199,6 +139,7 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
     const pos                         = new Float32Array(verts * 3);
     const nor                         = new Int8Array(verts * 3);
     const col                         = new Uint8Array(verts * 3);
+    const map                         = new Uint16Array(verts * 2);
     const index                       = verts > INDEX_VERTS_LIMIT ? new Uint32Array(idx) : new Uint16Array(idx);
     const bone                        = skin ? new Uint8Array(verts * 4) : null;
     const weight                      = skin ? new Uint8Array(verts * 4) : null;
@@ -216,6 +157,7 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
         geometry2.setAttribute('position', new BufferAttribute(pos, 3));
         geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
         geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
+        geometry2.setAttribute('uv', new BufferAttribute(map, 2, true));
 
         if (bone)
         {
@@ -234,6 +176,7 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
             {
                 const position2       = piece2.geo.attributes.position;
                 const normal2         = piece2.geo.attributes.normal;
+                const picture         = piece2.geo.attributes.uv;
                 const bufferAttribute = piece2.geo.index!;
                 const matrix2         = ats[j];
                 nm.getNormalMatrix(matrix2);
@@ -275,9 +218,19 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
                     }
                 };
 
+                putPicture({ map, picture, at });
                 applyBase();
             }
         }
+    }
+}
+
+function putPicture({ map, picture, at }: { map: Uint16Array; picture: BufferGeometry['attributes'][string]; at: number })
+{
+    for (let i = 0; i < picture.count; i++)
+    {
+        map[(at + i) * 2] = Math.round(picture.getX(i) * WHOLE);
+        map[(at + i) * 2 + 1] = Math.round(picture.getY(i) * WHOLE);
     }
 }
 
@@ -393,7 +346,7 @@ export class Jointed extends SkinnedMesh
     private readonly box = new Box3();
     constructor(private readonly at: (Object3D | undefined)[])
     {
-        super(NOTHING, painted);
+        super(NOTHING, peoplePaint);
         this.bindMode = DetachedBindMode;
         this.skeleton = new Joints(at);
         this.castShadow = this.receiveShadow = true;
@@ -461,9 +414,4 @@ Object.defineProperty(Jointed.prototype, 'boundingBox', { get(this: Jointed)
     return this.boxWhereStands();
 }, set()
 {} });
-export const BAND      = new TorusGeometry(0.24, 0.035, 6, 18);
-export const indices   = (pieces: Piece[]) => pieces.reduce((total, point) => total + point.geo.index!.count, 0);
-export const SUIT_LEGS = 0x1E1F26;
-export const STRIPE    = 0xEDEAE2;
-let coarsening         = false;
-export const coarser   = new Map<BufferGeometry, BufferGeometry>();
+export const indices = (pieces: Piece[]) => pieces.reduce((total, point) => total + point.geo.index!.count, 0);

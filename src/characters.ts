@@ -6,10 +6,7 @@ import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';
 import { characterMeshesState, type Look } from './characterMeshes';
 
-export { PARKAS, SUITS, type Look, shade, LIMBS, type Piece, updBakes, bakesKept } from './characterMeshes';
-import './characterDetail';
-import './characterClothes';
-import './characterFeatures';
+export { PARKAS, SUITS, type Look, shade, type Piece, updBakes, bakesKept } from './characterMeshes';
 import { Person } from './person';
 
 export { Person } from './person';
@@ -65,9 +62,7 @@ export const SHIRT       = 0xFF00FF;
 export function crowdModel(style: Style, look: Look)
 {
     const count3 = characterMeshesState.dressed;
-    characterMeshesState.coarsening = true;
-    const person = new Person(SHIRT, look, style);
-    characterMeshesState.coarsening = false;
+    const person = new Person(SHIRT, look, style).inCrowd();
     characterMeshesState.dressed = count3;
 
     return person;
