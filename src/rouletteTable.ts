@@ -439,7 +439,7 @@ const pad = gamePad({
         ask:  elementById('rouletteAsk'),
     },
     view: {
-        at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z - 0.02), from: V(0, 1.7, 1).normalize(), wide: 1.6, tall: 1.25,
+        at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z + 0.02), from: V(0, 1.55, 1).normalize(), wide: 1.9, tall: 1.9,
     } });
 
 export function enableRoulette()

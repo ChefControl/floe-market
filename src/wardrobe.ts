@@ -77,6 +77,11 @@ const FURS          = [0xF8FAFC, 0xF8FAFC, 0xEDE3D0, 0xC9BBA5];
 
 const MOUTHS: Mouth[] = ['none', 'none', 'smile', 'smile', 'grin', 'tongue', 'o', 'flat', 'smirk'];
 
+const NO_HAT = ['bare', 'shades'];
+
+// From above nobody can tell these two apart.
+const STRAW_HATS = ['straw', 'sunhat'];
+
 // ---------- the men's wardrobe ----------
 const MEN = {
     cuts:   ['short', 'short', 'quiff', 'curly', 'bald'] as Cut[],
@@ -130,18 +135,21 @@ export const rng = seededLuck;
 
 let people = 0;
 
-export const crowd = () => crowdStyle(++people);
+// `front` is who they queue up behind, whose hat and its colour they never wear, in any season.
+export const crowd = (front?: Style) => crowdStyle(++people, front);
 
-export function crowdStyle(count: number): Style
+export function crowdStyle(count: number, front: Partial<Style> = {}): Style
 {
     const callback = rng(count * 0x9E3779B9);
     const one      = <Item>(first: readonly Item[]) => first[Math.floor(callback() * first.length)];
     const woman    = callback() < WOMAN_CALLBACK_THRESHOLD;
     const winner   = woman ? WOMEN : MEN;
+    const other    = (colours: readonly number[], worn?: number) => one(colours.filter(colour => colour !== worn));
+    const hatOf    = <Item extends string>(hats: readonly Item[], worn?: Item) => one(hats.filter(hat => !isSameHat(hat, worn)));
     const skin     = Math.floor(callback() * SKINS.length);
     const old      = callback() < OLD_CALLBACK_THRESHOLD;
     let cut        = one(winner.cuts);
-    const winter   = one(winner.winter);
+    const winter   = hatOf(winner.winter, front.winter);
 
     if (old && !woman && callback() < CROWD_STYLE_CALLBACK_THRESHOLD)
     {
@@ -152,15 +160,15 @@ export function crowdStyle(count: number): Style
     {
         if (winter === 'trapper')
         {
-            return one(MEN.trappers);
+            return other(MEN.trappers, front.winterC);
         }
 
         if (winter === 'earmuffs')
         {
-            return one(CAPS);
+            return other(CAPS, front.winterC);
         }
 
-        return one(KNITS);
+        return other(KNITS, front.winterC);
     };
 
     return {
@@ -174,14 +182,14 @@ export function crowdStyle(count: number): Style
         skirt:   woman && callback() < CROWD_STYLE_CALLBACK_THRESHOLD_2 ? one(WOMEN.skirts) : null,
         height:  winner.height[0] + callback() * (winner.height[1] - winner.height[0]),
         winter,
-        spring:  one(winner.spring),
-        summer:  one(winner.summer),
-        fall:    one(winner.fall),
+        spring:  hatOf(winner.spring, front.spring),
+        summer:  hatOf(winner.summer, front.summer),
+        fall:    hatOf(winner.fall, front.fall),
         fur:     one(FURS),
         winterC: chooseWinterC(),
-        springC: one(CAPS),
+        springC: other(CAPS, front.springC),
         summerC: one(KNITS),
-        fallC:   woman ? one(KNITS) : one([...KNITS, ...MEN.caps]),
+        fallC:   other(woman ? KNITS : [...KNITS, ...MEN.caps], front.fallC),
         scarfC:  one(KNITS),
         hat:     one(winner.hats),
         hatC:    one(woman ? WOMEN.hatC : MEN.hatC),
@@ -192,6 +200,16 @@ export function crowdStyle(count: number): Style
         shoes:   one(winner.shoes),
         cheeks:  one(winner.cheeks),
     };
+}
+
+export function isSameHat(hat: string, other: string | undefined)
+{
+    if (other === undefined || NO_HAT.includes(hat))
+    {
+        return false;
+    }
+
+    return hat === other || (STRAW_HATS.includes(hat) && STRAW_HATS.includes(other));
 }
 
 export function plain(count: number): Style

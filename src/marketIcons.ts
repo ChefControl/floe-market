@@ -228,49 +228,6 @@ export function car(context: Ctx)
     }
 }
 
-export function roulette(context: Ctx)
-{
-    solid(context, '#6B3E26', () => dot({ context, x: 0, y: 0, radius: 44 }));
-    const count = 14;
-    const seg   = TAU / count;
-
-    for (let i = 0; i < count; i++)
-    {
-        const chooseFlat = (): string =>
-        {
-            if (i === 0)
-            {
-                return '#2E9E49';
-            }
-
-            if (i % 2)
-            {
-                return '#D8394B';
-            }
-
-            return '#22303C';
-        };
-
-        flat(context, chooseFlat(), () =>
-        {
-            context.moveTo(0, 0);
-            context.arc(0, 0, 38, i * seg - Math.PI / 2 - seg / 2, i * seg - Math.PI / 2 + seg / 2);
-            context.closePath();
-        });
-    }
-
-    solid(context, '#C3875D', () => dot({ context, x: 0, y: 0, radius: 23 }));
-    line({ context, color: GOLD, width: 4, path:  () =>
-    {
-        context.moveTo(-14, 0);
-        context.lineTo(14, 0);
-        context.moveTo(0, -14);
-        context.lineTo(0, 14);
-    } });
-    solid(context, GOLD, () => dot({ context, x: 0, y: 0, radius: 6 }));
-    solid(context, '#fff', () => dot({ context, x: 22, y: -22, radius: 5 }));
-}
-
 export function scooter(context: Ctx)
 {
     bar({ context, color: GOLD, width: 8, path:  () =>

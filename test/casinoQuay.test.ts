@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { runSeasons } from '../src/ecs/season';
 import { corners, meshes, SPRING, WINTER } from './scenery';
 
-const PARTS = [['body', 'Wood'], ['culvert', 'Plain'], ['sign', 'Plain'], ['signBack', 'Plain'], ['snow', 'Snow']];
+const PARTS = [['body', 'Wood'], ['culvert', 'Plain'], ['sign', 'Plain'], ['signBack', 'Plain'], ['snow', 'Snow'], ['light', 'Lamp']];
 
 function quayModel()
 {

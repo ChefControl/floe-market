@@ -281,6 +281,9 @@ describe('the casino boat', () =>
         expect(game2.player.g.legs[0].rotation.x).toBeCloseTo(-1.45);
         expect(room.restroomView().tears).toBeGreaterThan(0);
         expect(room.restroomView().puddle).toBeGreaterThan(0.3);
+        // and stays inside the walls
+        const WALL = 0.07;
+        expect(room.restroomView().puddle).toBeLessThan(room.PUDDLE.x - STALL.x0 - WALL);
         expect(said).toContain('My $25…');
         // pressing does nothing while they're in there, but moving would get them out early (another test)
         expect(elementById('tearsMsg').textContent).toBe('Let it all out… 😢');

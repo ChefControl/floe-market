@@ -5,8 +5,9 @@ import { apart, dice } from './kit';
 import { DECKS, QUAY, SHIP } from './layout';
 import { inFrontOf, placed, standing, still } from './modelPlaces';
 import { copyOf, partOf } from './models';
+import { lightQuay } from './quayShine';
 import { canvasTex, FONT } from './render';
-import { FY } from './util';
+import { FY, V } from './util';
 
 const QUAY_LUCK = 0x9A17;
 
@@ -40,12 +41,13 @@ export const BOLLARDS_X = Array.from({ length: BOLLARDS.count }, (_, i) => QUAY.
 
 // No two in a row stand the same way round.
 const TURN = 2.3;
+const UP   = V(0, 1, 0);
 
 let culvert: Object3D | null = null;
 
 export function buildQuay()
 {
-    return apart(() =>
+    const quay = apart(() =>
     {
         const group = piece(MIDDLE.x, MIDDLE.z);
         group.add(stones(), inARow('quayBollard', BOLLARDS_X, { y: KERB_TOP, z: KERB_Z }), inARow('quayLampPost', LAMPS_X, { y: FY, z: LAMPS_Z }));
@@ -53,6 +55,18 @@ export function buildQuay()
 
         return group;
     }, dice(QUAY_LUCK));
+
+    lightQuay(quay, apart(lampsLit, dice(QUAY_LUCK)));
+
+    return quay;
+}
+
+// Where the light of each lamp comes from: its model's own mark.
+function lampsLit()
+{
+    const { x, y, z } = partOf(copyOf('quayLampPost'), 'light').position;
+
+    return LAMPS_X.map((place, i) => V(x, y, z).applyAxisAngle(UP, i * TURN).add(V(place, FY, LAMPS_Z)));
 }
 
 // The dark openings where the farm's channel runs under the quay: only once there's a farm.

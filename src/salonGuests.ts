@@ -5,13 +5,13 @@ import { leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, Person } from './characters';
 import { easeInOut } from './ecs/ease';
-import { apart, dice as diceOf } from './kit';
+import { apart, dice as diceOf, rbox } from './kit';
 import { placed, still } from './modelPlaces';
-import { copyIn, copyOf, joined, meshesOf, partOf } from './models';
+import { copyIn, copyOf, joined, meshesOf, partOf, without } from './models';
 import { simulation } from './simulation';
 import { SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
-import { canvasTex, scene } from './render';
+import { canvasTex, mesh, scene } from './render';
 import { drawReels, REELS_PX, slotMachines } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
 import { V } from './util';
@@ -46,7 +46,7 @@ const SHELF_START = 0.2;
 
 function buildBar(group: Group)
 {
-    group.add(...apart(() => [counter(), bottles(), palms()], diceOf(BAR_LUCK)));
+    group.add(...apart(() => [counter(), bottles(), palms(), step()], diceOf(BAR_LUCK)));
 }
 
 function counter()
@@ -79,14 +79,63 @@ function bottles()
         }
     }
 
-    const rows = joined(all);
+    return shadowless(joined(all));
+}
 
-    for (const row of meshesOf(rows))
+function shadowless(model: Group)
+{
+    for (const part of meshesOf(model))
     {
-        row.castShadow = false;
+        part.castShadow = false;
     }
 
-    return rows;
+    return model;
+}
+
+// ---------- the bartenders ----------
+const SHAKER_LUCK = 0x5A4E;
+// Seen over the counter, their heads between the shelves and their headbands' ends between the bottles.
+const BEHIND = { x: BAR.x - 0.52, up: 0.54, zs: [-1.1, 1.3] };
+const AISLE  = { x: SALON.x0 + 0.61, wide: 0.5, ends: 0.15, wood: 0x4A2416 };
+// From between their feet: the glass being polished, and the shaker, leaning over to their right.
+const POLISHED = { size: 1.4, y: 0.58, z: 0.34, stem: 0.075 };
+const WIPE     = { x: -0.1, y: 0.21, z: 0.02, round: 0.03, speed: 5 };
+const SHAKEN   = { size: 1.3, y: 0.65, z: 0.34, lean: 0.5, far: 0.04, speed: 16, turns: 0.9 };
+
+// Along the aisle, its edges under the counter and the back bar.
+function step()
+{
+    const long  = BAR.z1 - BAR.z0 - 2 * AISLE.ends;
+    const plank = mesh({ geo: rbox({ width: AISLE.wide, height: BEHIND.up, depth: long }), material: AISLE.wood });
+    plank.receiveShadow = true;
+
+    return placed(plank, { x: AISLE.x, y: UPPER + BEHIND.up / 2, z: (BAR.z0 + BAR.z1) / 2 });
+}
+
+function handOver([polisher, mixer]: Person[])
+{
+    const glass  = without(flute(POLISHED.size).g, 'wine');
+    const shaker = shadowless(copyIn('barBottle', 'gold'));
+    shaker.scale.setScalar(SHAKEN.size);
+    shaker.rotation.z = SHAKEN.lean;
+    polisher.body.add(placed(glass, { x: 0, y: POLISHED.y, z: POLISHED.z }));
+    mixer.body.add(shaker);
+
+    return shaker;
+}
+
+// One wipes round and round the glass he holds by its stem, the other shakes a cocktail now and then, a hand at each end.
+export function tendBar({ bartenders, shaker }: ReturnType<typeof buildCrowd>, clock: number)
+{
+    const [polisher, mixer] = bartenders;
+    const round             = clock * WIPE.speed;
+    reach(polisher, 1, held.set(0, POLISHED.y + POLISHED.stem, POLISHED.z));
+    reach(polisher, 0, held.set(WIPE.x + Math.cos(round) * WIPE.round, POLISHED.y + WIPE.y + Math.sin(round) * WIPE.round, POLISHED.z + WIPE.z));
+
+    const isShaking = Math.sin(clock * SHAKEN.turns) > 0;
+    shaker.position.set(0.05, SHAKEN.y + (isShaking ? Math.sin(clock * SHAKEN.speed) * SHAKEN.far : 0), SHAKEN.z);
+    reach(mixer, 1, held.set(0.05, shaker.position.y + 0.03, SHAKEN.z));
+    reach(mixer, 0, held.set(-0.1, shaker.position.y + 0.27, SHAKEN.z));
 }
 
 // In the restroom's corner, leaning out of it towards the light.
@@ -99,6 +148,77 @@ interface Machine { i: number; lever: Object3D; ctx: CanvasRenderingContext2D; t
 export const SPINS                                                    = [{ at: 0.35, len: 3.8 }, { at: 5.35, len: 3.55 }, { at: 9.75, len: 3.7 }];
 export const STOPS                                                    = [0.56, 0.78, 1];
 export const onGuestPull: ((machine: number, spin: number) => void)[] = [];
+// Which way the guests face: their drinks and levers before them, and their faces to the room's open side, where they're seen from.
+const AT_MACHINE = { off: 0.7, faces: 1.2 };
+const FAN_FACES  = 1;
+const DRINK_LUCK = 0xD21;
+// How far an arm is forward and out to the side. Arms don't bend, and a guest's never leaves their side by more than about 35 degrees.
+interface Hang { lift: number; out: number }
+const LOOSE: Hang = { lift: 0, out: 0.12 };
+const LAP: Hang   = { lift: 0.3, out: 0.28 };
+const LOW: Hang   = { lift: 0.14, out: 0.24 };
+// Each sits their own way. Whoever has no glass in their left hand has put it on the bar.
+const ON_STOOL = [
+    { faces: -0.55, right: LOOSE, left: LAP, hasGlass: true },
+    { faces: -0.45, right: LAP, left: LAP, hasGlass: false },
+    { faces: -0.5, right: LAP, left: LOW, hasGlass: true },
+];
+const ON_BAR = { x: BAR.x + 0.2, y: 1.11, z: -0.3 };
+// Now and then they nod to the bartender, and the hand with the glass comes up a little.
+const NOD = { lean: 0.09, lift: 0.08 };
+
+export const NOD_S = 1.2;
+// How far forward their legs hang, under their coats.
+export const LEGS_HANG = 0.4;
+
+interface Drinker { p: Person; glass: Group; way: typeof ON_STOOL[number]; t: number }
+
+export function sit({ p: person, glass, way, t: time }: Drinker)
+{
+    const nod = time < 0 ? Math.sin(Math.PI * Math.min(1, -time / NOD_S)) : 0;
+    person.body.rotation.x = NOD.lean * nod;
+    hang(person, 0, way.right);
+    hang(person, 1, way.left);
+
+    if (way.hasGlass)
+    {
+        person.arms[1].rotation.x -= NOD.lift * nod;
+        keepUpright(glass, person.arms[1]);
+    }
+}
+
+function hang({ arms }: Person, side: number, { lift, out }: Hang)
+{
+    arms[side].rotation.set(-lift, 0, side === 0 ? -out : out);
+}
+
+// Held by its stem, however the arm hangs.
+function keepUpright(glass: Group, arm: Group)
+{
+    glass.quaternion.copy(arm.quaternion).invert();
+    glass.position.copy(IN_GRIP).addScaledVector(leaning.copy(UP).applyQuaternion(glass.quaternion), -STEM);
+}
+
+// A slot player leans in as the lever goes down.
+const PULL = { lean: 0.05, arm: { lift: 0.34, out: 0.12 } };
+
+export function standAtMachine(person: Person, isPulling: boolean)
+{
+    hang(person, 0, isPulling ? PULL.arm : LOW);
+    hang(person, 1, LOOSE);
+    person.body.rotation.x = isPulling ? PULL.lean : 0;
+}
+
+// Hops for a win, arms by their sides.
+const HOP = { high: 0.08, speed: 11 };
+
+export function hop(person: Person, time: number)
+{
+    hang(person, 0, LOW);
+    hang(person, 1, LOW);
+    person.body.position.y += Math.abs(Math.sin(time * HOP.speed)) * HOP.high;
+}
+
 interface Gambler { p: Person; m: Machine; wait: number; t: number; joy: number; say: ReturnType<typeof speaker> }
 
 export function buildCrowd(group: Group)
@@ -113,7 +233,7 @@ export function buildCrowd(group: Group)
 
         return { ctx, tex, pos };
     });
-    const row = slotMachines(ROW.zs, screens.map(screen => screen.tex));
+    const row = slotMachines(ROW.zs.map((z, i) => ({ x: z, z: ROW.out[i], turn: ROW.turn })), screens.map(screen => screen.tex));
     row.g.position.set(ROW.x, UPPER, 0);
     row.g.rotation.y = -Math.PI / 2;
     group.add(row.g);
@@ -121,31 +241,43 @@ export function buildCrowd(group: Group)
     const gamblers: Gambler[] = [0, 1].map((model, i) =>
     {
         const person = guest({ index: i });
-        person.position.set(ROW.x - 0.75, UPPER, ROW.zs[model]);
-        person.rotation.y = Math.PI / 2;
+        person.position.set(ROW.x - ROW.out[model] - AT_MACHINE.off * Math.cos(ROW.turn), UPPER, ROW.zs[model] + AT_MACHINE.off * Math.sin(ROW.turn));
+        person.rotation.y = AT_MACHINE.faces;
         group.add(person);
 
         return { p: person, m: machines[model], wait: 1 + i * 1.7, t: 0, joy: 0, say: speaker(person, 2.1) };
     });
-    // the bar: two bartenders behind it, one polishing a glass and one shaking a cocktail, and guests on three stools
-    const bartenders = [-1.1, 1.3].map(z =>
+    // the bar: two bartenders on a step behind it, one polishing a glass and one shaking a cocktail, and guests on three stools
+    const bartenders = BEHIND.zs.map(z =>
     {
         const person = allYear(new Person(0x1F1F1F, 'waiter')).standStill();
-        person.position.set(BAR.x - 0.5, UPPER, z);
+        person.position.set(BEHIND.x, UPPER + BEHIND.up, z);
         person.rotation.y = Math.PI / 2;
         group.add(person);
 
         return person;
     });
+    const shaker   = apart(() => handOver(bartenders), diceOf(SHAKER_LUCK));
     const drinkers = [0, 2, 3].map((factor, i) =>
     {
         const person = guest({ index: i + 4 });
         const z      = BAR.stools[factor];
         person.position.set(STOOL_X, UPPER + 0.42, z);
-        person.rotation.y = -Math.PI / 2;
+        const way = ON_STOOL[i];
+        person.rotation.y = way.faces;
         group.add(person);
+        const glass = apart(() => flute(SIZES.hand).g, diceOf(DRINK_LUCK + i));
 
-        return { p: person, t: 2 + i * 2.5 };
+        if (way.hasGlass)
+        {
+            person.grips[1].add(glass);
+        }
+        else
+        {
+            group.add(placed(glass, { x: ON_BAR.x, y: UPPER + ON_BAR.y, z: z + ON_BAR.z }));
+        }
+
+        return { p: person, glass, way, t: 2 + i * 2.5 };
     });
     // a waiter carrying a tray of champagne up and down along the windows, who stops to serve the player a glass
     const waiter = allYear(new Person(0x24476B, 'waiter'));
@@ -175,14 +307,14 @@ export function buildCrowd(group: Group)
                 scene.add(item.g);
             }
 
-            // a guest at the end of the roulette table, watching the wheel, who cheers when the player wins
+            // a guest at the corner of the roulette table, watching whoever plays, who cheers when the player wins
             const fan = guest({ index: 7 });
             fan.position.set(FAN.x, UPPER, FAN.z);
-            fan.rotation.y = Math.PI / 2;
+            fan.rotation.y = FAN_FACES;
             group.add(fan);
             const fanSay     = speaker(fan, 2.1);
             const crowdState = {
-                machines, gamblers, bartenders, drinkers, waiter, tray, trayGlasses, glass, his, fan, fanSay, clap:       0,
+                machines, gamblers, bartenders, shaker, drinkers, waiter, tray, trayGlasses, glass, his, fan, fanSay, clap:       0,
                 waiterSay:  speaker(waiter, 1.75), hic:        speaker(player.g, 1.75), hicT:       0,
                 clinked:    false, isDrinking: false, drunk:      null as { isTipsy: boolean } | null,
             };
@@ -215,13 +347,8 @@ export const TRAY_ARM = 1.6;
 // ---------- champagne ----------
 function flute(size: number)
 {
-    const glass = copyOf('champagneFlute');
+    const glass = shadowless(copyOf('champagneFlute'));
     glass.scale.setScalar(size);
-
-    for (const mesh of meshesOf(glass))
-    {
-        mesh.castShadow = false;
-    }
 
     return { g: glass, wine: partOf(glass, 'wine') };
 }
@@ -254,6 +381,8 @@ export const sipBtn    = document.getElementById('sip') as HTMLButtonElement;
 const tmpA             = new Vector3();
 const tmpB             = new Vector3();
 const tmpC             = new Vector3();
+const held             = new Vector3();
+const leaning          = new Vector3();
 const UP               = new Vector3(0, 1, 0);
 export const waiterAt  = (color2: ReturnType<typeof buildCrowd>) => tmpB.set(SHIP.x + color2.waiter.position.x, UPPER, SHIP.z + color2.waiter.position.z);
 // (E pours one too: it's the panel's main button. Esc turns the waiter down till the player steps away.)
@@ -309,7 +438,7 @@ function holdGlass({ who, side, glass, foot, tip, grip }: { who: Person; side: n
     const axis   = tmpC.crossVectors(vector, UP).normalize();
     glass.position.copy(foot);
     glass.quaternion.setFromAxisAngle(axis, tip);
-    reach(who, side, UP.clone().applyQuaternion(glass.quaternion).multiplyScalar(grip).add(foot));
+    reach(who, side, who.body.worldToLocal(UP.clone().applyQuaternion(glass.quaternion).multiplyScalar(grip).add(foot)));
 
     if (tip > LEANS_BACK)
     {
@@ -317,12 +446,12 @@ function holdGlass({ who, side, glass, foot, tip, grip }: { who: Person; side: n
     }
 }
 
-// Turns the arm until its hand points at `target`. The hand is out to the side of the shoulder, not straight below it.
+// Turns the arm until its hand points at `target`, from between the feet. The hand is out to the side of the shoulder.
 function reach(who: Person, side: number, target: Vector3)
 {
     const arm    = who.arms[side];
     const hand   = tmpA.copy(who.grips[side].position).add(IN_GRIP);
-    const wanted = arm.parent!.worldToLocal(target).sub(arm.position).setLength(hand.length());
+    const wanted = target.sub(arm.position).setLength(hand.length());
     const across = Math.hypot(hand.x, hand.y);
     const swing  = Math.asin(Math.max(-1, Math.min(1, wanted.x / across)));
     const lift   = Math.atan2(wanted.z, wanted.y) - Math.atan2(hand.z, -across * Math.cos(swing));

@@ -4,6 +4,7 @@ import { updRestroom } from './casinoRestroom';
 import { updShame } from './wallOfShame';
 import { updSalon } from './casinoSalon';
 import { buildQuay } from './casinoQuay';
+import { updCasinoShine } from './casinoShine';
 import { buildGangway, buildShip } from './casinoShip';
 import { SAIL } from './ecs/casinoBoat';
 import { casinoBoat, SHIP } from './layout';
@@ -131,4 +132,5 @@ export function updCasino(dt: number)
     updRestroom(dt);
     updShame(dt);
     updTweens(dt);
+    updCasinoShine(dt, gangway!.plank.visible ? gangway!.plank.scale.z : 0);
 }

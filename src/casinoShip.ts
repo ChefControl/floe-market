@@ -2,6 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'th
 import { BOLLARDS_X } from './casinoQuay';
 import { buildRestroom } from './casinoRestroom';
 import { buildSalon } from './casinoSalon';
+import { lightYacht } from './casinoShine';
 import { piece, put } from './harborPiece';
 import { apart, dice, quietly } from './kit';
 import { DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
@@ -44,6 +45,7 @@ export function buildShip()
     buildSalon(group);
     buildRestroom(group);
     buildShame(group);
+    lightYacht(group);
 
     return { g: group };
 }

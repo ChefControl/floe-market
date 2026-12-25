@@ -10,7 +10,7 @@ import { wallet } from './wallet';
 import { FADE_FACTOR_THRESHOLD, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice, type Fader } from './salonWalls';
 
 export { BAR, ROW } from './salonWalls';
-import { SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, onGuestPull, salonGuestsState, sipBtn, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
+import { SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, hop, LEGS_HANG, onGuestPull, salonGuestsState, NOD_S, sipBtn, sit, standAtMachine, tendBar, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
 import { buyGlass, glassPrice } from './ecs/champagne';
 import { simulation } from './simulation';
 
@@ -179,15 +179,14 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
 {
     seatGamblers();
 
-    // one bartender polishes a glass, the other shakes cocktails now and then; the guests at the bar sip now and then
-    const [polish, shake] = color2.bartenders;
-    animPerson({ person: polish, moving: false, dt, carrying: false });
-    animPerson({ person: shake, moving: false, dt, carrying: false });
-    polish.arms[0].rotation.x = -1.2 + Math.sin(clock * 5) * 0.25;
-    polish.arms[0].rotation.z = Math.cos(clock * 5) * 0.25;
-    polish.arms[1].rotation.x = -1.1;
-    shake.arms[0].rotation.x = shake.arms[1].rotation.x = -2.0 + Math.sin(clock * 16) * 0.25 * (Math.sin(clock * 0.9) > 0 ? 1 : 0);
+    for (const person of color2.bartenders)
+    {
+        animPerson({ person, moving: false, dt, carrying: false });
+    }
 
+    tendBar(color2, clock);
+
+    // the guests at the bar nod now and then
     placeDrinker();
 
     // the waiter walks up and down with the tray, pausing at each end, and stops for the player to offer a glass
@@ -196,10 +195,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     if (color2.clap > 0)
     {
         color2.clap -= dt;
-        const factor = Math.abs(Math.sin(color2.clap * 14)) * 0.35;
-        color2.fan.arms[0].rotation.x = color2.fan.arms[1].rotation.x = -1.3;
-        color2.fan.arms[0].rotation.z = -0.3 - factor;
-        color2.fan.arms[1].rotation.z = 0.3 + factor;
+        hop(color2.fan, color2.clap);
     }
 
     function seatGamblers()
@@ -252,17 +248,12 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
                     }
                 }
 
-                // pulling with the right arm, the lever's side; both arms up for a win
-                person.arms[0].rotation.x = gm.t < UPD_CROWD_GM_T_THRESHOLD && machine2.spin > 0 ? -1.4 : -0.5;
+                standAtMachine(person, gm.t < UPD_CROWD_GM_T_THRESHOLD && machine2.spin > 0);
 
                 if (gm.joy > 0)
                 {
                     gm.joy -= dt;
-                    person.arms[0].rotation.x = person.arms[1].rotation.x = -2.8;
-                }
-                else
-                {
-                    person.arms[1].rotation.x = -0.4;
+                    hop(person, gm.joy);
                 }
             };
 
@@ -278,18 +269,17 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
 
             for (const leg of drinker.p.legs)
             {
-                leg.rotation.x = -1.45;
+                leg.rotation.x = -LEGS_HANG;
             }
 
             drinker.t -= dt;
 
-            if (drinker.t < -1.2)
+            if (drinker.t < -NOD_S)
             {
                 drinker.t = 4 + dice() * 4;
             }
 
-            drinker.p.arms[0].rotation.x = drinker.t < 0 ? -2.0 : -0.7;
-            drinker.p.arms[1].rotation.x = -0.7;
+            sit(drinker);
         }
     }
 
@@ -329,7 +319,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
             putGlassesBack(color2);
         }
 
-        // the fan by the tables claps along with a win
+        // the fan by the tables, who hops along with a win
         animPerson({ person: color2.fan, moving: false, dt, carrying: false });
         color2.fanSay.upd(dt);
 

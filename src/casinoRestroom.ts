@@ -35,7 +35,9 @@ const SOB = { secs: 1.6, hide: 0.65 };
 const SOBS      = ['*sniff*', 'Waaah!', 'My $…', '*sob*', 'Why, Lady Luck?', 'Waaah!'];
 const SAY_EVERY = 1.1;
 
-const PUDDLE = { r: 0.62, seepAt: 2.5, dry: 25 };
+// The pool stays between the walls, and what seeps out is no wider than the door.
+export const PUDDLE = { x: SIT.x - 0.27, r: 0.62, seepAt: 2.5, dry: 25 };
+const SEEP          = { x: 0.3, z: 0.33 };
 // Tears in flight at most, and how often they come while wailing and while the hands are over the face.
 const DROPS      = 32;
 const GRAVITY    = 9.8;
@@ -81,7 +83,7 @@ function puddles(group: Group)
 {
     const wet  = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
     const disc = new CircleGeometry(1, 20);
-    const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: SIT.z });
+    const pool = mesh({ geo: disc, material: wet, x: PUDDLE.x, y: UPPER + 0.012, z: SIT.z });
     const seep = mesh({ geo: disc, material: wet, x: STALL.x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
 
     for (const puddle of [pool, seep])
@@ -230,7 +232,7 @@ function puddle(factor: number, seep: number, opacity: number)
     radius.pool.visible = factor > 0 && opacity > PUDDLE_OPACITY_THRESHOLD;
     radius.seep.visible = seep > 0 && opacity > PUDDLE_OPACITY_THRESHOLD;
     radius.pool.scale.set(PUDDLE.r * factor, PUDDLE.r * factor * 0.8, 1);
-    radius.seep.scale.set(0.3 * seep, 0.42 * seep, 1);
+    radius.seep.scale.set(SEEP.x * seep, SEEP.z * seep, 1);
 }
 
 const smooth = (first: number, second: number, x: number) =>

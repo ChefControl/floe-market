@@ -6,7 +6,8 @@ import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';
 import { characterMeshesState, type Look } from './characterMeshes';
 
-export { PARKAS, SUITS, type Look, shade, type Piece, updBakes, bakesKept } from './characterMeshes';
+export { PARKAS } from './parkas';
+export { SUITS, type Look, shade, type Piece, updBakes, bakesKept } from './characterMeshes';
 import { Person } from './person';
 
 export { Person } from './person';

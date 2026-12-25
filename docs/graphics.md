@@ -152,6 +152,10 @@ high(scene, () =>
 
 The effects (src/fx.ts) show on High only and are visual only: they never change the game. Each kind is one `InstancedMesh` pool, named `'fx'`, made up front. Nothing is created while playing, and an empty pool isn't drawn. To add a kind, add a pool to `P` with a gravity, drag and `sizeAt(k)` curve, and a function that `emit`s into it. Check `on()` (High) before emitting. Each new effect is shown to the owner for review (a clip they can watch on their phone), and kept, changed or dropped on their word.
 
+### Lamplight in the evening
+
+The lamps outside are painted light, never real lamps: soft gold laid over what they'd light (`src/shine.ts`). `lightOn` draws the shapes near a lamp once more in gold, so its light follows the boards, the kerb and the snow. `lightBehind` does it for glass, `halo` is a soft ball round a lamp, and `card` a flat oval. All of one place's light is one mesh with one shared material. `setMood` (`src/stage.ts`) sets how strong it is, and by day none of it is drawn. The quay's is in `src/quayShine.ts`, the yacht's in `src/casinoShine.ts`, her streaks on the water in `src/waterStreaks.ts`, and the yard's in `src/herYard.ts`. The yacht's windows are found by their finish: `Gloss` in `body` and `roof`, `Glass` in `wallQuay`.
+
 ### The backdrop: past the playable area
 
 For wide shots (the store's screenshots and trailer, the stage-up's overview) the world carries on past where anyone walks. It's the same on Low and High, built once, at fixed places, on dice of its own (`apart`), with no shadows:

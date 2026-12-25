@@ -104,36 +104,47 @@ const FLATS = {
     sign:     { width: 0.66, height: 0.24, y: 1.6, z: 0.255 },
     paytable: { width: 0.6, height: 0.22, y: 0.77, z: 0.278 },
 };
-const LEVER_AT    = { x: 0.43, y: 1, z: 0 };
+const LEVER_AT    = { x: 0.43, y: 1 };
 const machineLuck = dice(0x777);
 
-// Machines in a row, each with a screen and a lever of its own.
-export const slotMachines = (xs: readonly number[], screens: CanvasTexture[]) => apart(() => lineUp(xs, screens), machineLuck);
+interface Place { x: number; z: number; turn: number }
 
-function lineUp(xs: readonly number[], screens: CanvasTexture[])
+// Machines in a row, each with a screen and a lever of its own.
+export const slotMachines = (row: Place[], screens: CanvasTexture[]) => apart(() => lineUp(row, screens), machineLuck);
+
+function lineUp(row: Place[], screens: CanvasTexture[])
 {
     const bodies: Object3D[] = [];
     const levers: Object3D[] = [];
     const lit: Mesh[]        = [];
 
-    for (const [i, x] of xs.entries())
+    for (const [i, place] of row.entries())
     {
-        bodies.push(placed(without(copyOf('slotMachine'), 'lever', ...Object.keys(FLATS)), { x, y: 0, z: 0 }));
-        levers.push(placed(pieceOf('slotMachine', 'lever'), { ...LEVER_AT, x: x + LEVER_AT.x }));
-        lit.push(litFlat('reels', [x], screens[i]));
+        bodies.push(placed(without(copyOf('slotMachine'), 'lever', ...Object.keys(FLATS)), { ...place, y: 0 }));
+        levers.push(leverAt(place));
+        lit.push(litFlat('reels', [place], screens[i]));
     }
 
     const group = still(bodies);
-    group.add(...levers, ...lit, litFlat('sign', xs, SIGN.tex), litFlat('paytable', xs, PAYS.tex));
+    group.add(...levers, ...lit, litFlat('sign', row, SIGN.tex), litFlat('paytable', row, PAYS.tex));
 
     return { g: group, levers };
 }
 
-function litFlat(name: keyof typeof FLATS, xs: readonly number[], picture: CanvasTexture)
+// Pulled about its own axle, whichever way its machine is turned.
+function leverAt({ x, z, turn }: Place)
 {
-    const { width: wide, height: tall, y, z } = FLATS[name];
-    const geo                                 = new PlaneGeometry(wide, tall);
-    const sheets                              = xs.map(x => ({ geo, at: [x, y, z] as [number, number, number] }));
+    const lever = pieceOf('slotMachine', 'lever');
+    lever.rotation.order = 'YXZ';
+
+    return placed(lever, { x: x + LEVER_AT.x * Math.cos(turn), y: LEVER_AT.y, z: z - LEVER_AT.x * Math.sin(turn), turn });
+}
+
+function litFlat(name: keyof typeof FLATS, row: Place[], picture: CanvasTexture)
+{
+    const { width: wide, height: tall, y, z: out } = FLATS[name];
+    const geo                                      = new PlaneGeometry(wide, tall);
+    const sheets                                   = row.map(({ x, z, turn }) => ({ geo, at: [x + out * Math.sin(turn), y, z + out * Math.cos(turn)] as [number, number, number], rot: [0, turn, 0] as [number, number, number] }));
 
     return new Mesh(bake(sheets), new MeshBasicMaterial({ map: picture }));
 }
@@ -187,7 +198,7 @@ function buildBank()
 {
     const live                 = new CanvasTexture(reels.canvas);
     const stopped              = (at: number[]) => canvasTex(winner, height, context => drawReels(context, at)).tex;
-    const { g: group, levers } = slotMachines([-BANK.gap, 0, BANK.gap], [stopped([3, 9, 15]), live, stopped([11, 1, 6])]);
+    const { g: group, levers } = slotMachines([-BANK.gap, 0, BANK.gap].map(x => ({ x, z: 0, turn: 0 })), [stopped([3, 9, 15]), live, stopped([11, 1, 6])]);
     group.position.set(BANK.x, AT.y, BANK.z);
 
     // the middle machine's sign calls out a jackpot or three of a kind

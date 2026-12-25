@@ -20,7 +20,6 @@ const UPDATE_STEP_COUNT    = 16;
 const WHOLE                = 65535;
 const DARKEST              = 96;
 const LIFT                 = 1.5;
-export const PARKAS        = [0xF2B33D, 0x7A6FF0, 0x3FA37C, 0xE85D75, 0x5B8DEF, 0xF08A4B, 0x9B5DE5, 0x2EC4B6];
 export const SUITS         = [0x22303C, 0x3B3F6B, 0x5A2E3A, 0x2F4A44, 0x4A4F57];
 export type Look = 'parka' | 'fancy' | 'chef' | 'farmer' | 'waiter' | 'yakuza' | 'hooligan';
 // ---------- seasonal clothes ----------

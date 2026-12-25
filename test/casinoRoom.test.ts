@@ -107,6 +107,74 @@ describe('the guests and the champagne', () =>
         expect([x, z]).toEqual([y, y]);
     });
 
+    it('has the bartenders show over the counter, a hand each on the glass and the shaker', async () =>
+    {
+        const game2                = await at('roulette', 1000);
+        const { salonGuestsState } = await import('../src/salonGuests');
+        const { UPPER }            = await import('../src/layout');
+        const { crowd }            = salonGuestsState.salon!;
+        const COUNTER              = 1.11;
+
+        for (let i = 0; i < 40; i++)
+        {
+            game2.run(0.1);
+
+            for (const { grips } of crowd.bartenders)
+            {
+                const [right, left] = grips.map(grip => grip.localToWorld(new Vector3(0, -0.315, 0.004)));
+                // (a fist is 6 cm round its middle)
+                expect(Math.min(right.y, left.y)).toBeGreaterThan(UPPER + COUNTER + 0.06);
+                expect(right.distanceTo(left)).toBeLessThan(0.35);
+            }
+        }
+    });
+
+    it('turns every guest so that the player sees a cheek and an eye', async () =>
+    {
+        await at('roulette', 1000);
+        const { salonGuestsState }        = await import('../src/salonGuests');
+        const { drinkers, gamblers, fan } = salonGuestsState.salon!.crowd;
+        // which way the player's view comes from, round the room, and how far a face can turn from it
+        const VIEW  = 0.395;
+        const CHEEK = 1.05;
+
+        for (const guest of [...drinkers, ...gamblers, { p: fan }])
+        {
+            expect(Math.abs(guest.p.rotation.y - VIEW)).toBeLessThan(CHEEK);
+        }
+    });
+
+    it("keeps every guest's arms by their sides as they sit, nod, pull and cheer", async () =>
+    {
+        const game2                       = await at('roulette', 1000);
+        const { salonGuestsState }        = await import('../src/salonGuests');
+        const { crowd }                   = salonGuestsState.salon!;
+        const { drinkers, gamblers, fan } = crowd;
+        const DOWN                        = new Vector3(0, -1, 0);
+        const SHOULDER                    = 0.185;
+        const DEGREES                     = 180 / Math.PI;
+        let widest                        = 0;
+        gamblers[0].joy = crowd.clap = 1.4;
+
+        for (let i = 0; i < 300; i++)
+        {
+            game2.run(0.05);
+
+            for (const guest of [...drinkers, ...gamblers, { p: fan }])
+            {
+                for (const [side, grip] of guest.p.grips.entries())
+                {
+                    const hand     = grip.localToWorld(new Vector3(0, -0.315, 0.004));
+                    const shoulder = guest.p.arms[side].localToWorld(new Vector3(side === 0 ? -SHOULDER : SHOULDER, 0, 0));
+                    widest = Math.max(widest, hand.sub(shoulder).angleTo(DOWN) * DEGREES);
+                }
+            }
+        }
+
+        expect(widest).toBeGreaterThan(20);
+        expect(widest).toBeLessThan(36);
+    });
+
     it('makes the player tipsy after one glass too many: they zigzag and the camera sways for a few seconds', async () =>
     {
         const game2     = await at('roulette', 1000);

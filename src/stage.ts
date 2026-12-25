@@ -14,6 +14,7 @@ import { drawPlayer, player } from './player';
 import { fog, hemi, scene, sky, sun, sunOff } from './render';
 import { mix, onBlend, type Swatch } from './season';
 import { fieldStack } from './rice';
+import { setShine } from './shine';
 import { pile } from './stations';
 import { fade } from './ui';
 import { V } from './util';
@@ -64,6 +65,7 @@ export function setMood(factor: number)
         pointLight.intensity = 9 * lit;
     });
     nightSky(night);
+    setShine(factor, night);
 
     function applySky2()
     {

@@ -103,14 +103,14 @@ const SIGN_WORD = canvasTex(512, 130, (context, width, height) =>
 export const bulbsOn  = new MeshBasicMaterial({ color: 0xFFE08A });
 export const bulbsOff = new MeshBasicMaterial({ color: 0xB07A2A });
 // Where the strings of lights would hang when there's no yacht model.
-const JACK       = new Vector3(8.15, 3.15, 0);
-const NO_YACHT   = [{ jack: JACK, mast: new Vector3(1.47, 7.18, -0.7) }, { jack: JACK, mast: new Vector3(1.47, 7.18, 0.7) }];
-const BRIDGE     = { x0: -0.8, x1: 2.9, half: 1.85 };
-const PROP       = { at: 14, y: 6.38 };
-export const TUB = { x: -3.3, z: -0.5, r: 0.8 };
-const SIGN       = { x: -2.3, w: 3.04, h: 0.95, y: 1.48, out: SHIP.beam - 0.38 + 0.07 };
-const WORD       = { w: 2.76, h: 0.7 };
-const BULB       = { r: 0.04, out: 0.02, past: 0.06, across: 14, up: 0.2 };
+const JACK        = new Vector3(8.15, 3.15, 0);
+const NO_YACHT    = [{ jack: JACK, mast: new Vector3(1.47, 7.18, -0.7) }, { jack: JACK, mast: new Vector3(1.47, 7.18, 0.7) }];
+const BRIDGE      = { x0: -0.8, x1: 2.9, half: 1.85 };
+const PROP        = { at: 14, y: 6.38 };
+export const TUB  = { x: -3.3, z: -0.5, r: 0.8 };
+export const SIGN = { x: -2.3, w: 3.04, h: 0.95, y: 1.48, out: SHIP.beam - 0.38 + 0.07 };
+const WORD        = { w: 2.76, h: 0.7 };
+const BULB        = { r: 0.04, out: 0.02, past: 0.06, across: 14, up: 0.2 };
 
 const DECK_Y = UPPER + SALON.h + 0.16;
 const WATER  = DECK_Y + 0.53;
@@ -275,7 +275,7 @@ function addStrings(group: Group)
     for (const ends of quietly(stringEnds, luckOf(ROOF_LUCK)))
     {
         const { jack, mast } = ends;
-        const points         = Array.from({ length: STRING_LENGTHS + 1 }, (_, i) => alongString(i, ends));
+        const points         = alongString(ends);
         const turn           = Math.atan2(-mast.z, mast.x - jack.x);
         const spots          = points.slice(1, -1).map(({ x, y, z }) => ({ x, y, z, turn }));
         const line           = new TubeGeometry(new CatmullRomCurve3(points), STRING_LENGTHS * 2, 0.01, 4);
@@ -287,12 +287,19 @@ function addStrings(group: Group)
     return lights;
 }
 
-function alongString(i: number, ends: StringEnds)
+// Where every bulb of the two strings hangs.
+export const stringBulbs = () => quietly(() => stringEnds().flatMap(ends => alongString(ends).slice(1, -1)), luckOf(ROOF_LUCK));
+
+function alongString(ends: StringEnds)
 {
     const { jack, mast } = ends;
-    const time           = i / STRING_LENGTHS;
 
-    return new Vector3(jack.x + (mast.x - jack.x) * time, stringHeight(i, ends), mast.z * time);
+    return Array.from({ length: STRING_LENGTHS + 1 }, (_, i) =>
+    {
+        const time = i / STRING_LENGTHS;
+
+        return new Vector3(jack.x + (mast.x - jack.x) * time, stringHeight(i, ends), mast.z * time);
+    });
 }
 
 function stringHeight(i: number, { jack, mast }: StringEnds)
