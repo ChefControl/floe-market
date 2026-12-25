@@ -1,11 +1,14 @@
 import { BufferAttribute, BufferGeometry, MeshLambertMaterial, type MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { meshesOf, plainPicture } from './models';
+import { people } from './modelLists/people';
+import { shapeFile } from './modelLists/list';
+import { FOLDER, meshesOf, type ModelFile, plainPicture } from './models';
 
-const FOLDER  = 'models/people/';
 const CORNERS = 3;
 
 export type Detail = 'full' | 'light';
+
+const OTHER = { full: 'light', light: 'full' } as const;
 
 // The picture holds only light and shade: each piece's own colour is in its corners (characterMeshes.ts).
 export const peoplePaint = new MeshLambertMaterial({ vertexColors: true });
@@ -14,21 +17,29 @@ const shapes: Record<Detail, Map<string, BufferGeometry>> = { full: new Map(), l
 const standIns                                            = new Map<string, BufferGeometry>();
 const mirrored                                            = new Map<BufferGeometry, BufferGeometry>();
 
-export async function loadPeople()
-{
-    const loader        = new GLTFLoader();
-    const [full, light] = await Promise.all([loader.loadAsync(`${FOLDER}people.glb`), loader.loadAsync(`${FOLDER}people-light.glb`)]);
+const [FULL, LIGHT] = people.models.map(name => shapeFile(people, name));
 
-    for (const mesh of meshesOf(full.scene))
+export const peopleFiles: ModelFile[] = [{ name: FULL, load: loadFull }, { name: LIGHT, load: () => loadShapes(LIGHT, 'light') }];
+
+async function loadFull()
+{
+    for (const mesh of await loadShapes(FULL, 'full'))
     {
-        shapes.full.set(mesh.name, mesh.geometry);
         wearPicture(mesh.material as MeshStandardMaterial);
     }
+}
 
-    for (const mesh of meshesOf(light.scene))
+async function loadShapes(file: string, detail: Detail)
+{
+    const { scene } = await new GLTFLoader().loadAsync(FOLDER + file);
+    const meshes    = meshesOf(scene);
+
+    for (const mesh of meshes)
     {
-        shapes.light.set(mesh.name, mesh.geometry);
+        shapes[detail].set(mesh.name, mesh.geometry);
     }
+
+    return meshes;
 }
 
 function wearPicture({ map }: MeshStandardMaterial)
@@ -43,12 +54,15 @@ function wearPicture({ map }: MeshStandardMaterial)
 
 export function shapeOf(name: string, detail: Detail)
 {
-    if (!shapes.full.size)
+    // If only one of the two files came, everyone is drawn from that one.
+    const here = shapes[detail].size ? shapes[detail] : shapes[OTHER[detail]];
+
+    if (!here.size)
     {
         return standIn(name);
     }
 
-    const shape = shapes[detail].get(name);
+    const shape = here.get(name);
 
     if (!shape)
     {

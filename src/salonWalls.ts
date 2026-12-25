@@ -9,7 +9,7 @@ import { dice as luckOf, K, quietly } from './kit';
 import { SALON, SHIP, UPPER } from './layout';
 import { type Fading, seeThrough } from './modelPaint';
 import { inFrontOf, placed, type Spot, still } from './modelPlaces';
-import { copyOf, joined, meshesOf, partOf } from './models';
+import { copyOf, isMissing, joined, meshesOf, partOf } from './models';
 import { bake, canvasTex, FONT, G, mesh, type Part } from './render';
 import { crowd, DRESSES, rng } from './wardrobe';
 
@@ -102,9 +102,9 @@ const SIGN_WORD = canvasTex(512, 130, (context, width, height) =>
 });
 export const bulbsOn  = new MeshBasicMaterial({ color: 0xFFE08A });
 export const bulbsOff = new MeshBasicMaterial({ color: 0xB07A2A });
-// The yacht's own marks: the ball on the jackstaff, and the ends of the mast's crossbar.
-const JACK       = { x: 8.15, y: 3.15 };
-const MAST       = { x: 1.47, y: 7.18, spread: 0.7 };
+// Where the strings of lights would hang when there's no yacht model.
+const JACK       = new Vector3(8.15, 3.15, 0);
+const NO_YACHT   = [{ jack: JACK, mast: new Vector3(1.47, 7.18, -0.7) }, { jack: JACK, mast: new Vector3(1.47, 7.18, 0.7) }];
 const BRIDGE     = { x0: -0.8, x1: 2.9, half: 1.85 };
 const PROP       = { at: 14, y: 6.38 };
 export const TUB = { x: -3.3, z: -0.5, r: 0.8 };
@@ -251,17 +251,34 @@ function steamAt(soakers: Group)
     });
 }
 
+interface StringEnds { jack: Vector3; mast: Vector3 }
+
+// The yacht's own marks: the ball on the jackstaff, and the two ends of the mast's crossbar.
+function stringEnds(): StringEnds[]
+{
+    if (isMissing('yachtHull'))
+    {
+        return NO_YACHT;
+    }
+
+    const yacht = copyOf('yachtHull');
+    const jack  = partOf(yacht, 'jack').position;
+
+    return ['mastSea', 'mastQuay'].map(name => ({ jack, mast: partOf(yacht, name).position }));
+}
+
 // The strings of lights from the bow up to the mast's crossbar, held up by the edge of the bridge's roof on the way.
 function addStrings(group: Group)
 {
     const lights = new Group();
 
-    for (const side of [-1, 1])
+    for (const ends of quietly(stringEnds, luckOf(ROOF_LUCK)))
     {
-        const points = Array.from({ length: STRING_LENGTHS + 1 }, (_, i) => alongString(i, side));
-        const turn   = Math.atan2(-side * MAST.spread, MAST.x - JACK.x);
-        const spots  = points.slice(1, -1).map(({ x, y, z }) => ({ x, y, z, turn }));
-        const line   = new TubeGeometry(new CatmullRomCurve3(points), STRING_LENGTHS * 2, 0.01, 4);
+        const { jack, mast } = ends;
+        const points         = Array.from({ length: STRING_LENGTHS + 1 }, (_, i) => alongString(i, ends));
+        const turn           = Math.atan2(-mast.z, mast.x - jack.x);
+        const spots          = points.slice(1, -1).map(({ x, y, z }) => ({ x, y, z, turn }));
+        const line           = new TubeGeometry(new CatmullRomCurve3(points), STRING_LENGTHS * 2, 0.01, 4);
         lights.add(mesh({ geo: line, material: WIRE }), bulbsAt(spots, bulbsOn));
     }
 
@@ -270,23 +287,24 @@ function addStrings(group: Group)
     return lights;
 }
 
-function alongString(i: number, side: number)
+function alongString(i: number, ends: StringEnds)
 {
-    const time = i / STRING_LENGTHS;
+    const { jack, mast } = ends;
+    const time           = i / STRING_LENGTHS;
 
-    return new Vector3(JACK.x + (MAST.x - JACK.x) * time, stringHeight(i), side * MAST.spread * time);
+    return new Vector3(jack.x + (mast.x - jack.x) * time, stringHeight(i, ends), mast.z * time);
 }
 
-function stringHeight(i: number)
+function stringHeight(i: number, { jack, mast }: StringEnds)
 {
     if (i > PROP.at)
     {
-        return MathUtils.lerp(PROP.y, MAST.y, (i - PROP.at) / (STRING_LENGTHS - PROP.at));
+        return MathUtils.lerp(PROP.y, mast.y, (i - PROP.at) / (STRING_LENGTHS - PROP.at));
     }
 
     const time = i / PROP.at;
 
-    return MathUtils.lerp(JACK.y, PROP.y, time) - Math.sin(Math.PI * time) * 0.1;
+    return MathUtils.lerp(jack.y, PROP.y, time) - Math.sin(Math.PI * time) * 0.1;
 }
 
 // CASINO on both sides of the hull. Gives back its two sets of bulbs, which take turns.

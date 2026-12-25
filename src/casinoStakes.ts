@@ -19,7 +19,6 @@ export const casinoStakesState = {
 const CHIP_LABEL_VALUE_LIMIT             = 1000;
 export const TABLE_VIEW_SEAT_K_THRESHOLD = 0.001;
 export const SETTLE_TWEENS_STEP_COUNT    = 50;
-export const SIDE_STEP_COUNT             = 6;
 export const CHIP_STACK_KINDS_LENGTH     = 12;
 export const { losses }                  = simulation.casino.account;
 export const { visits }                  = simulation.casino;

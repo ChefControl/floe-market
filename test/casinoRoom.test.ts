@@ -1,3 +1,4 @@
+import { Vector3, type Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
 import { GRACE } from '../src/ecs/seats';
@@ -69,6 +70,37 @@ describe('the guests and the champagne', () =>
         game2.run(2);
         expect(panel.hidden).toBe(true);
         expect(waiter().x).not.toBe(was);
+    });
+
+    it('keeps the hands of the player and the waiter on their glasses, held out and at the lips', async () =>
+    {
+        const game2                = await at('roulette', 1000);
+        const { salonGuestsState } = await import('../src/salonGuests');
+        const { crowd }            = salonGuestsState.salon!;
+        const { SHIP }             = game2.layout;
+        const { player }           = game2;
+        const { waiter }           = crowd;
+
+        // From the middle of a hand to the line up the middle of the glass.
+        const gap = (grip: Group, glass: Group) =>
+        {
+            grip.updateWorldMatrix(true, false);
+            glass.updateWorldMatrix(true, false);
+            const hand = glass.worldToLocal(grip.localToWorld(new Vector3(0, -0.315, 0.004)));
+
+            return Math.hypot(hand.x, hand.z) * glass.scale.x;
+        };
+
+        game2.placePlayer(SHIP.x + waiter.position.x + 0.6, SHIP.z + waiter.position.z - 0.5);
+        game2.run(1);
+        click('#sip');
+        game2.run(0.75);
+        expect(gap(player.g.grips[0], crowd.glass.g)).toBeLessThan(0.02);
+        expect(gap(waiter.grips[1], crowd.his.g)).toBeLessThan(0.02);
+        // (a fist is 6 cm round its middle and the bowl 4 cm)
+        game2.run(1.75);
+        expect(gap(player.g.grips[0], crowd.glass.g)).toBeLessThan(0.1);
+        expect(gap(waiter.grips[1], crowd.his.g)).toBeLessThan(0.1);
     });
 
     it('makes the player tipsy after one glass too many: they zigzag and the camera sways for a few seconds', async () =>

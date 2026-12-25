@@ -132,7 +132,10 @@ function depthUnderYacht(fish: XZ)
 
 export function drawFish(dt: number)
 {
-    placeYacht(yacht, casinoBoat.docked ? Infinity : simulation.casino.sailed);
+    if (casinoBoat.open)
+    {
+        placeYacht(yacht, casinoBoat.docked ? Infinity : simulation.casino.sailed);
+    }
 
     for (const view of views.values())
     {

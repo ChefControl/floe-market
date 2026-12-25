@@ -352,7 +352,7 @@ export class Person extends Group
         const { shell, trim, limbs } = quietly(() => this.inPieces(this.worn()));
 
         return {
-            body:  [shell, trim].filter(shape => shape !== NOTHING), arm:   limbs[1], leg:   limbs[3],
+            body:  [shell, trim].filter(shape => shape !== NOTHING), arms:  limbs.slice(0, SIDES.length), leg:   limbs[3],
             // (what of the body casts a shadow: the trim, the small things on it, doesn't)
             casts: shell,
         };

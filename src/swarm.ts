@@ -302,15 +302,9 @@ export function updSwarm(dt: number)
                         const first2 = chooseFirst2();
                         out.multiplyMatrices(m4, limb.makeRotationX(first2).setPosition(look3.armAt[side]));
 
-                        for (const piece2 of look3.parts.arm)
-                        {
-                            piece2.im.setMatrixAt(j * 2 + side, out);
-
-                            if (piece2.shirt)
-                            {
-                                piece2.im.setColorAt(j * 2 + side, fan2.c);
-                            }
-                        }
+                        const arm = look3.parts.arm[side].im;
+                        arm.setMatrixAt(j, out);
+                        arm.setColorAt(j, fan2.c);
 
                         const left = moving ? scale2 * swing * 0.7 : SIT_LEGS * fan2.sit;
                         out.multiplyMatrices(m4, limb.makeRotationX(left).setPosition(look3.legAt[side]));
@@ -338,7 +332,7 @@ export function updSwarm(dt: number)
     {
         fanPathsState.looks?.forEach((look4, index3) =>
         {
-            for (const [part, count2] of [['body', 1], ['arm', 2], ['leg', 2]] as const)
+            for (const [part, count2] of [['body', 1], ['arm', 1], ['leg', 2]] as const)
             {
                 for (const piece4 of look4.parts[part])
                 {

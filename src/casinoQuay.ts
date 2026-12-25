@@ -2,7 +2,7 @@ import { QUAY_CRATES as CRATES, TICKET_BOOTH as BOOTH } from './ecs/salonPlan';
 import { Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
 import { piece } from './harborPiece';
 import { apart, dice } from './kit';
-import { QUAY } from './layout';
+import { DECKS, QUAY, SHIP } from './layout';
 import { inFrontOf, placed, standing, still } from './modelPlaces';
 import { copyOf, partOf } from './models';
 import { canvasTex, FONT } from './render';
@@ -31,7 +31,12 @@ const BARRELS   = [{ x: CRATES.x + 0.7, z: CRATES.z - 0.15 }, { x: CRATES.x + 0.
 
 const LAMPS_X = [-10.6, -16.4, -22.2];
 
-export const BOLLARDS_X = [-23.6, -20.8, -18, -15.2, -12.4, -9.6];
+const BOLLARDS      = { count: 6, first: 1, apart: 2.8 };
+const GANGWAY_CLEAR = 0.9;
+
+// Along the kerb, leaving the gangway's foot clear.
+export const BOLLARDS_X = Array.from({ length: BOLLARDS.count }, (_, i) => QUAY.x0 + BOLLARDS.first + i * BOLLARDS.apart)
+    .filter(x => Math.abs(x - (SHIP.x + DECKS.gangway)) > GANGWAY_CLEAR);
 
 // No two in a row stand the same way round.
 const TURN = 2.3;

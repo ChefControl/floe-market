@@ -6,7 +6,7 @@ import { piece, put } from './harborPiece';
 import { apart, dice, quietly } from './kit';
 import { DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { inFrontOf, standing } from './modelPlaces';
-import { copyOf, joined, partOf, without } from './models';
+import { copyOf, isMissing, joined, partOf, without } from './models';
 import { bake, canvasTex, FONT, mesh, scene, type Part } from './render';
 import { oblong, slab, strut } from './salonWalls';
 import { V } from './util';
@@ -21,8 +21,8 @@ const APART = ['wallQuay', 'wallBow', 'roof', 'radar', 'flag'];
 // How far the name plates turn in towards the bow.
 const NAME_TURN = 0.405;
 
-// The yacht's own marks: where the ropes come out, and a bollard's rope.
-const FAIRLEADS   = { xs: [-7.3, 2.3], y: 0.95, z: 3.3 };
+// The yacht's own marks where the ropes come out, and where they'd be when there's no yacht model.
+const FAIRLEADS   = [{ mark: 'ropeStern', at: V(-7.3, 0.95, 3.3) }, { mark: 'ropeBow', at: V(2.3, 0.95, 3.3) }];
 const BOLLARD_TOP = 0.49;
 
 const NAME = canvasTex(512, 96, (context, width, height) =>
@@ -101,17 +101,24 @@ export function buildGangway()
     return { g: group, plank, ropes: tied };
 }
 
+function fairleads()
+{
+    const yacht = copyOf('yachtHull');
+
+    return FAIRLEADS.map(({ mark, at }) => (isMissing('yachtHull') ? at : partOf(yacht, mark).position));
+}
+
 // Each rope runs from its fairlead on the bulwark out to the bollard nearest a little way past it.
 function ropesFrom(x: number, z: number)
 {
     const ropes: Part[] = [];
 
-    for (const dx of FAIRLEADS.xs)
+    for (const mark of apart(fairleads, dice(GANGWAY_LUCK)))
     {
-        const want    = SHIP.x + dx + Math.sign(dx) * 0.9;
+        const want    = SHIP.x + mark.x + Math.sign(mark.x) * 0.9;
         const bx      = BOLLARDS_X.reduce((total, second) => Math.abs(second - want) < Math.abs(total - want) ? second : total);
         const bollard = V(bx - x, BOLLARD_TOP, QUAY.z0 + 0.17 - z);
-        const lead    = V(SHIP.x + dx - x, FAIRLEADS.y, SHIP.z + FAIRLEADS.z - z);
+        const lead    = V(SHIP.x + mark.x - x, mark.y, SHIP.z + mark.z - z);
         ropes.push(strut(bollard, lead, 0.025));
     }
 

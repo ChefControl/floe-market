@@ -1,8 +1,11 @@
 export interface ModelList {
-    folder:    'dock' | 'street' | 'yacht';
+    folder:    'dock' | 'street' | 'yacht' | 'people';
     models:    string[];
     // More paint jobs for a model's one shape, each called <model>-<paint>.
     paints:    string[];
     // Pictures that repeat without a seam, which the game lays out by the metre.
     repeating: string[];
 }
+
+export const shapeFile   = ({ folder }: ModelList, name: string) => `${folder}/${name}.glb`;
+export const pictureFile = ({ folder }: ModelList, name: string) => `${folder}/${name}.jpg`;

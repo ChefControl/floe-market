@@ -3,8 +3,14 @@ import {
     Texture, TextureLoader, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { model, withModels } from './madeUpModels';
+
+const REAL_BUILD: ImportMetaEnv['PROD'] = true;
+
+const asRealBuild = () => vi.stubEnv('PROD', REAL_BUILD);
+
+afterEach(() => vi.unstubAllEnvs());
 
 function cornersOf(object: Object3D)
 {
@@ -40,16 +46,18 @@ describe('the Blender models (models.ts)', () =>
         expect(screen.parent).toBe(phone);
     });
 
-    it('notes it once when the models are missing, and draws nothing in their place', async () =>
+    it('notes it once when all the models are missing, tells no player, and draws nothing in their place', async () =>
     {
         vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockRejectedValue(new Error('404'));
         vi.spyOn(TextureLoader.prototype, 'loadAsync').mockRejectedValue(new Error('404'));
         const { copyOf, loadModels, partOf } = await import('../src/models');
         const { recentErrors }               = await import('../src/errors');
+        asRealBuild();
         await loadModels();
         expect(copyOf('bollard').children).toHaveLength(0);
         expect(partOf(copyOf('bollard'), 'body')).toBeInstanceOf(Mesh);
         expect(recentErrors.filter(line => line.includes('models are missing'))).toHaveLength(1);
+        expect(document.getElementById('err')!.style.display).not.toBe('block');
     });
 });
 
@@ -209,35 +217,101 @@ describe('putting models down (modelPlaces.ts)', () =>
     });
 });
 
+// Every model but the radio comes, which fails this many times first.
+async function withRadioFailing(times: number)
+{
+    let tries = 0;
+    vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture() as never);
+    vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url =>
+    {
+        if (url.includes('radio') && tries++ < times)
+        {
+            throw new Error('404');
+        }
+
+        return model() as never;
+    });
+    const models = await import('../src/models');
+    await models.loadModels();
+
+    return { ...models, tries: () => tries };
+}
+
+const messageShown = () => document.getElementById('err')!.style.display === 'block' && document.getElementById('errMsg')!.textContent;
+
 describe('one missing file (models.ts)', () =>
+{
+    beforeEach(() =>
+    {
+        vi.resetModules();
+        document.getElementById('err')!.style.display = 'none';
+    });
+
+    it('is tried once more, and nothing is said when it comes then', async () =>
+    {
+        asRealBuild();
+        const { copyOf, tries } = await withRadioFailing(1);
+        expect(tries()).toBe(2);
+        expect(copyOf('radio').children).not.toHaveLength(0);
+        expect(messageShown()).toBe(false);
+    });
+
+    it('leaves out only that model, and a real build tells the player', async () =>
+    {
+        asRealBuild();
+        const { copyOf, joined, partOf, tries } = await withRadioFailing(2);
+        const { recentErrors }                  = await import('../src/errors');
+        expect(tries()).toBe(2);
+        expect(copyOf('radio').children).toHaveLength(0);
+        expect(joined(new Group().add(partOf(copyOf('radio'), 'any part'))).children).toHaveLength(1);
+        expect(copyOf('bollard').children).not.toHaveLength(0);
+        expect(() => copyOf('palm tree')).toThrow('No model called palm tree');
+        expect(messageShown()).toContain("didn't load");
+        expect(recentErrors.slice(-1)[0]).toContain('dock/radio.glb');
+    });
+
+    it('is only noted while the game is being made', async () =>
+    {
+        await withRadioFailing(2);
+        const { recentErrors } = await import('../src/errors');
+        expect(messageShown()).toBe(false);
+        expect(recentErrors.slice(-1)[0]).toContain('dock/radio.glb');
+    });
+
+    it('leaves a model in its first paint when another paint job is missing', async () =>
+    {
+        const { homes } = await import('../src/modelLists/homes');
+        homes.paints.push('mailbox-red');
+        vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => model() as never);
+        vi.spyOn(TextureLoader.prototype, 'loadAsync').mockRejectedValue(new Error('404'));
+        const { copyIn, copyOf, loadModels, meshesOf, pictureOf } = await import('../src/models');
+        await loadModels();
+        expect(pictureOf('mailbox-red')).toBeNull();
+        expect(meshesOf(copyIn('mailbox', 'red')).map(mesh => mesh.material)).toEqual(meshesOf(copyOf('mailbox')).map(mesh => mesh.material));
+    });
+});
+
+describe('the people\'s two files (peopleModels.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
-    it('leaves everything bare, even when the other models arrive after it failed', async () =>
+    it('stand in for each other when one is missing', async () =>
     {
-        let arrive = () =>
-        {};
-
-        const slow = new Promise<never>(done =>
-        {
-            arrive = () => done(model() as never);
-        });
         vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture() as never);
         vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url =>
         {
-            if (url.includes('radio'))
+            if (url.includes('light'))
             {
                 throw new Error('404');
             }
 
-            return slow;
+            return model() as never;
         });
-        const { copyOf, loadModels } = await import('../src/models');
-        await loadModels();
-        arrive();
-        await new Promise(done => setTimeout(done));
-        expect(copyOf('bollard').children).toHaveLength(0);
-        expect(copyOf('radio').children).toHaveLength(0);
+        const { loadModels }           = await import('../src/models');
+        const { peopleFiles, shapeOf } = await import('../src/peopleModels');
+        await loadModels(...peopleFiles);
+        expect(shapeOf('body', 'light')).toBe(shapeOf('body', 'full'));
+        expect(shapeOf('body', 'light').attributes.position.count).toBeGreaterThan(3);
     });
 });
 

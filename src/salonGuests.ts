@@ -1,19 +1,17 @@
 import { GLASS_S } from './ecs/champagne';
 import { FAN } from './ecs/salonPlan';
-
-export { FAN } from './ecs/salonPlan';
-import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshLambertMaterial, Vector3, type Object3D } from 'three';
+import { CanvasTexture, Group, Mesh, Vector3, type Object3D } from 'three';
 import { leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, Person } from './characters';
 import { easeInOut } from './ecs/ease';
 import { apart, dice as diceOf } from './kit';
 import { placed, still } from './modelPlaces';
-import { copyIn, copyOf, joined, meshesOf } from './models';
+import { copyIn, copyOf, joined, meshesOf, partOf } from './models';
 import { simulation } from './simulation';
 import { SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
-import { canvasTex, mesh, scene } from './render';
+import { canvasTex, scene } from './render';
 import { drawReels, REELS_PX, slotMachines } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
 import { V } from './util';
@@ -30,11 +28,15 @@ export const salonGuestsState = {
 };
 
 // ---------- the bar ----------
-const BAR_LUCK  = 0xBA12;
-const TRAY_LUCK = 0x7124;
+const BAR_LUCK   = 0xBA12;
+const TRAY_LUCK  = 0x7124;
+const GLASS_LUCK = 0x7125;
 // Where the glasses stand on the tray, and how high that is in its model.
 const GLASSES_AT  = 0.015;
 const TRAY_FLOOR  = 0.03;
+const GLASS_SPOTS = [[-0.07, 0], [0.07, 0.04], [0, -0.08]];
+// How big a glass is on the tray, and in a hand, where it has to be seen.
+const SIZES       = { tray: 0.8, hand: 1.12 };
 const INTO_ROOM   = Math.PI / 2;
 const BACK_BAR_X  = SALON.x0 + 0.22;
 const SHELVES     = [0.9, 1.27, 1.77];
@@ -158,20 +160,10 @@ export function buildCrowd(group: Group)
         tray.position.set(0, -0.33, 0.07);
         tray.rotation.x = TRAY_ARM;
         waiter.grips[0].add(tray);
-        tray.add(apart(() => placed(copyOf('champagneTray'), { x: 0, y: GLASSES_AT - TRAY_FLOOR, z: 0 }), diceOf(TRAY_LUCK)));
-        const trayGlasses = [[-0.07, 0], [0.07, 0.04], [0, -0.08]].map(([dx, dz]) =>
-        {
-            const item = flute();
-            item.g.position.set(dx, GLASSES_AT, dz);
-            item.g.scale.setScalar(0.8);
-            tray.add(item.g);
-
-            return item.g;
-        });
+        const trayGlasses = apart(() => laidTray(tray), diceOf(TRAY_LUCK));
         group.add(waiter);
         // the player's glass and the waiter's own, for a toast
-        const glass = flute();
-        const his   = flute();
+        const [glass, his] = apart(() => [flute(SIZES.hand), flute(SIZES.hand)], diceOf(GLASS_LUCK));
 
         return finishFan();
 
@@ -180,7 +172,6 @@ export function buildCrowd(group: Group)
             for (const item of [glass, his])
             {
                 item.g.visible = false;
-                item.g.scale.setScalar(0.8 * 1.4);
                 scene.add(item.g);
             }
 
@@ -206,26 +197,44 @@ export function buildCrowd(group: Group)
     }
 }
 
-export const TRAY_ARM = 1.6;
-// ---------- champagne ----------
-const glassMat = new MeshLambertMaterial({ color: 0xE8F4F8, transparent: true, opacity: 0.45, depthWrite: false });
-
-function flute()
+function laidTray(tray: Group)
 {
-    const group = new Group();
-    const wine  = mesh({ geo: new CylinderGeometry(0.03, 0.013, 0.1, 10).translate(0, 0.05, 0), material: 0xF2D27A });
-    wine.position.y = 0.08;
-    group.add(
-        mesh({ geo: new CylinderGeometry(0.036, 0.015, 0.13, 10), material: glassMat, x: 0, y: 0.145, z: 0 }), wine,
-        mesh({ geo: new CylinderGeometry(0.006, 0.006, 0.08, 6), material: glassMat, x: 0, y: 0.04, z: 0 }),
-        mesh({ geo: new CylinderGeometry(0.028, 0.028, 0.008, 10), material: glassMat, x: 0, y: 0.004, z: 0 }),
-    );
-    group.scale.setScalar(1.4);
+    tray.add(placed(copyOf('champagneTray'), { x: 0, y: GLASSES_AT - TRAY_FLOOR, z: 0 }));
 
-    return { g: group, wine };
+    return GLASS_SPOTS.map(([x, z]) =>
+    {
+        const glass = flute(SIZES.tray);
+        tray.add(placed(glass.g, { x, y: GLASSES_AT, z }));
+
+        return glass.g;
+    });
+}
+
+export const TRAY_ARM = 1.6;
+
+// ---------- champagne ----------
+function flute(size: number)
+{
+    const glass = copyOf('champagneFlute');
+    glass.scale.setScalar(size);
+
+    for (const mesh of meshesOf(glass))
+    {
+        mesh.castShadow = false;
+    }
+
+    return { g: glass, wine: partOf(glass, 'wine') };
 }
 
 export const { champagne } = simulation.casino;
+// A glass in the hand, from its foot up: where it's held by the stem or the bowl, and its rim.
+const STEM       = 0.06;
+const BOWL       = 0.15;
+const GLASS_LONG = 0.21 * SIZES.hand;
+// The rims just touch over the middle: how far each glass's foot and hand are from there, and how far out an arm reaches at that height.
+const TOAST = { tip: 0.5, y: 0.78, foot: 0.145, hand: 0.115, reach: 0.358, slack: 0.11 };
+// The middle of a hand, from its grip (person.ts).
+const IN_GRIP = new Vector3(0, -0.315, 0.004);
 type Spot = 'tray' | 'held' | 'toast' | 'lips';
 const PLAYER_KEYS: [number, Spot][] = [
     [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
@@ -249,48 +258,56 @@ export const waiterAt  = (color2: ReturnType<typeof buildCrowd>) => tmpB.set(SHI
 export const card = kitPanel(bubbly, { place: 'card', skin: 'casino', busy: () => !!champagne.glass });
 champagne.watch.card = wanted => card.near(wanted);
 
-function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnType<typeof buildCrowd>; who: Person; arm: Group; spot2: Spot; other: Person; level: number })
+// Each says where the glass's foot is, how far it's tipped, and how far up it is held.
+function spot({ color: color2, who, side, spot2, other, level }: { color: ReturnType<typeof buildCrowd>; who: Person; side: number; spot2: Spot; other: Person; level: number })
 {
-    const vector = who.getWorldDirection(tmpA).setY(0).normalize();
-
     if (spot2 === 'tray')
     {
-        return { foot: color2.tray.getWorldPosition(V(0, 0, 0)).add(V(0, 0.03, 0)), tip: 0 };
+        return { foot: color2.tray.getWorldPosition(V(0, 0, 0)).add(V(0, 0.03, 0)), tip: 0, grip: STEM };
     }
 
     if (spot2 === 'held')
     {
-        return { foot: who.body.localToWorld(V(arm.position.x * 0.6, 0.66, 0.3)), tip: 0 };
+        return { foot: who.body.localToWorld(V(who.arms[side].position.x * 0.6, 0.66, 0.375)), tip: 0, grip: STEM };
     }
 
     if (spot2 === 'toast')
     {
-    // the two glasses touch over the middle, raised to head height, leaning in to each other
-        const mine    = who.getWorldPosition(V(0, 0, 0));
-        const theirs  = other.getWorldPosition(V(0, 0, 0));
-        const mid     = mine.clone().lerp(theirs, 0.5);
-        const vector2 = theirs.sub(mine).setY(0).normalize();
-
-        return { foot: mid.addScaledVector(vector2, -0.05).setY(UPPER + 1.0), tip: -0.3 };
+        return { foot: toasting(who, other, who.arms[side].position.x), tip: -TOAST.tip, grip: STEM };
     }
 
     // at the lips: the rim at the mouth, tipped further the emptier it is
+    const vector  = who.getWorldDirection(tmpA).setY(0).normalize();
     const tip     = 0.95 + 0.6 * (1 - level);
     const mouth   = who.body.localToWorld(V(0, 0.99, 0.05)).addScaledVector(vector, 0.22);
     const vector3 = UP.clone().applyAxisAngle(tmpC.crossVectors(vector, UP).normalize(), tip);
 
-    return { foot: mouth.addScaledVector(vector3, -0.27), tip };
+    return { foot: mouth.addScaledVector(vector3, -GLASS_LONG), tip, grip: BOWL };
 }
 
-function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; glass: Group; foot: Vector3; tip: number })
+// Between the two, and further in across them the closer they stand, so both hands reach.
+function toasting(who: Person, other: Person, shoulder: number)
+{
+    const mine   = who.getWorldPosition(V(0, 0, 0));
+    const theirs = other.getWorldPosition(V(0, 0, 0));
+    const middle = mine.clone().lerp(theirs, 0.5);
+    const out    = mine.distanceTo(middle) - TOAST.hand;
+    const inward = Math.sqrt(Math.max(0, TOAST.reach ** 2 - out ** 2));
+    // whoever walks off takes their glass along
+    const parted = Math.max(0, out - TOAST.reach - TOAST.slack);
+    const ahead  = theirs.sub(mine).setY(0).normalize();
+    const aside  = tmpC.crossVectors(UP, ahead);
+
+    return middle.addScaledVector(ahead, -TOAST.foot - parted).addScaledVector(aside, shoulder - Math.sign(shoulder) * inward).setY(UPPER + TOAST.y);
+}
+
+function holdGlass({ who, side, glass, foot, tip, grip }: { who: Person; side: number; glass: Group; foot: Vector3; tip: number; grip: number })
 {
     const vector = who.getWorldDirection(tmpA).setY(0).normalize();
     const axis   = tmpC.crossVectors(vector, UP).normalize();
     glass.position.copy(foot);
     glass.quaternion.setFromAxisAngle(axis, tip);
-    const stem    = UP.clone().applyQuaternion(glass.quaternion).multiplyScalar(0.06).add(foot);
-    const vector2 = arm.parent!.worldToLocal(stem).sub(arm.position).normalize();
-    arm.rotation.set(Math.atan2(-vector2.z, -vector2.y), 0, Math.asin(Math.max(-1, Math.min(1, vector2.x))));
+    reach(who, side, UP.clone().applyQuaternion(glass.quaternion).multiplyScalar(grip).add(foot));
 
     if (tip > LEANS_BACK)
     {
@@ -298,7 +315,19 @@ function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; gl
     }
 }
 
-function along({ color: color2, keys, time, who, arm, other, level }: { color: ReturnType<typeof buildCrowd>; keys: [number, Spot][]; time: number; who: Person; arm: Group; other: Person; level: number })
+// Turns the arm until its hand points at `target`. The hand is out to the side of the shoulder, not straight below it.
+function reach(who: Person, side: number, target: Vector3)
+{
+    const arm    = who.arms[side];
+    const hand   = tmpA.copy(who.grips[side].position).add(IN_GRIP);
+    const wanted = arm.parent!.worldToLocal(target).sub(arm.position).setLength(hand.length());
+    const across = Math.hypot(hand.x, hand.y);
+    const swing  = Math.asin(Math.max(-1, Math.min(1, wanted.x / across)));
+    const lift   = Math.atan2(wanted.z, wanted.y) - Math.atan2(hand.z, -across * Math.cos(swing));
+    arm.rotation.set(lift, 0, swing - Math.atan2(hand.x, -hand.y));
+}
+
+function along({ color: color2, keys, time, who, side, other, level }: { color: ReturnType<typeof buildCrowd>; keys: [number, Spot][]; time: number; who: Person; side: number; other: Person; level: number })
 {
     let i = 0;
 
@@ -310,10 +339,10 @@ function along({ color: color2, keys, time, who, arm, other, level }: { color: R
     const [t0, first]  = keys[i];
     const [t1, second] = keys[i + 1];
     const factor       = easeInOut(Math.max(0, Math.min(1, (time - t0) / (t1 - t0))));
-    const start        = spot({ color: color2, who, arm, spot2: first, other, level });
-    const end          = spot({ color: color2, who, arm, spot2: second, other, level });
+    const start        = spot({ color: color2, who, side, spot2: first, other, level });
+    const end          = spot({ color: color2, who, side, spot2: second, other, level });
 
-    return { foot: start.foot.lerp(end.foot, factor), tip: start.tip + (end.tip - start.tip) * factor };
+    return { foot: start.foot.lerp(end.foot, factor), tip: start.tip + (end.tip - start.tip) * factor, grip: start.grip + (end.grip - start.grip) * factor };
 }
 
 const left = (time: number, sips: number) =>
@@ -347,10 +376,10 @@ export function drawGlass(color2: ReturnType<typeof buildCrowd>, time: number)
         const his  = left(time, 1);
         color2.glass.wine.scale.y = Math.max(0.05, mine);
         color2.his.wine.scale.y = Math.max(0.05, his);
-        const first  = along({ color: color2, keys: PLAYER_KEYS, time, who: me, arm: me.arms[0], other: color2.waiter, level: mine });
-        const second = along({ color: color2, keys: WAITER_KEYS, time, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
-        holdGlass({ who: me, arm: me.arms[0], glass: color2.glass.g, foot: first.foot, tip: first.tip });
-        holdGlass({ who: color2.waiter, arm: color2.waiter.arms[1], glass: color2.his.g, foot: second.foot, tip: second.tip });
+        const first  = along({ color: color2, keys: PLAYER_KEYS, time, who: me, side: 0, other: color2.waiter, level: mine });
+        const second = along({ color: color2, keys: WAITER_KEYS, time, who: color2.waiter, side: 1, other: me, level: his });
+        holdGlass({ who: me, side: 0, glass: color2.glass.g, ...first });
+        holdGlass({ who: color2.waiter, side: 1, glass: color2.his.g, ...second });
     }
 }
 

@@ -4,17 +4,18 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { note } from './errors';
+import { note, showErr } from './errors';
 import { casinoRoom } from './modelLists/casinoRoom';
 import { dock } from './modelLists/dock';
 import { ground } from './modelLists/ground';
 import { homes } from './modelLists/homes';
-import type { ModelList } from './modelLists/list';
+import { type ModelList, pictureFile, shapeFile } from './modelLists/list';
 import { quay } from './modelLists/quay';
 import { sea } from './modelLists/sea';
 import { yacht } from './modelLists/yacht';
 
-const FOLDER   = 'models/';
+export const FOLDER = 'models/';
+
 const KEPT     = ['position', 'normal', 'uv'];
 const COLOURED = [...KEPT, 'color'];
 const SHARPEST = 4;
@@ -45,7 +46,16 @@ const models   = new Map<string, Group>();
 const pictures = new Map<string, Texture>();
 const loader   = new GLTFLoader();
 
-let allHere = false;
+export interface ModelFile {
+    name: string;
+    load(): Promise<unknown>;
+    // What's done without it.
+    missed?(): void;
+}
+
+// The names of the files that never came. Without them the game runs, and draws nothing in their place.
+const missingModels   = new Set<string>();
+const missingPictures = new Set<string>();
 
 export type Solid = Mesh<BufferGeometry, Material>;
 
@@ -65,31 +75,64 @@ export function meshesOf(model: Object3D)
 }
 
 // Fetches every model before the game starts, since it puts them down as it builds the world.
-export async function loadModels(...others: (() => Promise<void>)[])
+export async function loadModels(...others: ModelFile[])
+{
+    const files  = [...LISTS.flatMap(filesOf), ...others];
+    const errors = await Promise.all(files.map(errorOf));
+    const missed = files.filter((_, i) => errors[i]);
+
+    for (const file of missed)
+    {
+        file.missed?.();
+    }
+
+    if (missed.length === files.length)
+    {
+        note(`The models are missing (npm run art), so what was made in Blender can't be seen: ${errors[0]}`);
+    }
+    else if (missed.length)
+    {
+        tellMissing(missed);
+    }
+}
+
+function filesOf(list: ModelList): ModelFile[]
+{
+    return [
+        ...list.models.map(name => ({ name: shapeFile(list, name), load: () => loadModel(list, name), missed: () => missingModels.add(name) })),
+        ...list.paints.map(name => ({ name: pictureFile(list, name), load: () => loadPicture(list, name), missed: () => missingPictures.add(name) })),
+        ...list.repeating.map(name => ({ name: pictureFile(list, name), load: () => loadRepeating(list, name), missed: () => missingPictures.add(name) })),
+    ];
+}
+
+// What went wrong with a file, or nothing when it came. One that fails is tried once more.
+async function errorOf({ load }: ModelFile)
 {
     try
     {
-        await Promise.all([...LISTS.map(loadList), ...others.map(load => load())]);
-        allHere = true;
+        await load().catch(load);
+
+        return '';
     }
     catch (cause)
     {
-        note(`The models are missing (npm run art), so what was made in Blender can't be seen: ${String(cause)}`);
+        return String(cause);
     }
 }
 
-async function loadList({ folder, models: names, paints, repeating }: ModelList)
+function tellMissing(missed: ModelFile[])
 {
-    await Promise.all([
-        ...names.map(name => loadModel(folder, name)),
-        ...paints.map(name => loadPicture(folder, name)),
-        ...repeating.map(name => loadRepeating(folder, name)),
-    ]);
+    note(`Models that didn't load: ${missed.map(({ name }) => name).join(', ')}`);
+
+    if (import.meta.env.PROD)
+    {
+        showErr("Some things didn't load. Restart to try again.");
+    }
 }
 
-async function loadModel(folder: string, name: string)
+async function loadModel(list: ModelList, name: string)
 {
-    const { scene } = await loader.loadAsync(`${FOLDER}${folder}/${name}.glb`);
+    const { scene } = await loader.loadAsync(FOLDER + shapeFile(list, name));
     const made      = new Map<Material, Finished>();
 
     for (const mesh of meshesOf(scene))
@@ -149,9 +192,9 @@ export function plainPicture(picture: Texture)
     picture.needsUpdate = true;
 }
 
-async function loadPicture(folder: string, name: string)
+async function loadPicture(list: ModelList, name: string)
 {
-    const picture = await new TextureLoader().loadAsync(`${FOLDER}${folder}/${name}.jpg`);
+    const picture = await new TextureLoader().loadAsync(FOLDER + pictureFile(list, name));
     picture.flipY = false;
     plainPicture(picture);
     pictures.set(name, picture);
@@ -159,14 +202,16 @@ async function loadPicture(folder: string, name: string)
     return picture;
 }
 
-async function loadRepeating(folder: string, name: string)
+async function loadRepeating(list: ModelList, name: string)
 {
-    const picture = await loadPicture(folder, name);
+    const picture = await loadPicture(list, name);
     picture.wrapS = picture.wrapT = RepeatWrapping;
 }
 
-// Tests, and copies of the code without the art, have no models at all: the game runs, and draws nothing in their place.
-const bare = () => !allHere;
+// Tests, and copies of the code without the art, have no models at all.
+const bare = () => !models.size;
+
+export const isMissing = (name: string) => bare() || missingModels.has(name);
 
 const NOTHING = new BufferGeometry();
 const PLAIN   = new MeshLambertMaterial();
@@ -177,9 +222,9 @@ NOTHING.setIndex([0, 1, 2]);
 
 export function copyOf(name: string)
 {
-    if (bare())
+    if (isMissing(name))
     {
-        return new Group();
+        return emptyModel();
     }
 
     const model = models.get(name);
@@ -192,9 +237,17 @@ export function copyOf(name: string)
     return model.clone();
 }
 
+function emptyModel()
+{
+    const model = new Group();
+    model.userData.isEmpty = true;
+
+    return model;
+}
+
 export function partOf(model: Object3D, name: string): Object3D
 {
-    if (bare())
+    if (model.userData.isEmpty)
     {
         return new Mesh(NOTHING, PLAIN);
     }
@@ -211,7 +264,7 @@ export function partOf(model: Object3D, name: string): Object3D
 
 export function pictureOf(name: string)
 {
-    if (bare())
+    if (bare() || missingPictures.has(name))
     {
         return null;
     }

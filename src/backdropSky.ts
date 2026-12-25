@@ -30,6 +30,10 @@ const FLAP  = 1.6 / 3;
 
 const shoulders = [new Vector3(), new Vector3()];
 
+// Both hold one of each gull.
+let bodies: InstancedMesh | undefined;
+let wings: InstancedMesh[] = [];
+
 const wing     = new Matrix4();
 const matrix   = new Matrix4();
 const rotation = new Quaternion();
@@ -83,7 +87,9 @@ function hangClouds({ geometry, material }: Solid)
 export function addGulls()
 {
     const bird = copyOf('seagull');
-    backdrop.gulls.add(plumage(), ...WINGS.map(({ part }) => many('seagull', part, GULLS.length)));
+    bodies = plumage();
+    wings = WINGS.map(({ part }) => many('seagull', part, GULLS.length));
+    backdrop.gulls.add(bodies, ...wings);
 
     for (const [i, { part }] of WINGS.entries())
     {
@@ -133,7 +139,10 @@ export function skyNight(factor: number)
 
 export function updGulls(time: number)
 {
-    const [bodies, ...wings] = backdrop.gulls.children as InstancedMesh[];
+    if (!bodies)
+    {
+        return;
+    }
 
     for (let i = 0; i < GULLS.length; i++)
     {
@@ -147,9 +156,11 @@ export function updGulls(time: number)
         }
     }
 
-    for (const gulls of backdrop.gulls.children as InstancedMesh[])
+    bodies.instanceMatrix.needsUpdate = true;
+
+    for (const pair of wings)
     {
-        gulls.instanceMatrix.needsUpdate = true;
+        pair.instanceMatrix.needsUpdate = true;
     }
 }
 

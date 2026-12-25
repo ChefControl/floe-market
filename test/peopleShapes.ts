@@ -67,8 +67,9 @@ function model(detail: number)
 // Everyone made or dressed from here on has a shape.
 export async function withPeople()
 {
-    const spy = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url => model(url.includes('light') ? COARSE : FINE) as never);
-    await (await import('../src/peopleModels')).loadPeople();
+    const spy             = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url => model(url.includes('light') ? COARSE : FINE) as never);
+    const { peopleFiles } = await import('../src/peopleModels');
+    await Promise.all(peopleFiles.map(file => file.load()));
     spy.mockRestore();
 }
 

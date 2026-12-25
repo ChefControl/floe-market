@@ -101,8 +101,9 @@ jobs:
         env:
           VITE_STAGE3: 'on'
           VITE_KOFI: 'on'
+      # Every model and picture the game loads (src/modelLists) made it into the build.
       - if: env.HAS_ART_KEY == 'true'
-        run: test "$(ls dist/models/dock/*.glb | wc -l)" -eq "$(ls public/models/dock/*.glb | wc -l)"
+        run: node scripts/checkModels.mjs dist/models
       # The browser game closed in November 2026 (it goes to Steam instead), so the build above only proves the game
       # still builds. GitHub Pages serves just the coming-to-Steam page (site/) and the privacy notice the store page
       # links to.
