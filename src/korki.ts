@@ -2,9 +2,11 @@ import { statueWith } from './dockStreet';
 import { KORKI_PAD, KORKI_STATUE } from './ecs/upgradePlan';
 import { Group } from 'three';
 import { decal, drawPad } from './decals';
+import { apart, dice } from './kit';
 import { level } from './layout';
 import { player } from './player';
 import { CAM_YAW, canvasTex, FONT, rr, scene } from './render';
+import { collarShape, snowOf } from './snowShapes';
 import { d2xz, FY } from './util';
 
 export const STATUE = { ...KORKI_STATUE.market, y: FY, h: CAM_YAW - 0.35 };
@@ -39,9 +41,19 @@ function buildStatue()
     group.position.set(STATUE.x, STATUE.y, STATUE.z);
     group.rotation.y = STATUE.h;
     group.add(statueWith(plaque.tex));
+    group.add(snowAtFoot());
     scene.add(group);
 
     return group;
+}
+
+// On the ground, which the statue stands a little above.
+function snowAtFoot()
+{
+    const snow = apart(() => snowOf([collarShape({ x: 0, z: 0, reach: 1.3, tall: 0.3 })]), dice(0x5A07));
+    snow.position.y = -STATUE.y;
+
+    return snow;
 }
 
 // ---------- state ----------

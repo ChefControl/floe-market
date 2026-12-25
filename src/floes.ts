@@ -1,10 +1,10 @@
 import { Group } from 'three';
 import { isHigh } from './graphics';
 import { detail, dice, jitter, quietly } from './kit';
-import { pieceOf, type Solid } from './models';
+import { type Finished, pieceOf, type Solid } from './models';
 import { scene } from './render';
 import { foamRing, SEA_Y } from './sea';
-import { amount, FLOE_SIZE, onBlend } from './season';
+import { amount, FLOE_SIZE, onBlend, snowHue } from './season';
 import { rand } from './util';
 
 const FLOE_COUNT = 9;
@@ -60,6 +60,7 @@ function slab(shape: string, width: number, depth: number)
     const ice = quietly(() => pieceOf('iceFloe', shape) as Solid, dice(FLOE_LUCK));
     ice.scale.set(width, 1, depth);
     ice.castShadow = false;
+    (ice.material as Finished).color = snowHue;
 
     return ice;
 }

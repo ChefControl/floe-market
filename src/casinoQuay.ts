@@ -1,5 +1,6 @@
 import { QUAY_CRATES as CRATES, TICKET_BOOTH as BOOTH } from './ecs/salonPlan';
 import { Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
+import { floorOf } from './dockBoards';
 import { piece } from './harborPiece';
 import { apart, dice } from './kit';
 import { DECKS, QUAY, SHIP } from './layout';
@@ -21,7 +22,7 @@ const TICKETS = canvasTex(512, 128, (context, width, height) =>
     context.font = `800 108px ${FONT}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#8E1F2F';
+    context.fillStyle = '#1F3D66';
     context.fillText('TICKETS', width / 2, height / 2 + 8);
 });
 
@@ -42,6 +43,9 @@ export const BOLLARDS_X = Array.from({ length: BOLLARDS.count }, (_, i) => QUAY.
 // No two in a row stand the same way round.
 const TURN = 2.3;
 const UP   = V(0, 1, 0);
+
+// The floor behind the kerb, and the sill at the gangway's foot.
+const BOARDS = [{ x: 0.17, z: 0.17, width: 16.26, distance: 2.46 }, { x: 4.9, z: -1.23, width: 1.1, distance: 0.34 }];
 
 let culvert: Object3D | null = null;
 
@@ -85,7 +89,17 @@ function stones()
     culvert.removeFromParent();
     culvert.visible = false;
 
-    return still([quay]).add(culvert);
+    return still([quay]).add(culvert, ...BOARDS.map(boardsAt));
+}
+
+// Its boards are the dock's, laid by the same hand.
+function boardsAt({ x, z, width, distance }: { x: number; z: number; width: number; distance: number })
+{
+    const boards = floorOf({ width, distance, top: FY });
+    boards.position.x = x;
+    boards.position.z = z;
+
+    return boards;
 }
 
 function inARow(name: string, places: number[], { y, z }: { y: number; z: number })

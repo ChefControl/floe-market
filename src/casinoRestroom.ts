@@ -81,7 +81,7 @@ function badge()
 // On the floor in front of the toilet, and the bit that seeps out under the door.
 function puddles(group: Group)
 {
-    const wet  = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
+    const wet  = new MeshLambertMaterial({ color: 0x3FA4E6, transparent: true, opacity: 0, depthWrite: false });
     const disc = new CircleGeometry(1, 20);
     const pool = mesh({ geo: disc, material: wet, x: PUDDLE.x, y: UPPER + 0.012, z: SIT.z });
     const seep = mesh({ geo: disc, material: wet, x: STALL.x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });

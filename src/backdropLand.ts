@@ -4,7 +4,7 @@ import { backdrop, ACROSS, DASH, ends, evenly, facets, footR, FROM, HILL_DEPTH, 
 import { copyIn, copyOf, joined, partOf } from './models';
 import { followSeasons } from './modelPaint';
 import { paintOf } from './propsRoad';
-import { winterOnly } from './season';
+import { hillLight } from './season';
 
 // The mountain's own height, and the metres of hillside in its picture.
 const TALL     = 20;
@@ -145,7 +145,7 @@ function hillPaint()
 {
     const paint = paintOf('hills', 'hillside').clone();
     paint.vertexColors = true;
-    paint.color = winterOnly;
+    paint.color = hillLight;
 
     return followSeasons(paint, 'hillside');
 }

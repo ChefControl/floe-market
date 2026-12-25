@@ -2,7 +2,7 @@
 import { Sprite, SpriteMaterial, type Group } from 'three';
 import { showBills } from './bills';
 import { drawBubble, moodMat, newMoodSprite, patienceStep } from './bubble';
-import { animPerson, makeSled, Person } from './characters';
+import { animPerson, makeSled, newSeaCustomer, Person } from './characters';
 import { COUNTERS, type Counter } from './counterService';
 import { type Counter as Trading, type Customer, type Payment } from './ecs/customers';
 import { howFarOut, SEAT_Z, SHOVE_AT, type GettingOut } from './ecs/traffic';
@@ -12,11 +12,12 @@ import { groundY } from './layout';
 import { colourBehind } from './parkas';
 import { player } from './player';
 import { canvasTex, scene, type CanvasTex } from './render';
+import { comesFromTheSea } from './seaCustomer';
 import { boop, honk, review, till } from './sfx';
 import { simulation } from './simulation';
 import { popStars, popText } from './ui';
 import { FY, money, V } from './util';
-import { crowd } from './wardrobe';
+import { crowd, type Style } from './wardrobe';
 
 export { type Counter, C1, SLED, TAKEOUT, COUNTERS, showSled, showTakeout, shutSledWindow } from './counterService';
 
@@ -50,6 +51,7 @@ export interface CustomerView {
 
 const { trade } = simulation;
 const views     = new Map<Customer, CustomerView>();
+let onFoot      = 0;
 
 export const viewOf = (customer: Customer) => views.get(customer)!;
 
@@ -116,7 +118,14 @@ function dressed({ drives }: Customer, front: CustomerView | undefined)
     const coat  = colourBehind(ahead?.color, Math.random());
     const style = crowd(ahead?.style);
 
-    return { g: paint === undefined ? new Person(coat, 'parka', style) : makeSled(paint, coat, style), paint };
+    return { g: paint === undefined ? walker(coat, style) : makeSled(paint, coat, style), paint };
+}
+
+function walker(coat: number, style: Style)
+{
+    onFoot++;
+
+    return comesFromTheSea(onFoot) ? newSeaCustomer(coat, style) : new Person(coat, 'parka', style);
 }
 
 const moodHeight = ({ drives }: Customer) => (drives ? 1.75 : 1.55);

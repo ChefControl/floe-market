@@ -21,7 +21,7 @@ const WHOLE                = 65535;
 const DARKEST              = 96;
 const LIFT                 = 1.5;
 export const SUITS         = [0x22303C, 0x3B3F6B, 0x5A2E3A, 0x2F4A44, 0x4A4F57];
-export type Look = 'parka' | 'fancy' | 'chef' | 'farmer' | 'waiter' | 'yakuza' | 'hooligan';
+export type Look = 'parka' | 'fancy' | 'chef' | 'farmer' | 'waiter' | 'yakuza' | 'hooligan' | 'sea';
 // ---------- seasonal clothes ----------
 export const ALL: Season[] = ['winter', 'spring', 'summer', 'fall'];
 let dressed                = 0;

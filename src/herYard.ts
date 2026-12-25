@@ -1,12 +1,12 @@
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
 import { HER_DOOR, HER_WALL, RAIN_PAD } from './ecs/home';
 import { chimney } from './fx';
-import { apart, dice, seasonLayer } from './kit';
+import { apart, dice, snowLayer } from './kit';
 import { HOUSE_PATH_Z, YARD } from './layout';
 import { placed, plainerOnLow, type Spot, standing, still } from './modelPlaces';
 import { copyOf, type Finished, joined, meshesOf, partOf, pieceOf, type Solid } from './models';
 import { scene } from './render';
-import { shelter, SNOWY } from './season';
+import { shelter } from './season';
 import { card, halo, noShine, shineMesh } from './shine';
 import { FY, V } from './util';
 import { treeGroup } from './world';
@@ -102,7 +102,7 @@ function fence()
     for (const mesh of meshesOf(snow))
     {
         mesh.castShadow = false;
-        whole.add(seasonLayer(mesh, SNOWY));
+        whole.add(snowLayer(mesh));
     }
 
     return whole;

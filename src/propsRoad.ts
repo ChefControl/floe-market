@@ -1,9 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Group, type Mesh, type MeshLambertMaterial, type Object3D } from 'three';
 import { ROAD_HALF } from './ecs/marketPlan';
-import { dice, seasonLayer } from './kit';
+import { dice, snowLayer } from './kit';
 import { HOUSE_PATH_Z } from './layout';
 import { copyOf, joined, partOf, pieceOf } from './models';
-import { SNOWY } from './season';
 
 export type Corner = [x: number, z: number, right: number, down: number];
 
@@ -168,7 +167,7 @@ export function kerbs({ from, to, roll }: { from: number; to: number; roll: () =
 
         for (const mesh of flatOnGround(snow))
         {
-            whole.add(seasonLayer(mesh, SNOWY));
+            whole.add(snowLayer(mesh));
         }
     }
 

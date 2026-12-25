@@ -8,8 +8,8 @@ The graphics were reworked in #37 (the people) and #39 (everything else). The ru
 
 The player picks **Auto**, **🥔 Potato**, **Low** or **High** in the ✨ row of the settings.
 
-- **High** draws the world the way the people are drawn: low poly but rounded, with small details, a rolling sea, cloud shadows, seasonal snow, petals and leaves, and the effects.
-- **Low** draws what's still made in code exactly as it was before the rework, and the models as High does (people, pines and her fence have a plainer version), with a lighter renderer (a half-size shadow map with hard edges, at most 1.5 pixels a point). It's for computers that can't keep up. On a load that starts on Low or Potato, the floor markings (decals.ts, 80-odd of them) are drawn on 128-pixel canvases instead of 256, scaled so the same drawing fits: 5 MB instead of 22.
+- **High** draws the world the way the people are drawn: low poly but rounded, with small details, a rolling sea, cloud shadows (not in winter), seasonal snow with drifts and footprints, the pines' seeds and leaves, and the effects.
+- **Low** draws what's still made in code exactly as it was before the rework (but for the paint of the water and the ground, rule 1 below), and the models as High does (people, pines and her fence have a plainer version), with a lighter renderer (a half-size shadow map with hard edges, at most 1.5 pixels a point). It's for computers that can't keep up. On a load that starts on Low or Potato, the floor markings (decals.ts, 80-odd of them) are drawn on 128-pixel canvases instead of 256, scaled so the same drawing fits: 5 MB instead of 22.
 - **Potato** draws exactly what Low draws (but for the far pines, the clouds and the beach's grass: see The backdrop, below), for the least the renderer can do, on very weak computers: no shadows (the sun casts none and no shadow map is held), one pixel a point, no smoothing of edges (`antialias`, only set when the 3D view is made), at most 30 frames a second (main.ts), and two stand-in lamps in the cellar instead of four. **High isn't kept on a load that starts on Potato** (`highBuilt` in graphics.ts): it's still made, to keep the luck in step (below), but the kit's baked meshes under a High version give up their shapes as they're made (`letGo`, kit.ts, called by `detail`), and the effect pools get no room. So going from Potato to Low or High takes a reload, and so does going into it if the memory's to be freed: a pick into or out of Potato shows a "Reload to apply" button under the choices (`gfx.reload`). Until then, a pick of High on a Potato load draws Low.
 - **Auto**, the default, starts on High and watches the frames in two-second looks. A look is bad if it ran under 50 fps, or it stuttered: its p95 frame slower than 25 ms or its p99 slower than 50 ms. When four of the last five looks are bad it drops to Low, and it starts on Low on that device from then on (`localStorage` key `floe-market-graphics-auto`). A hitch counts as a slow frame; only a gap of over a second (the tab hidden, the computer asleep) makes it settle and start watching again. On Low it keeps watching, by a lower bar kept for a computer that's still struggling: a look is bad if it ran under 25 fps or its p95 frame was slower than 50 ms (under 20 fps the game itself slows down, main.ts). Four of five drop it to Potato, for good on that device too (the same key, `potato`), and a toast says "🥔 Switched to Potato graphics", once. It never switches back up by itself; choosing Auto in the settings starts it on High again. It also drops a step for good each time the browser takes the 3D view away while the game's on screen (a WebGL context loss: a computer short of graphics memory, or its graphics chip restarting): High to Low, which needs about half the memory, and Low to Potato (`lowAfterLoss`, called by render.ts). If the view isn't back within 3 seconds, or the browser won't make one at all, a dialog (`#glLost`, errors.ts) says so and offers a reload.
 
@@ -57,8 +57,8 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 ### The rules
 
-1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Water, sky and effects fall back to the old ones on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
-2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. The boards now follow the old painted texture exactly: same rows, same joints, same alternating shades. No random variation where Low had a pattern.
+1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Sky and effects fall back to the old ones on Low, and so does the shape of the water: one still picture, but in High's new colours, with a few brush marks. The ground is the same paint on both, without the sparkle, the footprints and the drifts on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
+2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. What High adds never varies at random where Low has a pattern. The dock's floor itself, which looks the same on every setting, was redesigned on purpose in December 2026: big old boards in crooked rows. They always lie the same way, from a table (`src/deckRows.ts`), never by luck.
 3. **Keep what's drawn off the shared luck** (below).
 4. **Keep it fast** (below).
 
@@ -72,7 +72,7 @@ The dock and what's on it, the people, the street with her house and the village
 - `copyIn(name, paint)` is a copy in another paint job. Copies in the same paint share their materials, so `joined` can make them one mesh.
 - `plainerOnLow(high, low)` is for a model with a plainer version in it: Low and Potato draw that one, and the shadow comes from it on every setting. `many(name, part, count)` is one instanced mesh, for copies that move or shrink by themselves. It has a material of its own, as anything instanced should.
 - `followSeasons(material, name)` (`src/modelPaint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
-- Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/groundPaint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step, and `paintOf` and `surface` (`src/propsRoad.ts`) for the road.
+- Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/groundPaint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/propsRoad.ts`) for the road.
 - Pines come from `pineAt` (`src/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
 - Words are never part of a model. The game writes them on top (`src/dockSigns.ts`, `src/casinoShip.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
 - Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/madeUpModels.ts` makes stand-ins for what does need testing.
@@ -101,7 +101,7 @@ The orders, the fish and the customers have luck of their own (src/simulation.ts
 - **Placing:** `at({ x, y, z, ry })` gives a matrix for `addAll`.
 - **Colours:** `shade(c, k)` darkens or lightens; `mix(c, to, k)` blends.
 - **Low and High:** `detail(low, high)` shows one or the other, now and on every change. Either may be `null`.
-- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` petals, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge.
+- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` the pines' seeds, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge. Snow lying on something goes through `snowLayer(mesh)`, which also keeps it cool in the evening.
 - **Colour names:** `src/palette.ts` (`C`) names the colours that recur.
 
 High props drawn in code live in `src/props*.ts`, one file per area: `propsWorld.ts` (the tutorial's arrow and ring), `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsSpring.ts` (the hot spring and its hillside, which Low shares) and `propsAds.ts` (the restaurant's campaigns). Each function returns a `Build`, built about its own origin; the scene file places it.
@@ -152,9 +152,32 @@ high(scene, () =>
 
 The effects (src/fx.ts) show on High only and are visual only: they never change the game. Each kind is one `InstancedMesh` pool, named `'fx'`, made up front. Nothing is created while playing, and an empty pool isn't drawn. To add a kind, add a pool to `P` with a gravity, drag and `sizeAt(k)` curve, and a function that `emit`s into it. Check `on()` (High) before emitting. Each new effect is shown to the owner for review (a clip they can watch on their phone), and kept, changed or dropped on their word.
 
-### Lamplight in the evening
+### The dock's boards
+
+The dock, the pier and the quay behind its kerb have one floor, laid by `floorOf` (`src/dockBoards.ts`) from one model, `deckPlanks`: sixteen boards (`board0` to `board15`) of three widths, and `under`, the dark bed. `src/deckRows.ts` lists the rows: where the first joint falls, how wide, how long the boards are. The last 0.3 m of a board and 0.13 m along its sides keep their shape, and the middle stretches to any length. The lines between rows lean by up to 4.5 cm, but never at the floor's own edges. In the evening `lightenBoards` makes the wood a fifth lighter, because the low sun leaves it too dark.
+
+### The sea
+
+- `src/sea.ts` puts the shader together. `src/seaLook.ts` has the paint: turquoise in the shallows, deeper from the shore out, long soft swells and rounded glints. `src/seaTile.ts` draws the one small picture of noise that all of it is made of. The open sea past the bay (`src/horizon.ts`) takes its deep colour.
+- `src/seaShores.ts` works out for each point how far it is from the land, the dock, the quay and the yacht. The foam breathes along those edges, so no strips of foam are laid. The yacht tells it where she is (`yachtAfloat`), and her wake and the wave at her bow follow her until she's at the quay.
+- At a bank of grass or sand, `washStrip` runs a thin wash up and back over the edge.
+- All of it is lit like the ground, so it goes dark with the evening, the rain and the night. In a winter evening the foam is as cool as the snow.
+- Fish get lost on dark water, so each near the surface has a pale patch, a ripple and a soft shadow (`src/fishMarks.ts`, High only). At night the patch glimmers.
+- Low draws one still picture (`src/seaLow.ts`) in the same colours.
+- The farm's waters go through `darkAtNight` (`src/farmWater.ts`), or the moon turns them white.
+
+### Snow and grass
+
+- **The relief** is a picture of which way the snow leans, `snowRidge.jpg`, laid twice at different sizes, with `snowGrain.jpg` for the lumps. The shader in `src/groundPaint.ts` lights it from where the sun stands, so flat ground looks like wind-blown ridges for no triangles. It flattens out before the hills. Grass uses the broad one only. If the ridges are too busy, lower `small * 0.80` there.
+- **Drifts** are real shapes: against the fence, along the road, round her yard and in the fields (`src/snowbanks.ts`, shapes in `src/snowShapes.ts`, places in `src/snowPlaces.ts`), and a low ring round each tree. They wear the ground's own paint, so nothing shows where they end, and they sink as the snow melts. High only.
+- **Footprints:** `animPerson` calls `leaveSteps` (`src/footprints.ts`) for anyone walking. All prints are one instanced mesh of up to 900 (`src/treads.ts`). They fade within two and a half minutes, and a step into an old print only freshens it. Three old tracks across the fields stay. Drawn on High only.
+- **Cool snow in warm light:** `src/season.ts` works out each frame what falls on the ground and undoes its colour: `winterLight` for ground painted as it should look, `capLight` for snow lying on things (`snowLayer` uses it), `snowHue` for things with snow painted on them (pines, bushes, ice floes), and `seasonalSnow` for a plain colour that is snow in winter. Anything new with snow on it takes one of these, or it turns cream in the evening. Moonlight is left as blue as it is.
+
+### Lamplight
 
 The lamps outside are painted light, never real lamps: soft gold laid over what they'd light (`src/shine.ts`). `lightOn` draws the shapes near a lamp once more in gold, so its light follows the boards, the kerb and the snow. `lightBehind` does it for glass, `halo` is a soft ball round a lamp, and `card` a flat oval. All of one place's light is one mesh with one shared material. `setMood` (`src/stage.ts`) sets how strong it is, and by day none of it is drawn. The quay's is in `src/quayShine.ts`, the yacht's in `src/casinoShine.ts`, her streaks on the water in `src/waterStreaks.ts`, and the yard's in `src/herYard.ts`. The yacht's windows are found by their finish: `Gloss` in `body` and `roof`, `Glass` in `wallQuay`.
+
+The front stall's two lanterns shine by day too, small then and wide in the evening. `src/stallShine.ts` lights the lanterns, the posts and the counter. What falls on the ground is part of the ground's own paint (`src/stallLight.ts`, used by `src/groundPaint.ts`), so it lies on the drifts, under the footprints and in the shadows without an edge. It goes out when Floe Sushi opens.
 
 ### The backdrop: past the playable area
 
@@ -166,7 +189,7 @@ For wide shots (the store's screenshots and trailer, the stage-up's overview) th
 | `src/village.ts` | The village east past her house: houses along a lane, and a chapel |
 | `src/beachEdge.ts` | The beach's edges: its sand cut to a wandering line (an `alphaMap`), soft sand and lapping wet sand over that, sand on up the coast, beach grass |
 | `src/horizon.ts` | The open sea (with ripples), the islands, the lighthouse on the biggest, the moon and stars |
-| `src/ground.ts` | The ground, painted by `src/groundPaint.ts`: snow in winter and grass the rest of the year, with broad light and dark drifts over both |
+| `src/ground.ts` | The ground, painted by `src/groundPaint.ts`: snow in winter and grass the rest of the year, both with a relief that the shader lights |
 
 Rules for adding to it:
 

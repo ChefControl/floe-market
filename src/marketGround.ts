@@ -1,22 +1,29 @@
-import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
+import { Group, type Material, Mesh, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
 import { apart, dice, high, quietly, seasonLayer } from './kit';
-import { BAY, PIER } from './layout';
+import { BAY, PIER, QUAY } from './layout';
 import { addFloes, rockFloes } from './floes';
 import { scatter } from './props';
 import { canvasTex, scene } from './render';
 import { floorOf, pilings, type Post } from './dockBoards';
 import { standing } from './modelPlaces';
-import { cloudShadows, foamRing, foamStrip, SEA_Y, seaGeometry, seaMaterial, updSea } from './sea';
+import { cloudShadows, foamRing, SEA_Y, seaGeometry, seaMaterial, updSea, WASH_WIDE, washStrip } from './sea';
+import { PAINT } from './seaLook';
+import { paintLowSea } from './seaLow';
 import type { Swatch } from './season';
 import { FY } from './util';
 import './ground';
 
 const CANVAS_TEX_STEP_COUNT = 8;
 const WORLD_X_THRESHOLD     = 7.5;
+const STRIPS_THROWS         = 48;
 const POST_FOOT             = -0.3;
 const POST_TALL             = 0.52;
 const FALLEN: Swatch        = [0, 0, 0, 1];
-const PETALS: Swatch        = [0, 1, 0, 0];
+const SEEDS: Swatch         = [0, 1, 0, 0];
+// The pines' gold, and here and there the bushes' rust.
+const LEAVES = [0xF2B640, 0xE3A233, 0xF2B640, 0xF6C95E, 0xB8642C];
+// What drops off the pines in spring.
+const SEED_GREENS = [0xC3DE7E, 0xDDEFA0, 0xA9CB62];
 
 // ---------- textures ----------
 export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number })
@@ -38,17 +45,13 @@ export function planks({ first, second, rx, ry }: { first: string; second: strin
     return canvasTex2.tex;
 }
 
-const waterTex = canvasTex(4, 256, (context, width, height) =>
-{
-    const canvasGradient = context.createLinearGradient(0, 0, 0, height);
-    canvasGradient.addColorStop(0, '#1E8FC0');
-    canvasGradient.addColorStop(.75, '#36BEDB');
-    canvasGradient.addColorStop(1, '#86E3F0');
-    context.fillStyle = canvasGradient;
-    context.fillRect(0, 0, width, height);
-});
 const SEA   = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
 const SHADE = 34;
+const TILE  = 16;
+
+// Low's sea is one picture: it deepens from the shore out, and runs on sideways.
+const waterTex = apart(() => canvasTex(512, 1024, (context, width, height) => paintLowSea(context, { width, height, paint: PAINT })), dice(0x10A5EA));
+waterTex.tex.wrapS = RepeatWrapping;
 
 function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number)
 {
@@ -59,7 +62,7 @@ function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number)
     // (lying flat, its own y runs north: the shore's at v 0)
     for (let i = 0; i < point.count; i++)
     {
-        uv.setY(i, (SEA.z1 - (cz - point.getY(i))) / SHADE);
+        uv.setXY(i, point.getX(i) / TILE, (SEA.z1 - (cz - point.getY(i))) / SHADE);
     }
 
     return planeGeometry;
@@ -75,7 +78,7 @@ water.rotation.x = -Math.PI / 2;
 water.position.set((BAY.x0 + SEA.x1) / 2, 0.01, (BAY.z0 + SEA.z1) / 2);
 water.receiveShadow = true;
 flatSea.add(water);
-const foamMat = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .75 });
+const foamMat = new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: .75 });
 const foam    = new Mesh(new PlaneGeometry(bayW, 0.35), foamMat);
 foam.rotation.x = -Math.PI / 2;
 foam.position.set((BAY.x0 + SEA.x1) / 2, 0.02, -6.62);
@@ -85,10 +88,9 @@ sideFoam.rotation.x = -Math.PI / 2;
 sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 + SEA.z1) / 2);
 flatSea.add(sideFoam);
 
-function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number })
+function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }, material: Material)
 {
-    const planeGeometry = seaGeometry(x1 - x0, z1 - z0);
-    const sea           = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
+    const sea = new Mesh(seaGeometry(x1 - x0, z1 - z0), material);
     sea.rotation.x = -Math.PI / 2;
     sea.position.set((x0 + x1) / 2, SEA_Y, (z0 + z1) / 2);
     sea.receiveShadow = true;
@@ -98,27 +100,38 @@ function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: n
 
 high(scene, () =>
 {
-    const group = new Group();
-    group.add(rolling({ x0: SEA.x0, x1: SEA.x1, z0: SEA.z0, z1: SEA.z1 }));
+    const group    = new Group();
+    const material = seaMaterial();
+    skipThrows();
+    group.add(rolling({ x0: SEA.x0, x1: SEA.x1, z0: SEA.z0, z1: SEA.z1 }, material));
     // (the rest of the bay on dice of its own, so nothing built after it changes: west of it, and out to sea beyond both)
-    group.add(...apart(() => [rolling({ x0: BAY.x0, x1: SEA.x0, z0: SEA.z0, z1: SEA.z1 }), rolling({ x0: BAY.x0, x1: SEA.x1, z0: BAY.z0, z1: SEA.z0 })], dice(0xBA7)));
-
-    for (const lap of [0, 0.32])
-    {
-        const shore = foamStrip(bayW, 0.3, lap);
-        shore.position.set((BAY.x0 + SEA.x1) / 2, SEA_Y + 0.07 + lap * 0.02, -6.62);
-        shore.rotation.z = Math.PI; // its wobbling edge out to sea
-        const side = foamStrip(bayD, 0.3, lap);
-        side.position.set(SEA.x1, SEA_Y + 0.07 + lap * 0.02, (BAY.z0 + SEA.z1) / 2);
-        side.rotation.z = -Math.PI / 2;
-        group.add(shore, side);
-    }
-
+    group.add(...apart(() => [rolling({ x0: BAY.x0, x1: SEA.x0, z0: SEA.z0, z1: SEA.z1 }, material), rolling({ x0: BAY.x0, x1: SEA.x1, z0: BAY.z0, z1: SEA.z0 }, material), ...washes()], dice(0xBA7)));
     group.add(cloudShadows(FY + 0.013));
 
     return group;
 }, flatSea);
 addFloes();
+
+// The scenery's dice are thrown as often as when there were strips of foam here, so what's built after looks the same.
+function skipThrows()
+{
+    for (let i = 0; i < STRIPS_THROWS; i++)
+    {
+        Math.random();
+    }
+}
+
+// Where the bay ends at a bank, not at a dock's wall: down its east side, and along the grass in the west.
+function washes()
+{
+    const east = washStrip(bayD);
+    east.rotation.z = -Math.PI / 2;
+    east.position.set(SEA.x1 + WASH_WIDE / 2, SEA_Y, (BAY.z0 + SEA.z1) / 2);
+    const west = washStrip(QUAY.x1 - BAY.x0);
+    west.position.set((BAY.x0 + QUAY.x1) / 2, SEA_Y, SEA.z1 + WASH_WIDE / 2);
+
+    return [east, west];
+}
 
 export function updFloes(time: number, at: Vector3)
 {
@@ -135,8 +148,8 @@ function deck({ width, distance, z }: { width: number; distance: number; z: numb
     high(group, () =>
     {
         const hi = new Group();
-        hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
-        hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
+        hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.1), colors: LEAVES, every: 2 }).mesh({ cast: false }), FALLEN));
+        hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.6), colors: SEED_GREENS }).mesh({ cast: false }), SEEDS));
 
         return hi;
     });
@@ -203,8 +216,8 @@ deck2.visible = false;
 
             if (leaves)
             {
-                hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
-                hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
+                hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.1), colors: LEAVES, every: 2 }).mesh({ cast: false }), FALLEN));
+                hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.6), colors: SEED_GREENS }).mesh({ cast: false }), SEEDS));
             }
 
             return hi;

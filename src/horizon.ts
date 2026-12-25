@@ -6,14 +6,14 @@ import { BAY } from './layout';
 import { placed } from './modelPlaces';
 import { copyOf, joined, meshesOf } from './models';
 import { canvasTex, scene } from './render';
+import { PAINT } from './seaLook';
+import { moonlight } from './seaShores';
 import { rng } from './wardrobe';
 
 const STARS_POS_COUNT = 420;
 
 // How far out the open sea goes: past the fog's far end (render.ts), so it fades into the sky rather than stopping.
 const OUT = 160;
-
-const DEEP = 0x1E8FC0;
 
 const group = quietly(() => new Group());
 group.name = 'horizon';
@@ -22,7 +22,7 @@ scene.add(group);
 quietly(() =>
 {
 
-    const sea = new MeshLambertMaterial({ color: DEEP });
+    const sea = new MeshLambertMaterial({ color: PAINT.deep });
     // (faint ripples on it, backdrop.ts, so it isn't one flat colour out to the haze)
     sea.map = seaRipples;
 
@@ -160,6 +160,7 @@ let nightAt = 0;
 export function nightSky(factor: number)
 {
     nightAt = factor;
+    moonlight.value = factor;
     (moon.material).opacity = factor;
     (stars.material).opacity = 0.85 * factor;
     skyNight(factor);

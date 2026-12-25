@@ -13,6 +13,7 @@ import { chefs, cooks } from './chefs';
 import { KITCHEN } from './restaurant';
 import { sacks } from './shed';
 import { spotlight } from './spotlight';
+import { lightStall } from './stallShine';
 import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
 import { FY } from './util';
 
@@ -46,6 +47,7 @@ export const priceBoard = { mesh: new Mesh(new PlaneGeometry(2.3, 0.58), new Mes
     group.position.set(3, 0, 8.4);
     marketLooks.add(group);
     group.add(showing('priceBoard', priceBoard.mesh));
+    lightStall(group);
 }
 
 function drawPrice(price: number, level: number)

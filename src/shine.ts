@@ -1,4 +1,4 @@
-// Painted lamplight for the evening: soft gold laid over what the lamps would light. No real lamps, and none of it by day.
+// Painted lamplight: soft gold laid over what the lamps would light. No real lamps, and only the stall's lanterns shine by day too.
 import { BufferGeometry, Color, CustomBlending, Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Triangle, Vector3 } from 'three';
 import { dice, quietly } from './kit';
 import type { Solid } from './models';
@@ -23,8 +23,8 @@ const DRAWN_LAST = 3;
 const FAINT   = 0.93;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
 
-// What each piece of the shine goes on and off with, besides the evening.
-const SHINES_WITH = { evening: 0, snow: 1, topBulbs: 2, bottomBulbs: 3, roof: 4, walls: 5, gangway: 6 };
+// What each piece of the shine goes on and off with, besides the evening. `always` is for what shines by day too.
+const SHINES_WITH = { evening: 0, snow: 1, topBulbs: 2, bottomBulbs: 3, roof: 4, walls: 5, gangway: 6, always: 7 };
 
 type ShinesWith = keyof typeof SHINES_WITH;
 
@@ -76,7 +76,8 @@ const material = quietly(() => new ShaderMaterial({
         seen.xy += spread;
         vFall = fall;
         vCover = cover;
-        vPower = power * evening * levels[int(follows + 0.5)] * (1.0 - smoothstep(fogFrom, fogTo, -seen.z));
+        float hour = follows > ${(SHINES_WITH.always - 0.5).toFixed(1)} ? 1.0 : evening;
+        vPower = power * hour * levels[int(follows + 0.5)] * (1.0 - smoothstep(fogFrom, fogTo, -seen.z));
         gl_Position = projectionMatrix * seen;
       }`,
     fragmentShader: `
@@ -91,7 +92,9 @@ const material = quietly(() => new ShaderMaterial({
     polygonOffset:       true, polygonOffsetFactor: -1, polygonOffsetUnits:  -4,
 }), dice(SHINE_LUCK));
 
-export function shineMesh({ places, falls, spreads, powers, covers, follows }: Shine)
+export const shineMesh = (shine: Shine) => onlyInTheEvening(shineByDayToo(shine));
+
+export function shineByDayToo({ places, falls, spreads, powers, covers, follows }: Shine)
 {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
@@ -101,13 +104,20 @@ export function shineMesh({ places, falls, spreads, powers, covers, follows }: S
     geometry.setAttribute('cover', new Float32BufferAttribute(covers, 1));
     geometry.setAttribute('follows', new Float32BufferAttribute(follows, 1));
 
-    return onlyInTheEvening(new Mesh(geometry, material));
+    return drawnLast(new Mesh(geometry, material));
+}
+
+function drawnLast(mesh: Mesh)
+{
+    mesh.name = 'shine';
+    mesh.renderOrder = DRAWN_LAST;
+
+    return mesh;
 }
 
 export function onlyInTheEvening(mesh: Mesh)
 {
-    mesh.name = 'shine';
-    mesh.renderOrder = DRAWN_LAST;
+    drawnLast(mesh);
     mesh.visible = evening.value > 0;
     shining.push(mesh);
 

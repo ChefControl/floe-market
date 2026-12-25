@@ -6,7 +6,9 @@ export { CELLAR_ZOOM, staging, view } from './stageView';
 
 import { Color } from 'three';
 import { CELLAR_SKY, cellarLights } from './cellar';
+import { lightenBoards } from './dockBoards';
 import { springLamp } from './farm';
+import { nightOnWater } from './farmWater';
 import { glowMats, lamps } from './hall';
 import { nightSky } from './horizon';
 import { level, stage } from './layout';
@@ -66,6 +68,8 @@ export function setMood(factor: number)
     });
     nightSky(night);
     setShine(factor, night);
+    lightenBoards(factor);
+    nightOnWater(night);
 
     function applySky2()
     {

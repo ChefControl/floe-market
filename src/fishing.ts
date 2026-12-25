@@ -4,6 +4,7 @@ import { type FishLook, newTuna } from './dockFishing';
 import { type BufferGeometry, Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
+import { clearMarks, fishMarks, markFish, showMarks } from './fishMarks';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
@@ -79,6 +80,7 @@ export const filletsInProgress = () => filletsComing(fishing);
 export const pileHasRoom       = () => pileTakesAFish(fishing);
 
 const views = new Map<Fish, FishView>();
+const marks = fishMarks(fishing.fish.length);
 
 export const viewOf = (fish: Fish) => views.get(fish)!;
 
@@ -137,6 +139,8 @@ export function drawFish(dt: number)
         placeYacht(yacht, casinoBoat.docked ? Infinity : simulation.casino.sailed);
     }
 
+    clearMarks(marks);
+
     for (const view of views.values())
     {
         if (view.fish.state !== 'swim')
@@ -151,8 +155,11 @@ export function drawFish(dt: number)
         else
         {
             drawSwimming(view, simulation.clock.time, dt);
+            markFish(marks, view.fish, 1 - Math.max(view.dive, view.body.position.y / HULL_DIVE));
         }
     }
+
+    showMarks(marks);
 }
 
 function drawSwimming(view: FishView, time: number, dt: number)

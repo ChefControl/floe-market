@@ -4,6 +4,7 @@ import { deck1, deck2 } from './marketGround';
 import { fence1, gapLogs, quayLogs } from './dockFence';
 import { road1, road2 } from './roads';
 import { trees1, trees2 } from './woods';
+import './snowbanks';
 
 export { gapLogs, quayLogs } from './dockFence';
 export { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';

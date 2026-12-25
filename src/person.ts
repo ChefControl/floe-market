@@ -5,7 +5,7 @@ import { current, type Season } from './season';
 import { plain, type Style } from './wardrobe';
 import { ALL, BODY, BONES, Jointed, NOTHING, PUFF, TIED, TOQUE, baked, casts, characterMeshesState, indices, isLimb, lend, lifted, quietly, slight, type Look, type Piece } from './characterMeshes';
 import { type Detail, mirrorOf, peoplePaint, shapeOf } from './peopleModels';
-import { chefWhites, dressUp, everyday, farmerClothes, hooligan, serverClothes, singerClothes, yakuza } from './characterClothes';
+import { chefWhites, dressUp, everyday, farmerClothes, hooligan, seaClothes, serverClothes, singerClothes, yakuza } from './characterClothes';
 import { face, features, ON_FACE } from './characterFeatures';
 
 const WHITE = 0xFFFFFF;
@@ -218,8 +218,13 @@ export class Person extends Group
     private ownClothes()
     {
         const { style } = this;
-        face(this, style);
-        features(this, style, this.shaded());
+
+        if (this.look !== 'sea')
+        {
+            face(this, style);
+            features(this, style, this.shaded());
+        }
+
         this.outfit();
 
         for (const { part, color } of this.extras)
@@ -259,6 +264,7 @@ export class Person extends Group
             case 'farmer': return farmerClothes(this, style, color);
             case 'yakuza': return yakuza(this, style, color);
             case 'hooligan': return hooligan(this, style, color);
+            case 'sea': return seaClothes(this, style);
         }
     }
 

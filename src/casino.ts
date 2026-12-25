@@ -1,3 +1,4 @@
+import { yachtAfloat } from './seaShores';
 import type { Object3D } from 'three';
 import { updTweens } from './casinoKit';
 import { updRestroom } from './casinoRestroom';
@@ -44,6 +45,7 @@ function place(time: number)
     placeYacht(at, time);
     group.position.set(at.x, 0, at.z);
     group.rotation.y = at.turn;
+    yachtAfloat(at, time);
     plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ALONGSIDE_AT) / SAIL.gangway)));
     plank.visible = time > ALONGSIDE_AT;
     gangway!.ropes.visible = time >= ALONGSIDE_AT;

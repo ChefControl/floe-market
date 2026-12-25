@@ -1,6 +1,7 @@
 import type { Person } from './person';
 import type { Season } from './season';
 import { ALL, NOT_SUMMER, shade } from './characterMeshes';
+import { SEA_COAT } from './seaCustomer';
 import type { Cut, Style } from './wardrobe';
 
 const WHITE      = 0xFFFFFF;
@@ -76,6 +77,14 @@ export function everyday(person: Person, style: Style, color: number)
     everydayHair(person, style);
     person.put('scarf', style.scarfC, style.winter === 'hood' ? FALL : COLD);
     person.put('scarfTail', style.scarfC, style.winter === 'hood' ? FALL : COLD);
+}
+
+// Their head, scarf and tail are a model of their own (characters.ts).
+export function seaClothes(person: Person, style: Style)
+{
+    coat(person, style, SEA_COAT);
+    sleeves(person, style, SEA_COAT);
+    legs(person, style);
 }
 
 function coat(person: Person, { skirt }: Style, color: number)

@@ -41,7 +41,8 @@ export function stall(len: number, depth: number, topC: number)
     return build;
 }
 
-export function scatter({ width, distance, y, count, colors, skip }: { width: number; distance: number; y: number; count: number; colors: number[]; skip?: (x: number, z: number) => boolean })
+// Lays only one of `every` so many, but rolls for them all.
+export function scatter({ width, distance, y, count, colors, skip, every = 1 }: { width: number; distance: number; y: number; count: number; colors: number[]; skip?: (x: number, z: number) => boolean; every?: number })
 {
     const build = new Build();
 
@@ -55,7 +56,14 @@ export function scatter({ width, distance, y, count, colors, skip }: { width: nu
             continue;
         }
 
-        build.add({ geo: K.dot, color: colors[i % colors.length], x, y, z, rot: [0, jitter(0, 6), 0], scale: [jitter(0.1, 0.15), 0.008, jitter(0.055, 0.08)] });
+        const turn = jitter(0, 6);
+        const long = jitter(0.1, 0.15);
+        const wide = jitter(0.055, 0.08);
+
+        if (i % every === 0)
+        {
+            build.add({ geo: K.dot, color: colors[i / every % colors.length], x, y, z, rot: [0, turn, 0], scale: [long, 0.008, wide] });
+        }
     }
 
     return build;

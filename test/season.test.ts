@@ -44,17 +44,17 @@ describe('seasons', () =>
         expect(hoodShowing(game2)).toBe(true);
     });
 
-    it('stops the snow by spring; petals fall in spring and leaves in autumn', async () =>
+    it('stops the snow by spring; seeds fall in spring and leaves in autumn', async () =>
     {
         const game2 = await loadGame();
         const scale = await seasonMod();
         game2.run(0.1);
-        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xFFB7D3: 'petals', 0xE0812E: 'leaves' };
+        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xE2F2A6: 'seeds', 0xF2B640: 'leaves' };
         const falling                         = () => (scale.weather.visible ? FALLING[scale.weather.material.color.getHex()] : 'nothing');
         expect(falling()).toBe('snow');
         scale.setSeason({ index: 1 });
         game2.run(scale.BLEND);
-        expect(falling()).toBe('petals');
+        expect(falling()).toBe('seeds');
         scale.setSeason({ index: 2 });
         game2.run(scale.BLEND);
         expect(scale.weather.visible).toBe(false);
@@ -205,7 +205,7 @@ describe('seasons', () =>
         expect(game2.render.fog.color.getHex()).toBe(summer);
     });
 
-    it('tones the painted snow down by day, when the light would wash it out, and not at dusk', async () =>
+    it('tones the painted snow down by day, when the light would wash it out, and keeps it cool at dusk', async () =>
     {
         const market          = await loadGame();
         const { winterLight } = await seasonMod();
@@ -216,7 +216,13 @@ describe('seasons', () =>
         const restaurant = await loadGame({ tiles: bought(...MARKET, 'sushi') });
         const atDusk     = await seasonMod();
         restaurant.run(0.1);
-        expect(atDusk.winterLight.r).toBe(1);
+        expect(Math.max(atDusk.winterLight.r, atDusk.winterLight.g)).toBeCloseTo(1, 1);
+        expect(atDusk.winterLight.b).toBeGreaterThan(1.1);
+
+        // (moonlight may stay blue)
+        (await import('../src/stage')).setNight(1);
+        restaurant.run(0.1);
+        expect(atDusk.snowHue.getHex()).toBe(0xFFFFFF);
     });
 
     it('saves the season and how far into it, and old saves start in winter', async () =>

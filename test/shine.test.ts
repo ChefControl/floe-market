@@ -2,7 +2,7 @@ import { BoxGeometry, type Material, Mesh, MeshLambertMaterial, Vector3 } from '
 import { describe, expect, it } from 'vitest';
 import type { Solid } from '../src/models';
 import { evening, lightOn, noShine, setShine, shineMesh } from '../src/shine';
-import { bought, loadGame } from './helpers';
+import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 import { meshes } from './scenery';
 
 const shines = (root: Parameters<typeof meshes>[0]) => meshes(root).filter(mesh => mesh.name === 'shine');
@@ -54,5 +54,22 @@ describe('the casino in the evening (casinoShine.ts, quayShine.ts)', () =>
         const [quay, , yacht] = game.casino.casinoPieces();
         expect(shines(quay)).toHaveLength(1);
         expect(shines(yacht)).toHaveLength(2);
+    });
+});
+
+describe('the front stall\'s lanterns (stallLight.ts)', () =>
+{
+    const litWith = async (...tiles: string[]) =>
+    {
+        await loadGame({ tiles: bought(...tiles) });
+        const { isStallLit } = await import('../src/stallLight');
+
+        return isStallLit.value;
+    };
+
+    it('light the ground at the market, and nothing once Floe Sushi has opened', async () =>
+    {
+        expect(await litWith()).toBe(1);
+        expect(await litWith(...MARKET, 'sushi', ...FLOE_SUSHI)).toBe(0);
     });
 });

@@ -1,16 +1,19 @@
 import {
-    Color, CustomBlending, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D,
-    PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SrcColorFactor, type Texture, Vector3, ZeroFactor,
+    Color, CustomBlending, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, ShaderChunk,
+    PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor,
 } from 'three';
 import { dice, jitter, quietly } from './kit';
 import { canvasTex, scene } from './render';
+import { amount, onBlend, SNOWY } from './season';
+import { WATER } from './seaLook';
+import { seaTime, SHORES, shoreUniforms, TO_LAND } from './seaShores';
 
 const EDGE_X_THRESHOLD     = 1e-3;
 const EDGE_Y_THRESHOLD     = 1e-3;
 const FOAM_RING_STEP_COUNT = 4;
 const CLOUD_TEX_STEP_COUNT = 9;
-
-const time = { value: 0 };
+const RING_RUNS            = 5;
+export const WASH_WIDE     = 0.8;
 
 export const WAVE = 0.06;
 
@@ -18,10 +21,19 @@ export const WAVE = 0.06;
 export const SEA_Y = 0.045;
 
 const SWELL = `
+uniform float uTime;
+varying vec3 vSpot;
+${TO_LAND}
 float swell(vec2 p, float t) {
   return sin(p.x * 0.8 + t * 1.1) * 0.45 + sin(p.y * 1.25 - t * 0.9 + p.x * 0.5) * 0.35
     + sin((p.x - p.y) * 2.6 + t * 1.9) * 0.2;
 }`;
+
+// Its shadows lie a little under the waves: paler than on the ground, their edges swaying.
+const SHADOWS = ShaderChunk.lights_fragment_begin.replace(
+    /getShadow\( directionalShadowMap\[ i \](.*?)vDirectionalShadowCoord\[ i \] \)/,
+    'mix( 0.45, 1.0, getShadow( directionalShadowMap[ i ]$1vDirectionalShadowCoord[ i ] + sway ) )',
+);
 
 export function seaGeometry(width2: number, distance: number)
 {
@@ -62,62 +74,81 @@ export function seaGeometry(width2: number, distance: number)
     return geometry;
 }
 
-export function seaMaterial(map: Texture)
+// The sea itself: lit like the ground, so that its foam and its glints follow the light.
+export function seaMaterial()
 {
-    const material = new MeshPhongMaterial({ map, flatShading: true, shininess: 30, specular: 0x203038 });
+    return afloat(new MeshLambertMaterial({}), 'sea', `
+      diffuseColor.rgb = water(vSpot, land, near);
+      float wall = toWall(vSpot.xz);
+      float white = max(foam(vSpot.xz, wall, min(land, wall)), wakeFoam(vSpot.xz));
+      diffuseColor.rgb = mix(diffuseColor.rgb, FOAM, white);`);
+}
 
-    material.onBeforeCompile = scale2 =>
+// The last thin water, that runs up a bank and back: clear as it thins out, with a white lip.
+function washMaterial()
+{
+    return afloat(new MeshLambertMaterial({ transparent: true, depthWrite: false }), 'wash', `
+      vec4 ragged = texture2D(uTile, vSpot.xz / 5.0);
+      float reach = 0.30 + 0.12 * sin(uTime * 0.8 + ragged.g * 6.0) + (ragged.r - 0.5) * 0.45;
+      float inland = -land;
+      diffuseColor.rgb = mix(water(vSpot, 0.0, near), FOAM, smoothstep(reach - 0.17, reach - 0.08, inland));
+      diffuseColor.a = mix(1.0, 0.55, smoothstep(0.0, 0.3, inland)) * (1.0 - smoothstep(reach - 0.02, reach + 0.03, inland));`);
+}
+
+function afloat(material: MeshLambertMaterial, kind: string, paint: string)
+{
+    material.onBeforeCompile = shader =>
     {
-        scale2.uniforms.uTime = time;
-        scale2.vertexShader = `uniform float uTime;\n${SWELL}\n` + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.z += swell((modelMatrix * vec4(position, 1.0)).xz, uTime) * ${WAVE.toFixed(3)};`);
-        scale2.fragmentShader = scale2.fragmentShader.replace('#include <fog_fragment>', `
-      // how far this facet tilts off level shades it, and the ones tilted toward the light glint
-      vec3 tilt = normal - normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-      gl_FragColor.rgb *= 1.0 + dot(tilt, vec3(1.1, 1.4, 0.7)) * 1.5;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), smoothstep(0.055, 0.08, dot(tilt, normalize(vec3(-0.5, 0.8, 0.4)))) * 0.6);
-      #include <fog_fragment>`);
+        Object.assign(shader.uniforms, shoreUniforms);
+        shader.vertexShader = `${SWELL}\n` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vSpot = (modelMatrix * vec4(position, 1.0)).xyz;
+      transformed.z += swell(vSpot.xz, uTime) * ${WAVE.toFixed(3)} * smoothstep(0.0, 1.5, toLand(vSpot.xz));`);
+        shader.fragmentShader = `varying vec3 vSpot;\n${SHORES}\n${WATER}\n` + shader.fragmentShader
+            .replace('#include <map_fragment>', `
+      float land = toLand(vSpot.xz);
+      float near = 1.0 - smoothstep(28.0, 46.0, length(vViewPosition));
+      vec4 sway = vec4((texture2D(uTile, vSpot.xz / 2.4 + uTime * vec2(0.03, 0.02)).rg - 0.5) * 0.014, 0.0, 0.0);
+      ${paint}`)
+            .replace('#include <lights_fragment_begin>', SHADOWS);
     };
 
-    material.customProgramCacheKey = () => 'sea';
+    material.customProgramCacheKey = () => kind;
 
     return material;
 }
 
-export function foamStrip(len: number, width: number, lap = 0)
+// A strip of that thin water over the edge of a bank, `len` metres along it.
+export function washStrip(len: number)
 {
-    const material = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: lap ? 0.5 : 0.85, depthWrite: false });
-
-    material.onBeforeCompile = scale2 =>
-    {
-        scale2.uniforms.uTime = time;
-        scale2.vertexShader = 'uniform float uTime;\nvarying float vLap;\n' + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float edge = step(0.0, position.y);
-      float wash = ${lap.toFixed(2)} * (0.5 + 0.5 * sin(uTime * 0.9 + position.x * 0.15));
-      transformed.y += edge * (sin(position.x * 1.7 + uTime * 1.3) * 0.07 + sin(position.x * 0.55 - uTime * 0.6) * 0.06) + wash;
-      vLap = 1.0 - ${lap ? '0.85 * (wash / ' + lap.toFixed(2) + ')' : '0.0'};`);
-        scale2.fragmentShader = 'varying float vLap;\n' + scale2.fragmentShader.replace('#include <opacity_fragment>',
-            '#include <opacity_fragment>\n      diffuseColor.a *= vLap;');
-    };
-
-    material.customProgramCacheKey = () => 'foam' + lap;
-    const strip = new Mesh(new PlaneGeometry(len, width, Math.round(len / 0.35), 1), material);
+    const strip = new Mesh(new PlaneGeometry(len, WASH_WIDE), washMaterial());
     strip.rotation.x = -Math.PI / 2;
+    strip.receiveShadow = true;
 
     return strip;
 }
 
 const RINGS                                            = 64;
 const rings: { at: Object3D; r: number; ph: number }[] = [];
-const ringGeo                                          = quietly(() => new RingGeometry(0.86, 1, 22, 1));
+const ringGeo                                          = quietly(() => new RingGeometry(0.62, 1.3, 26, 1));
 // (with dice of its own, so the scenery's are left as they were)
 const ringMesh = quietly(() =>
 {
-    const mat = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, depthWrite: false, side: DoubleSide });
+    const mat = new MeshLambertMaterial({ color: 0xEDF7FA, transparent: true, depthWrite: false });
+    mat.defines = { USE_UV: '' };
 
-    mat.onBeforeCompile = scale2 =>
+    // (its colour isn't one: red says how far its ripple has run out)
+    mat.onBeforeCompile = shader =>
     {
-        scale2.fragmentShader = scale2.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;');
+        Object.assign(shader.uniforms, shoreUniforms);
+        shader.fragmentShader = 'uniform sampler2D uTile;\nuniform float uTime;\nuniform vec3 uSnow;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+      vec2 off = (vUv - 0.5) * 2.0;
+      float ragged = texture2D(uTile, vUv * 0.45 + uTime * 0.01).r - 0.5;
+      float away = length(off) * 1.3 + ragged * 0.22;
+      float run = vColor.r;
+      float hug = 1.0 - smoothstep(0.03, 0.08, abs(away - 0.86));
+      float line = 1.0 - smoothstep(0.015, 0.05, abs(away - 0.92 - run * 0.3));
+      diffuseColor.rgb *= uSnow;
+      diffuseColor.a *= max(hug * 0.8, line * (1.0 - run) * 0.7);`);
     };
 
     mat.customProgramCacheKey = () => 'foam ring';
@@ -195,7 +226,8 @@ cloudTex.tex.wrapS = cloudTex.tex.wrapT = RepeatWrapping;
 
 const focus          = { value: new Vector3() };
 const drift          = { value: new Vector3() };
-const strength       = { value: 0.3 };
+const STRONGEST      = 0.2;
+const strength       = { value: STRONGEST };
 const sheets: Mesh[] = [];
 
 export function cloudShadows(y: number, size?: { w: number; d: number })
@@ -222,6 +254,16 @@ export function cloudShadows(y: number, size?: { w: number; d: number })
     sheet.renderOrder = 5;
     sheet.frustumCulled = false;
 
+    // Grey on white snow looks like dirt, so there are none in winter.
+    const fade = () =>
+    {
+        strength.value = STRONGEST * (1 - amount(SNOWY));
+        sheet.visible = strength.value > 0;
+    };
+
+    fade();
+    onBlend(fade);
+
     if (!size)
     {
         sheets.push(sheet);
@@ -232,7 +274,7 @@ export function cloudShadows(y: number, size?: { w: number; d: number })
 
 export function updSea(time2: number, at: Vector3)
 {
-    time.value = time2;
+    seaTime.value = time2;
     let count2 = 0;
 
     for (const ring of rings)
@@ -242,11 +284,9 @@ export function updSea(time2: number, at: Vector3)
             continue;
         }
 
-        const sine   = Math.sin(time2 * 1.4 + ring.ph);
-        const scale2 = ring.r * (1.06 + 0.07 * sine);
         ring.at.updateWorldMatrix(true, false);
-        ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(scale2)));
-        ringMesh.setColorAt(count2++, fade.setScalar(0.45 + 0.25 * sine));
+        ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(ring.r * 1.06)));
+        ringMesh.setColorAt(count2++, fade.setScalar((time2 / RING_RUNS + ring.ph) % 1));
     }
 
     ringMesh.count = count2;

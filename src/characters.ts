@@ -1,10 +1,13 @@
 import { Group, Object3D } from 'three';
 import { onQuality } from './graphics';
 import { sledOf } from './dockStreet';
+import { leaveSteps } from './footprints';
 import { scene } from './render';
 import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';
-import { characterMeshesState, type Look } from './characterMeshes';
+import { characterMeshesState, quietly, type Look } from './characterMeshes';
+import { copyOf } from './models';
+import { seaStyle } from './seaCustomer';
 
 export { PARKAS } from './parkas';
 export { SUITS, type Look, shade, type Piece, updBakes, bakesKept } from './characterMeshes';
@@ -111,12 +114,22 @@ export function animPerson({ person, moving, dt, carrying }: { person: Person; m
         if (moving)
         {
             person.phase += dt * 11;
+            leaveSteps(person);
         }
         else
         {
             person.phase = 0;
         }
     }
+}
+
+// `color` is the coat they'd have had as a person, which whoever comes next mustn't have.
+export function newSeaCustomer(color: number, style: Style)
+{
+    const customer = new Person(color, 'sea', seaStyle(style));
+    customer.body.add(quietly(() => copyOf('seaCustomer')));
+
+    return customer;
 }
 
 export function makeSled(color: number, driverColor: number, style?: Style)

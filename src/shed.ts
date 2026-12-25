@@ -6,7 +6,7 @@ import { farmIcon, type FarmIcon } from './propsFarm';
 import { SHED_YARD } from './layout';
 import { pointAt } from './pointers';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
-import { seasonal } from './season';
+import { seasonalSnow } from './season';
 import { planks } from './world';
 
 const STRAW_STEP_COUNT   = 6;
@@ -163,7 +163,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
         }
     });
     const roof  = mesh({ geo: bake(thatch), material: new MeshLambertMaterial({ map: straw.tex }), x: 0, y: 0, z: 0, cast: true });
-    const snowy = mesh({ geo: bake(snow), material: seasonal([0xFFFFFF, THATCH, THATCH, THATCH]) });
+    const snowy = mesh({ geo: bake(snow), material: seasonalSnow([0xFFFFFF, THATCH, THATCH, THATCH]) });
     lo.add(roof, snowy);
     quietly(() => hi.add(mesh({ geo: roundBake(thatch, 0.05), material: roof.material, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: roundBake(snow, 0.015), material: snowy.material })));
     const ridge = mesh({ geo: G.box, material: TIMBER, x: cx, y: top + 0.2, z: cz, cast: true });

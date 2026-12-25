@@ -1,8 +1,7 @@
 import { Group, InstancedMesh, type Mesh, type Object3D, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { copyOf, joined, meshesOf, partOf, pieceOf, without } from './models';
-import { castFromRest, detail, quietly, seasonLayer } from './kit';
-import { SNOWY } from './season';
+import { castFromRest, detail, quietly, snowLayer } from './kit';
 
 export interface Spot {
     x:     number;
@@ -74,7 +73,7 @@ export function still(models: Object3D[])
     for (const mesh of joined(snow).children as Mesh[])
     {
         mesh.castShadow = false;
-        whole.add(seasonLayer(mesh, SNOWY));
+        whole.add(snowLayer(mesh));
     }
 
     return whole;

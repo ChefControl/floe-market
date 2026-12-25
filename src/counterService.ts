@@ -4,7 +4,7 @@ import { type OrderIcon } from './bubble';
 import { decal, drawPad } from './decals';
 import { standing } from './modelPlaces';
 import { marketStall, roadStall } from './dockStreet';
-import { COUNTER_DROP, SLED_DROP } from './ecs/marketPlan';
+import { COUNTER_DROP, FRONT_STALL, SLED_DROP } from './ecs/marketPlan';
 import { KIOSK } from './hall';
 import { Holder, type Slot } from './holder';
 import { detail, quietly } from './kit';
@@ -118,7 +118,7 @@ export const C1 = makeCounter({
         return V(3 + ((j % 3) - 1) * 0.45, FY + 0.94 + Math.floor(i / 6) * 0.085, 7.95 + (Math.floor(j / 3) - 0.5) * 0.42);
     },
 }, counters.counter);
-place(C1, stallAt({ stall: marketStall(), x: 3, z: 7.95, turn: 0 }), dropPad(C1.dropPos!, '🐟'));
+place(C1, stallAt({ stall: marketStall(), ...FRONT_STALL, turn: 0 }), dropPad(C1.dropPos!, '🐟'));
 const WIN1 = { x: 7.95, z: -1 };
 
 export const SLED = makeCounter({

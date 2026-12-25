@@ -3,7 +3,7 @@ import { Person } from './characters';
 import { standing, showing } from './modelPlaces';
 import { billboardModel, posterModels } from './dockSigns';
 import { papers } from './dockStreet';
-import { type Build, detail, quietly, seasonLayer } from './kit';
+import { type Build, detail, quietly, snowLayer } from './kit';
 import { adIcon } from './propsAds';
 import { CAM_YAW, canvasTex, type Draw, FONT, mesh } from './render';
 import { FY } from './util';
@@ -74,11 +74,9 @@ export function highIn(to: Object3D, low: Object3D | null, build: () => Object3D
     return object;
 }
 
-const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
-
 export function snowy(object: Object3D, snow: Build)
 {
-    object.add(seasonLayer(snow.mesh({ cast: false }), SNOWY));
+    object.add(snowLayer(snow.mesh({ cast: false })));
 
     return object;
 }

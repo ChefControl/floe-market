@@ -1,11 +1,15 @@
-import { Box3, Group } from 'three';
+import { Group } from 'three';
+import { bushReach, bushSize, type Bush, clearSpot, type Clear } from './bushSpots';
+import { isHigh, onQuality } from './graphics';
 import { apart, dice } from './kit';
 import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
 import { followSeasons } from './modelPaint';
 import { plainerOnLow } from './modelPlaces';
-import { type Finished, isMissing, joined, meshesOf, pieceOf, type Solid } from './models';
+import { type Finished, joined, meshesOf, pieceOf, type Solid } from './models';
 import { pineAt, type PinePart } from './pines';
 import { scene } from './render';
+import { snowHue } from './season';
+import { collarShape, snowOf } from './snowShapes';
 import { rand } from './util';
 
 const HOUSE_PATH_X_THRESHOLD = 8.2;
@@ -28,17 +32,14 @@ const WORLD_TREE_SPOTS_COUNT = 900;
 const WORLD_PLACED_LIMIT     = 96;
 const WORLD_STEP_COUNT       = 40;
 
-// A little inside the ground a mound was given, so that no tuft hangs over a path.
-const BUSH_REACH  = 0.9;
-const EVERY_POINT = true;
-const BUSH        = apart(() => pieceOf('snowBush', 'body') as Solid, dice(0xB054));
-followSeasons(BUSH.material as Finished, 'snowBush');
+const BUSH = apart(() => pieceOf('snowBush', 'body') as Solid, dice(0xB054));
+followSeasons(BUSH.material as Finished, 'snowBush').color = snowHue;
 
 interface Tree { x: number; z: number; scale: number; turn: number }
-interface Mound { x: number; z: number; size: [width: number, height: number, depth: number] }
-interface Batch { trees: Tree[]; mounds: Mound[] }
+interface Mound { x: number; z: number; rolls: [number, number, number] }
+interface Batch { trees: Tree[]; mounds: Mound[]; isClear: Clear }
 
-const newBatch = (): Batch => ({ trees: [], mounds: [] });
+const newBatch = (isClear: Clear): Batch => ({ trees: [], mounds: [], isClear });
 
 function addTree({ trees }: Batch, x: number, z: number)
 {
@@ -48,7 +49,7 @@ function addTree({ trees }: Batch, x: number, z: number)
 
 function addMound({ mounds }: Batch, x: number, z: number)
 {
-    mounds.push({ x, z, size: [rand(.6, 1.6), rand(.25, .5), rand(.6, 1.4)] });
+    mounds.push({ x, z, rolls: [rand(0, 1), rand(0, 1), rand(0, 1)] });
 }
 
 const PATCH = 14;
@@ -70,7 +71,7 @@ function patchesOf<Thing extends { x: number; z: number }>(things: Thing[])
     return [...patches.values()];
 }
 
-function batchGroup({ trees, mounds }: Batch)
+function batchGroup({ trees, mounds, isClear }: Batch)
 {
     return apart(() =>
     {
@@ -79,11 +80,12 @@ function batchGroup({ trees, mounds }: Batch)
         for (const patch of patchesOf(trees))
         {
             whole.add(plainerOnLow(pines(patch, 'tree'), pines(patch, 'low')));
+            whole.add(snowOf(patch.map(({ x, z, scale }) => collarShape({ x, z, reach: scale * 1.05, tall: 0.24 * scale }))));
         }
 
-        for (const patch of patchesOf(mounds))
+        for (const patch of bushes(mounds, isClear))
         {
-            whole.add(bushes(patch));
+            whole.add(patch);
         }
 
         return whole;
@@ -102,43 +104,57 @@ function pines(trees: Tree[], part: PinePart)
     return group;
 }
 
-function bushes(mounds: Mound[])
+// Low goes without their shadow: a patch's would be one more thing to draw.
+function bushes(mounds: Mound[], isClear: Clear)
 {
-    if (isMissing('snowBush'))
+    const patches = [];
+
+    for (const patch of patchesOf(mounds.flatMap(mound => bushOf(mound, isClear))))
     {
-        return new Group();
+        const whole = joined(new Group().add(...patch.map(bushAt)));
+
+        for (const mesh of meshesOf(whole))
+        {
+            const cast = () =>
+            {
+                mesh.castShadow = isHigh();
+            };
+
+            cast();
+            onQuality(cast);
+        }
+
+        patches.push(whole);
     }
 
-    const whole = joined(new Group().add(...mounds.map(bushAt)));
-
-    for (const mesh of meshesOf(whole))
-    {
-        mesh.castShadow = false;
-    }
-
-    return whole;
+    return patches;
 }
 
-// Turned by where it stands, and then stretched to its mound's size, so that they don't all look alike.
-function bushAt({ x, z, size: [width, height, depth] }: Mound)
+function bushOf({ x, z, rolls }: Mound, isClear: Clear): Bush[]
+{
+    const scale = bushSize(rolls);
+    const spot  = clearSpot({ x, z, reach: bushReach(scale), isClear });
+
+    return spot ? [{ x: spot[0], z: spot[1], scale }] : [];
+}
+
+// Turned by where it stands, so that they don't all look alike.
+const turnAt = (x: number, z: number) => (x * 1.7 + z * 2.3) % (Math.PI * 2);
+
+function bushAt({ x, z, scale }: Bush)
 {
     const bush = BUSH.clone();
-    bush.rotation.y = (x * 1.7 + z * 2.3) % (Math.PI * 2);
+    bush.position.set(x, 0, z);
+    bush.rotation.y = turnAt(x, z);
+    bush.scale.set(...scale);
 
-    const { min, max } = new Box3().setFromObject(bush, EVERY_POINT);
-    const reachX       = Math.max(max.x, -min.x);
-    const reachZ       = Math.max(max.z, -min.z);
-    const stretched    = new Group().add(bush);
-    stretched.position.set(x, 0, z);
-    stretched.scale.set(width * BUSH_REACH / reachX, height / max.y, depth * BUSH_REACH / reachZ);
-
-    return stretched;
+    return bush;
 }
 
 // Pines by themselves, each with a turn of its own unless it's given one.
 export function treeGroup(spots: [x: number, z: number, scale: number, turn?: number][])
 {
-    const batch = newBatch();
+    const batch = newBatch(() => true);
 
     for (const [x, z, scale, turn = rand(0, 6)] of spots)
     {
@@ -234,9 +250,9 @@ function treeOK2(x: number, z: number)
     }
 }
 
-const both  = newBatch();
-const only1 = newBatch();
-const only2 = newBatch();
+const both  = newBatch((x, z) => treeOK1(x, z) && treeOK2(x, z));
+const only1 = newBatch(treeOK1);
+const only2 = newBatch(treeOK2);
 
 { let i = 0;
 

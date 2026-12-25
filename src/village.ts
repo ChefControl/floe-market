@@ -1,12 +1,15 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
-import { apart, dice, seasonLayer } from './kit';
+import { apart, dice, snowLayer } from './kit';
 import { HOUSE_PATH_Z } from './layout';
 import { placed } from './modelPlaces';
 import { copyIn, copyOf, joined, partOf, type Solid } from './models';
-import { PAL, seasonal, SNOWY } from './season';
+import { PAL, seasonalSnow, type Swatch } from './season';
 
 const LANE = { x: 43, z0: -14, z1: 26, width: 2.4 };
 const LINK = { x0: 25.2, z: HOUSE_PATH_Z, width: 1.6 };
+
+// Trodden snow in winter, darker than it looks: the sun shines full on it.
+const EARTH: Swatch = [0xB2C2D3, PAL.path[1], PAL.path[2], PAL.path[3]];
 
 const LANE_HEIGHT  = 0.004;
 const FRONT_GARDEN = 2;
@@ -89,7 +92,7 @@ function buildings()
         }
     }
 
-    return [...joined(solid).children, ...joined(snow).children.map(cap => seasonLayer(cap as Mesh, SNOWY))];
+    return [...joined(solid).children, ...joined(snow).children.map(cap => snowLayer(cap as Mesh))];
 }
 
 function houseAt(house: House)
@@ -122,7 +125,7 @@ function lane()
     const shape   = new BufferGeometry();
     shape.setAttribute('position', new Float32BufferAttribute(corners, 3));
     shape.setAttribute('normal', new Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const earth = seasonal(PAL.path);
+    const earth = seasonalSnow(EARTH);
     // The strips are wound either way round.
     earth.side = DoubleSide;
     const mesh = new Mesh(shape, earth);

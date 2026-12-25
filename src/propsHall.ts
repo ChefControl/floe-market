@@ -382,6 +382,9 @@ export function steppingStone({ build, x, z, ry, sx, sz, color }: { build: Build
     build.add({ geo: K.dome, color, x, y: 0.035, z, rot: [0, ry, 0], scale: [sx * 0.97, 0.045, sz * 0.97] });
 }
 
+const PADS     = [[0.05, 0.36, 0.02, 0.5, 0.17], [-0.12, 0.62, -0.05, 0.36, 0.15], [0.16, 0.66, 0.08, 0.26, 0.12], [0.02, 0.92, 0, 0.27, 0.15]];
+const TIP_GOLD = 0xF2B640;
+
 export function niwaki({ trunk, pads, drift, x, z, ry }: { trunk: Build; pads: Build; drift: Build; x: number; z: number; ry: number })
 {
     const matrix = at({ x, y: 0, z, ry });
@@ -401,7 +404,7 @@ export function niwaki({ trunk, pads, drift, x, z, ry }: { trunk: Build; pads: B
         py = ny;
     }
 
-    for (const [x0, y0, z0, radius2, height] of [[0.05, 0.36, 0.02, 0.5, 0.17], [-0.12, 0.62, -0.05, 0.36, 0.15], [0.16, 0.66, 0.08, 0.26, 0.12], [0.02, 0.92, 0, 0.27, 0.15]])
+    for (const [x0, y0, z0, radius2, height] of PADS)
     {
         point.add({ geo: K.ball, color: 0xFFFFFF, x: x0, y: y0, z: z0, rot: null, scale: [radius2, height, radius2 * 0.92] });
         build2.add({ geo: K.dome, color: 0xFFFFFF, x: x0, y: y0 + height * 0.45, z: z0, rot: null, scale: [radius2 * 0.82, height * 0.6, radius2 * 0.76] });
@@ -410,6 +413,19 @@ export function niwaki({ trunk, pads, drift, x, z, ry }: { trunk: Build; pads: B
     trunk.addAll(build, matrix);
     pads.addAll(point, matrix);
     drift.addAll(build2, matrix);
+}
+
+// What a pine like that has on top of its pads in autumn.
+export function goldenTips({ tips, x, z, ry }: { tips: Build; x: number; z: number; ry: number })
+{
+    const gold = new Build();
+
+    for (const [padX, y, padZ, radius, height] of PADS)
+    {
+        gold.add({ geo: K.dome, color: TIP_GOLD, x: padX, y: y + height * 0.84, z: padZ, rot: null, scale: [radius * 0.42, height * 0.32, radius * 0.38] });
+    }
+
+    tips.addAll(gold, at({ x, y: 0, z, ry }));
 }
 
 // ---------- tea tables ----------

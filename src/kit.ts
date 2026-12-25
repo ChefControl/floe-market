@@ -6,7 +6,7 @@ import {
 } from 'three';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { painted } from './render';
-import { amount, onBlend, type Swatch } from './season';
+import { amount, capLight, onBlend, SNOWY, type Swatch } from './season';
 
 const RBOX_ANGLE_LIMIT                             = 3;
 const RBOX_THRESHOLD                               = 0.5;
@@ -661,6 +661,12 @@ export function seasonLayer(mesh2: Mesh, swatch: Swatch)
 
     mesh2.material = material;
 
+    return fadeWithSeasons(mesh2, material, swatch);
+}
+
+// Shows a mesh as far as `swatch` says for the season. Its material is its own, or shared with what fades the same way.
+export function fadeWithSeasons(mesh2: Mesh, material: Material, swatch: Swatch)
+{
     const show = () =>
     {
         const first = amount(swatch);
@@ -673,6 +679,15 @@ export function seasonLayer(mesh2: Mesh, swatch: Swatch)
     onBlend(show);
 
     return mesh2;
+}
+
+// Snow on something: there in winter only, and as cool in the evening as the snow on the ground.
+export function snowLayer(snow: Mesh)
+{
+    const layer = seasonLayer(snow, SNOWY);
+    (layer.material as MeshLambertMaterial).color = capLight;
+
+    return layer;
 }
 
 export { kitShapes as K };
