@@ -145,7 +145,7 @@ export function quietly<Item>(callback: () => Item): Item
     }
 }
 
-export const bakes   = new Map<string, BufferGeometry>();
+const bakes          = new Map<string, BufferGeometry>();
 export const NOTHING = new BufferGeometry();
 
 export function baked({ pieces, skin = false, lift }: { pieces: Piece[]; skin?: boolean; lift?: (point: Piece) => Object3D | undefined })

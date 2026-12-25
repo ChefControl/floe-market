@@ -1,10 +1,12 @@
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
 import { cellar } from './cellar';
+import { copyOf, joined, partOf } from './dockModels';
 import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
 import { isTouch } from './hint';
 import { fly, keepModel } from './holder';
 import { keyHeld } from './input';
+import { quietly } from './kit';
 import { stage } from './layout';
 import { player } from './player';
 import { G, mesh, scene } from './render';
@@ -44,17 +46,18 @@ function hinge(group: Group, y: number, distance: number)
     return lid;
 }
 
-function pedal(group: Group)
+function pedalBin(group: Group)
 {
-    const STEEL = 0xB8C0C8;
-    group.add(mesh({ geo: new CylinderGeometry(0.27, 0.25, 0.72, 16), material: STEEL, x: 0, y: 0.36, z: 0, cast: true }));
-    part({ group, geo: G.cyl, color: 0x8A939C, x: 0, y: 0.06, z: 0, sx: 0.27, sy: 0.06, sz: 0.27 });
-    part({ group, geo: G.box, color: 0x5A626A, x: 0, y: 0.05, z: 0.3, sx: 0.16, sy: 0.03, sz: 0.1 });
-    const lid = hinge(group, 0.73, 0.54);
-    part({ group: lid, geo: G.cyl, color: 0xD0D6DC, x: 0, y: 0.02, z: 0.27, sx: 0.28, sy: 0.04, sz: 0.28 });
-    part({ group: lid, geo: G.cyl, color: 0x8A939C, x: 0, y: 0.05, z: 0.27, sx: 0.06, sy: 0.03, sz: 0.06 });
+    const model = quietly(() => copyOf('pedalBin'));
+    const cover = partOf(model, 'lid');
+    const lid   = quietly(() => new Group());
+    lid.position.copy(cover.position);
+    cover.removeFromParent();
+    cover.position.set(0, 0, 0);
+    lid.add(quietly(() => joined(cover)));
+    group.add(model, lid);
 
-    return lid;
+    return { lid, pedal: partOf(model, 'pedal') };
 }
 
 function drum(group: Group)
@@ -86,14 +89,14 @@ function drum(group: Group)
     const lid = part({ group, geo: G.cyl, color: 0x5E2E1C, x: right + 0.1, y: 0.3, z: 0.1, sx: 0.34, sy: 0.03, sz: 0.34 });
     lid.rotation.set(0.15, 0, Math.PI / 2 - 0.25);
 
-    return hinge(group, height, 0.64);
+    return { lid: hinge(group, height, 0.64), pedal: null };
 }
 
 // How each of them looks, in the order of BIN_SPOTS.
 const LOOKS = [
-    { make: pedal, turn: -0.4 },
-    { make: pedal, turn: Math.PI / 2 },
-    { make: pedal, turn: Math.PI / 2 },
+    { make: pedalBin, turn: 0.75 },
+    { make: pedalBin, turn: Math.PI / 2 },
+    { make: pedalBin, turn: Math.PI / 2 },
     { make: drum, turn: 0.6 },
     { make: drum, turn: 1.6 },
 ];
@@ -104,10 +107,10 @@ export const BINS: Bin[] = BIN_SPOTS.map((spot, i) =>
     const group          = new Group();
     group.position.copy(spot);
     group.rotation.y = turn;
-    const lid = make(group);
+    const { lid, pedal } = make(group);
     (spot.down ? cellar : scene).add(group);
 
-    return { spot, g: group, lid, pedal: null, open: 0, hold: 0 };
+    return { spot, g: group, lid, pedal, open: 0, hold: 0 };
 });
 
 function binHere()

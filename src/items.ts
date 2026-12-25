@@ -2,6 +2,7 @@ import {
     BoxGeometry, type BufferGeometry, CylinderGeometry, type Material, MathUtils, type Mesh, MeshLambertMaterial, Object3D,
 } from 'three';
 import { cargoOf, labelCargo } from './cargo';
+import { itemLooks } from './dockFishing';
 import { isHigh, onQuality } from './graphics';
 import { type Build, dice, pack, quietly, rbox } from './kit';
 import { pooled } from './pooled';
@@ -155,29 +156,10 @@ function asFillet(geo: BufferGeometry, radius = 0.19)
     return geometry2;
 }
 
-const fillet = oneSkin({ geo: asFillet(G.fillet), top: [1, 2], side: '#C62F48', width: 128, height: 128, draw: filletFace({ flesh: '#E23A57', deep: '#B81F3D', line: 'rgba(255,226,232,.8)', skin: '#16203A', sheen: '#6F8CB8' }) });
-
 const cured = oneSkin({ geo: asFillet(G.fillet), top: [1, 2], side: '#7A4626', width: 128, height: 128, draw: filletFace({ flesh: '#AE6A3E', deep: '#8A4E2C', line: 'rgba(242,214,178,.7)', skin: '#2B2622', sheen: '#8A7A6A' }) });
 
-// box faces: +x, -x, +y (the top), -y, +z, -z
-const bill = oneSkin({ geo:    G.bill, top:    [2], side:   '#3FAE52', width:  128, height: 80, draw:   (context, width, height) =>
-{
-    context.fillStyle = '#55C866';
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = '#2E8C40';
-    context.lineWidth = 6;
-    context.strokeRect(7, 7, width - 14, height - 14);
-    context.fillStyle = '#2E8C40';
-    context.font = 'bold 48px sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText('$', width / 2, height / 2 + 3);
-} });
-
 const ROUND = quietly(() => ({
-    fillet: fillet.fit(asFillet(roundSlice({ radius: 0.19, height: 0.08, second: 0.022 }))),
-    cured:  cured.fit(asFillet(roundSlice({ radius: 0.19, height: 0.08, second: 0.022 }))),
-    bill:   bill.fit(rbox({ width: 0.4, height: 0.06, depth: 0.24, radius: 0.012 })),
+    cured: cured.fit(asFillet(roundSlice({ radius: 0.19, height: 0.08, second: 0.022 }))),
 }));
 
 const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasRenderingContext2D, width: number, height: number) =>
@@ -271,23 +253,11 @@ export function newChip(gold = false)
 
 export const kindOf = (model: Object3D) => cargoOf(model).kind;
 
-const roundFillet: Look = { geo: ROUND.fillet, mat: fillet.mat };
-const roundBill: Look   = { geo: ROUND.bill, mat: bill.mat };
-
-// Every fillet and banknote, those already lying about too, takes the new look as it's next drawn.
-export function dressItems(looks2: { fillet: Look; bill: Look })
-{
-    Object.assign(fillet, looks2.fillet);
-    Object.assign(roundFillet, looks2.fillet);
-    Object.assign(bill, looks2.bill);
-    Object.assign(roundBill, looks2.bill);
-}
+const { fillet, bill } = quietly(itemLooks);
 
 export function newFillet()
 {
-    const mesh2 = looks(mesh({ geo: fillet.geo, material: fillet.mat }), fillet, roundFillet);
-
-    return pooled(labelCargo(mesh2, { kind: 'fish' }));
+    return pooled(labelCargo(mesh({ geo: fillet.geo, material: fillet.mat }), { kind: 'fish' }));
 }
 
 const sack = oneSkin({ geo:    new BoxGeometry(0.3, 0.08, 0.24), top:    [2], side:   '#E6DBC0', width:  64, height: 64, draw:   context =>
@@ -386,7 +356,7 @@ export function newMushroom()
 
 export function newBill(value2: number)
 {
-    const mesh2 = looks(mesh({ geo: bill.geo, material: bill.mat }), bill, roundBill);
+    const mesh2 = mesh({ geo: bill.geo, material: bill.mat });
     mesh2.rotation.y = rand(-.15, .15);
 
     return pooled(labelCargo(mesh2, { kind: 'bill', value: value2 }));

@@ -37,7 +37,7 @@ describe('upgrade looks', () =>
     {
         const game     = await loadGame({ money: 1e9 });
         const tv       = game.looks.marketAds[7].g;
-        const screen   = tv.children.find((object): object is Mesh => object instanceof Mesh && object.material instanceof MeshBasicMaterial)!;
+        const screen   = tv.getObjectByProperty('type', 'Mesh') as Mesh;
         const { map }  = screen.material as MeshBasicMaterial;
         const version2 = map!.version;
         game.run(1);

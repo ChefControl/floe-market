@@ -1,21 +1,21 @@
 import { Group, type Material, type Mesh, type Object3D, type Plane } from 'three';
 import { type Finished, copyOf, joined, meshesOf, partOf, pieceOf } from './dockModels';
-import { dressFish, type FishLook, type FishView } from './fishing';
-import { dressItems } from './items';
-import { replaceLooks } from './oldLooks';
+import { quietly } from './kit';
+
+// How a fish is drawn whole, turned onto the block, and sliced.
+export interface FishLook {
+    whole(): void;
+    turn(flown: number): void;
+    slice(plane: Plane): void;
+    cutTo(x: number): void;
+}
 
 const TAIL_X    = -0.6;
 const LYING     = -1.13;
 const LYING_UP  = 0.14;
 const HALF_BILL = 0.03;
 
-export function dressFishingCorner()
-{
-    dressGun();
-    replaceLooks('cleaver', ({ parent }) => parent.add(pieceOf('cleaver', 'blade')));
-    dressItems({ fillet: lookOf(pieceOf('fishFillet', 'fillet')), bill: billLook() });
-    dressTuna();
-}
+export const itemLooks = () => ({ fillet: lookOf(pieceOf('fishFillet', 'fillet')), bill: billLook() });
 
 function lookOf(piece: Object3D)
 {
@@ -32,14 +32,9 @@ function billLook()
     return { geo: geo.clone().translate(0, -HALF_BILL, 0), mat };
 }
 
-function dressGun()
-{
-    replaceLooks('gunBase', ({ parent }) => parent.add(pieceOf('harpoonTurret', 'body')));
-    replaceLooks('gunHead', ({ parent }) => parent.add(gunHead()));
-    replaceLooks('gunDart', ({ parent }) => parent.add(pieceOf('harpoonDart', 'dart')));
-}
+export const gunHead = () => quietly(turningPart);
 
-function gunHead()
+function turningPart()
 {
     const gun  = copyOf('harpoonTurret');
     const head = partOf(gun, 'head');
@@ -52,13 +47,23 @@ function gunHead()
     return joined(head);
 }
 
-function dressTuna()
+// One set of cut materials, since only one fish is on the block at a time.
+let cuts: Cuts | undefined;
+
+export function newTuna()
 {
-    const whole = pieceOf('tunaFish', 'fish');
-    const tail  = pieceOf('tunaFish', 'tail');
-    // one set of cut materials, since only one fish is on the block at a time
-    const cuts = cutMaterials(whole);
-    dressFish(view => tunaFor({ view, body: whole.clone(), tail: tail.clone(), cuts }));
+    return quietly(() =>
+    {
+        const body  = pieceOf('tunaFish', 'fish');
+        const lying = new Group();
+        const tail  = new Group();
+        cuts ??= cutMaterials(body);
+        tail.position.x = TAIL_X;
+        tail.add(pieceOf('tunaFish', 'tail'));
+        lying.add(body, tail);
+
+        return { g: new Group().add(lying), tail, look: tunaLook({ lying, body, swing: tail, cuts }) };
+    });
 }
 
 type Cuts = Map<Material, Finished>;
@@ -73,19 +78,6 @@ function cutMaterials(body: Object3D)
     }
 
     return cuts;
-}
-
-function tunaFor({ view, body, tail, cuts }: { view: FishView; body: Object3D; tail: Object3D; cuts: Cuts }): Pick<FishView, 'look' | 'tail'>
-{
-    const lying = new Group();
-    const swing = new Group();
-    swing.position.x = TAIL_X;
-    swing.add(tail);
-    lying.add(body, swing);
-    view.g.clear();
-    view.g.add(lying);
-
-    return { look: tunaLook({ lying, body, swing, cuts }), tail: swing };
 }
 
 function tunaLook({ lying, body, swing, cuts }: { lying: Group; body: Object3D; swing: Group; cuts: Cuts }): FishLook

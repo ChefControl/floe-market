@@ -1,24 +1,36 @@
 import { Group, type Mesh, type Object3D } from 'three';
 import { copyOf, joined, partOf, without } from './dockModels';
-import { seasonLayer } from './kit';
-import type { OldLook, Spot } from './oldLooks';
+import { quietly, seasonLayer } from './kit';
 import type { Swatch } from './season';
+
+export interface Spot {
+    x:     number;
+    y:     number;
+    z:     number;
+    turn?: number;
+}
 
 const SNOWY: Swatch = [1, 0, 0, 0];
 const HERE: Spot[]  = [{ x: 0, y: 0, z: 0 }];
 // So a live picture isn't lost in the glass behind it.
 const IN_FRONT = 0.004;
 
-export function standing(name: string, { parent, spots = HERE, screen }: OldLook)
+export const standing = (name: string, spots = HERE) => quietly(() => still(spots.map(spot => placed(copyOf(name), spot))));
+
+// A model with the game's own live picture where its painted one was.
+export function showing(name: string, screen: Mesh)
 {
-    const models = spots.map(spot => placed(copyOf(name), spot));
-
-    if (screen)
+    return quietly(() =>
     {
-        showOn(models[0], screen);
-    }
+        const model = copyOf(name);
+        screen.position.copy(partOf(model, 'screen').position);
+        screen.position.z += IN_FRONT;
+        without(model, 'screen');
+        const whole = still([model]);
+        whole.add(screen);
 
-    parent.add(still(models));
+        return whole;
+    });
 }
 
 export function placed(model: Object3D, { x, y, z, turn = 0 }: Spot)
@@ -27,14 +39,6 @@ export function placed(model: Object3D, { x, y, z, turn = 0 }: Spot)
     model.rotation.y = turn;
 
     return model;
-}
-
-// The game's own live picture, put where the model's painted one was.
-function showOn(model: Object3D, screen: Mesh)
-{
-    screen.position.copy(partOf(model, 'screen').position);
-    screen.position.z += IN_FRONT;
-    without(model, 'screen');
 }
 
 // Models that never move, as one mesh for each material, with their snow apart so it can melt.

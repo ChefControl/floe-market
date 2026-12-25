@@ -1,66 +1,40 @@
-import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, type Texture } from 'three';
-import { copyOf, type Finished, joined, loadPicture, meshesOf, partOf, pieceOf, tinted, without } from './dockModels';
-import { placed, standing, still } from './dockPlaces';
-import type { Hatch } from './fugu';
-import { plaque } from './korki';
-import { priceBoard } from './looks';
-import { type OldLook, replaceLooks, type Spot } from './oldLooks';
-import { current, type Season } from './season';
-import { FY } from './util';
+import { type Color, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, type Texture } from 'three';
+import { copyOf, type Finished, joined, meshesOf, partOf, pictureOf, pieceOf, tinted, without } from './dockModels';
+import { placed, type Spot, still } from './dockPlaces';
+import { quietly } from './kit';
+import type { Season } from './season';
+
+export interface Log extends Spot {
+    tall:  number;
+    along: 'x' | 'z';
+}
 
 const SLED_PICTURES = new Map([
     [0x7A6FF0, 'purple'], [0x3FA37C, 'green'], [0xE85D75, 'pink'], [0x5B8DEF, 'blue'], [0xF08A4B, 'orange'], [0x9B5DE5, 'violet'], [0x2EC4B6, 'teal'],
 ]);
-const ROAD_TOP                = 0xF2B33D;
 const WHEELS                  = ['wheelFrontLeft', 'wheelFrontRight', 'wheelBackLeft', 'wheelBackRight'];
 const WINTER: Season[]        = ['winter'];
 const OUT_OF_WINTER: Season[] = ['spring', 'summer', 'fall'];
 
 const LOG_TALL     = 0.95;
+const TIED_WITHIN  = 0.6;
 const TWIST        = 2.4;
 const LEAN         = -0.17;
 const PLAQUE_FRONT = 0.037;
-// Clear of the secret hatch, which the new radio is too big to stand beside.
-const RADIO_SPOT = { x: 7.02, y: FY, z: -5.72 };
 
-const pictures = new Map<string, Texture>();
+// A row of logs, each lashed to the next if that's right beside it.
+export const fence = (logs: Log[]) => quietly(() => still(logs.map((log, i) => logAt({ log, i, tied: isBeside(log, logs[i + 1]) }))));
 
-export async function loadStreetPictures()
+function isBeside(log: Log, next: Log | undefined)
 {
-    const files = ['marketStall-yellow'];
-
-    for (const colour of SLED_PICTURES.values())
-    {
-        files.push(`sled-${colour}`);
-    }
-
-    await Promise.all(files.map(async file => pictures.set(file, await loadPicture(`${file}.jpg`))));
+    return next?.along === log.along && Math.hypot(next.x - log.x, next.z - log.z) < TIED_WITHIN;
 }
 
-export function dressStreet()
+function logAt({ log, i, tied }: { log: Log; i: number; tied: boolean })
 {
-    replaceLooks('fenceLog', putUpFence);
-    replaceLooks('marketStall', putUpStall);
-    replaceLooks('priceBoard', putUpPrices);
-    replaceLooks('sled', dressSled);
-    replaceLooks('korkiStatue', putUpStatue);
-    replaceLooks('fuguHatch', ({ parent }) => dressHatch(parent as Hatch));
-    replaceLooks('radio', putOutRadio);
-    replaceLooks('flyer', look => scatter('sheet', look));
-    replaceLooks('flyerStack', look => scatter('stack', look));
-}
-
-function putUpFence({ parent, spots = [] }: OldLook)
-{
-    parent.add(still(spots.map(logAt)));
-}
-
-function logAt(spot: Spot, i: number)
-{
-    const { tall = 1, tied, along } = spot;
-    const model                     = copyOf('fenceLog');
-    const height                    = tall / LOG_TALL;
-    const ropes                     = new Group();
+    const model  = copyOf('fenceLog');
+    const height = log.tall / LOG_TALL;
+    const ropes  = new Group();
 
     for (const name of ['log', 'snow'])
     {
@@ -81,70 +55,57 @@ function logAt(spot: Spot, i: number)
         without(model, 'span');
     }
 
-    ropes.rotation.y = along === 'z' ? -Math.PI / 2 : 0;
+    ropes.rotation.y = log.along === 'z' ? -Math.PI / 2 : 0;
     model.add(ropes);
 
-    return placed(model, { ...spot, turn: 0 });
+    return placed(model, log);
 }
 
-function putUpStall({ parent, colour }: OldLook)
+export const marketStall = () => quietly(() => copyOf('marketStall'));
+
+export function roadStall()
 {
-    const stall = copyOf('marketStall');
-    parent.add(colour === ROAD_TOP ? tinted(stall, pictures.get('marketStall-yellow')!) : stall);
+    const stall   = marketStall();
+    const picture = pictureOf('marketStall-yellow');
+
+    return picture ? quietly(() => tinted(stall, picture)) : stall;
 }
 
-function putUpPrices(look: OldLook)
+export function statueWith(plaque: Texture)
 {
-    const [, , , , face] = priceBoard.mesh.material as unknown as Finished[];
-    const screen         = new Mesh(new PlaneGeometry(2.3, 0.58), face);
-    look.parent.add(screen);
-    standing('priceBoard', { ...look, screen });
-}
-
-function putUpStatue({ parent }: OldLook)
-{
-    const statue = copyOf('korkiStatue');
-    const words  = new Mesh(new PlaneGeometry(1.02, 0.24), new MeshBasicMaterial({ map: plaque.tex, transparent: true }));
-    words.position.z = PLAQUE_FRONT;
-    words.rotation.x = LEAN;
-    partOf(statue, 'plaque').add(words);
-    parent.add(statue);
-}
-
-function putOutRadio(look: OldLook)
-{
-    look.parent.parent!.position.copy(RADIO_SPOT);
-    standing('radio', look);
-}
-
-function scatter(part: string, { parent, spots = [] }: OldLook)
-{
-    for (const spot of spots)
+    return quietly(() =>
     {
-        parent.add(placed(pieceOf('flyerSheet', part), spot));
-    }
+        const statue = copyOf('korkiStatue');
+        const words  = new Mesh(new PlaneGeometry(1.02, 0.24), new MeshBasicMaterial({ map: plaque, transparent: true }));
+        words.position.z = PLAQUE_FRONT;
+        words.rotation.x = LEAN;
+        partOf(statue, 'plaque').add(words);
+
+        return statue;
+    });
+}
+
+export function papers(part: 'sheet' | 'stack', spots: Spot[])
+{
+    return quietly(() => new Group().add(...spots.map(spot => placed(pieceOf('flyerSheet', part), spot))));
 }
 
 const sleds = new Map<number, Group>();
 
-function dressSled({ parent, colour = 0 }: OldLook)
+export function sledOf(colour: number)
 {
-    const made = sleds.get(colour) ?? sledIn(colour);
-    sleds.set(colour, made);
-    const sled = made.clone();
-
-    for (const part of sled.children)
+    return quietly(() =>
     {
-        const seasons = part.userData.seasons as Season[] | undefined;
-        part.visible = seasons?.includes(current()) ?? true;
-    }
+        const made = sleds.get(colour) ?? sledIn(colour);
+        sleds.set(colour, made);
 
-    parent.add(sled);
+        return made.clone();
+    });
 }
 
 function sledIn(colour: number)
 {
-    const picture = pictures.get(`sled-${SLED_PICTURES.get(colour)}`);
+    const picture = pictureOf(`sled-${SLED_PICTURES.get(colour)}`);
     const model   = picture ? tinted(copyOf('sled'), picture) : copyOf('sled');
     const sled    = new Group();
     const wheels  = new Group();
@@ -168,12 +129,21 @@ function onlyIn(part: Object3D, seasons: Season[])
     return part;
 }
 
-function dressHatch(hatch: Hatch)
+interface HatchParts {
+    frame:  Object3D;
+    lid:    Object3D;
+    lift:   Object3D;
+    shaft:  Object3D;
+    // What goes dark in the shaft while the lid's only up a crack.
+    shades: { color: Color }[];
+    floor:  Texture | null;
+}
+
+export function hatchParts(): HatchParts
 {
-    const [lid, lift, shaft, floor] = ['lid', 'lift', 'shaft', 'floor'].map(name => pieceOf('fuguHatch', name));
-    hatch.dress({
-        lid, lift, shaft, frame: pieceOf('fuguHatch', 'body'), shades: ownMaterials(shaft), floor: ((floor as Mesh).material as Finished).map,
-    });
+    const [frame, lid, lift, shaft, floor] = ['body', 'lid', 'lift', 'shaft', 'floor'].map(name => pieceOf('fuguHatch', name));
+
+    return { frame, lid, lift, shaft, shades: ownMaterials(shaft), floor: ((floor as Mesh).material as Finished).map };
 }
 
 // Copies of its own, since the shaft goes dark while the rest of the hatch doesn't.

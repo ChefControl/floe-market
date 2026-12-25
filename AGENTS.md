@@ -10,7 +10,7 @@ The game is for computers and the Steam Deck. **Phones aren't supported** (the o
 
 ## The art stays private
 
-This repo is public. Models, Blender files, the art guide, the graphics plan and the object list live in the private repo `ChefControl/floe-market-art`. Never commit any of them here, or put them in a public issue or pull request. `npm run art` copies the models the game loads into `public/models/`, which Git ignores. Without them the game still builds and runs, with its old look. On GitHub only `deploy.yml`'s `build` job gets them. Files a workflow uploads here are public too, so never upload a build that has the models in it.
+This repo is public. Models, Blender files, the art guide, the graphics plan and the object list live in the private repo `ChefControl/floe-market-art`. Never commit any of them here, or put them in a public issue or pull request. `npm run art` copies the models the game loads into `public/models/`, which Git ignores. Without them the game still builds and runs, with nothing where they'd be. On GitHub only `deploy.yml`'s `build` job gets them. Files a workflow uploads here are public too, so never upload a build that has the models in it.
 
 ## Checked automatically
 

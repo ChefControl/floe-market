@@ -1,9 +1,10 @@
-import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
-import { apart, at as atXZ, Build, detail, dice, jitter, quietly, seasonLayer } from './kit';
+import { Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
+import { apart, detail, dice, jitter, quietly, seasonLayer } from './kit';
 import { BAY, PIER } from './layout';
-import { bollard, deckBoards, FLOES, lifeRing, piling, pilingSnow, ropeCoil, scatter } from './props';
-import { canvasTex, G, mat, mesh, scene } from './render';
-import { oldLook, type Spot } from './oldLooks';
+import { FLOES, scatter } from './props';
+import { canvasTex, G, mesh, scene } from './render';
+import { floorOf, pilings, type Post } from './dockBoards';
+import { standing } from './dockPlaces';
 import { cloudShadows, foamRing, foamStrip, seaGeometry, seaMaterial, updSea } from './sea';
 import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season';
 import { FY, rand } from './util';
@@ -24,7 +25,6 @@ export const WORLD_Z_THRESHOLD_2    = 7.6;
 export const WORLD_THRESHOLD        = 0.5;
 export const GAP_Z_THRESHOLD        = 0.3;
 export const GROUP_Z_THRESHOLD      = 1.3;
-export const NEXT_THRESHOLD         = 0.6;
 export const ROAD_Z_LIMIT           = 64;
 export const MESH_STEP_COUNT        = 3;
 export const HOUSE_PATH_X_THRESHOLD = 8.2;
@@ -46,6 +46,8 @@ export const TREE_OK_Z_THRESHOLD_5  = 13.4;
 export const WORLD_TREE_SPOTS_COUNT = 900;
 export const WORLD_PLACED_LIMIT     = 96;
 export const WORLD_STEP_COUNT       = 40;
+const POST_FOOT                     = -0.3;
+const POST_TALL                     = 0.52;
 export const SNOWY: Swatch          = [1, 0, 0, 0];
 const FALLEN: Swatch                = [0, 0, 0, 1];
 const PETALS: Swatch                = [0, 1, 0, 0];
@@ -319,104 +321,67 @@ export function updFloes(time: number, at: Vector3)
     updSea(time, at);
 }
 
-const deckSide = mat(0x9C6644);
-
-function deck({ width, distance, z, rx, ry }: { width: number; distance: number; z: number; rx: number; ry: number })
+function deck({ width, distance, z }: { width: number; distance: number; z: number })
 {
     const group = quietly(() => new Group());
     group.position.z = z;
     scene.add(group);
-    const top   = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx, ry }) });
-    const mesh3 = new Mesh(new BoxGeometry(width, 0.3, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
-    mesh3.receiveShadow = true;
-    group.add(mesh3);
+    group.add(floorOf({ width, distance, top: FY }));
     high(group, () =>
     {
-        const hi     = new Group();
-        const boards = deckBoards({ width, distance, top: FY, rx, ry }).mesh({ cast: false });
-        hi.add(boards);
-        oldLook('deckPlanks', { parent: group, old: [mesh3, boards], size: { width, distance, top: FY } });
+        const hi = new Group();
         hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
         hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
 
         return hi;
-    }, mesh3);
+    });
 
     return group;
 }
 
-function addPosts({ group, wood, snow, low, spots }: { group: Group; wood: Build; snow: Build; low: Object3D; spots: Spot[] })
+// Posts standing in the sea, each with a ring of foam round it on High.
+function addPosts(spots: Post[])
 {
-    const woodMesh = wood.mesh();
-    const snowMesh = seasonLayer(snow.mesh({ cast: false }), SNOWY);
-    group.add(woodMesh, snowMesh);
-    oldLook('dockPiling', { parent: scene, old: [low, woodMesh, snowMesh], spots });
-}
-
-function addDeco(group: Group)
-{
-    const deco     = new Build();
-    const bollards = [-2.6, 5.3, 6.9].map(x => ({ x, y: FY, z: -6.38, turn: x }));
-    addBollards(deco, bollards);
-    deco.addAll(ropeCoil(), atXZ({ x: 4.85, y: FY, z: -6.0 }));
-    deco.addAll(lifeRing(), atXZ({ x: 7.6, y: FY + 0.62, z: -4.6, ry: Math.PI / 2 }));
-    const decoMesh = deco.mesh();
-    group.add(decoMesh);
-    oldLook('bollard', { parent: scene, old: [decoMesh], spots: bollards });
-    oldLook('ropeCoil', { parent: scene, old: [], spots: [{ x: 4.85, y: FY, z: -6.0 }] });
-    oldLook('lifeRing', { parent: scene, old: [], spots: [{ x: 7.6, y: FY + 0.62, z: -4.6, turn: -Math.PI / 2 }] });
-}
-
-function addBollards(deco: Build, spots: Spot[])
-{
-    for (const spot of spots)
+    scene.add(pilings(spots));
+    high(scene, () =>
     {
-        deco.addAll(bollard(), atXZ(spot));
-    }
+        const group = new Group();
+
+        for (const { x, z } of spots)
+        {
+            const ring = foamRing(0.32);
+            ring.position.set(x, SEA_Y + 0.05, z);
+            group.add(ring);
+        }
+
+        return group;
+    });
 }
 
 // The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time.
-export const deck1 = deck({ width: 16, distance: 14.5, z: 0.75, rx: 4, ry: 4 });
-export const deck2 = deck({ width: 16, distance: 8, z: -2.5, rx: 4, ry: 2 });
+export const deck1 = deck({ width: 16, distance: 14.5, z: 0.75 });
+export const deck2 = deck({ width: 16, distance: 8, z: -2.5 });
 deck2.visible = false;
-const posts = quietly(() => new Group());
-scene.add(posts);
-const postSpots: Spot[] = [];
 
-for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
 {
-    const point = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1, z: -6.65, cast: true });
-    point.scale.set(0.18, 0.6, 0.18);
-    posts.add(point);
-}
-
-high(scene, () =>
-{
-    const group = new Group();
-    const wood  = new Build();
-    const snow  = new Build();
-    const PH    = 0.52;
+    const spots: Post[] = [];
 
     for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
     {
-        postSpots.push({ x, y: -0.3, z: -6.65, tall: PH });
-        wood.addAll(piling(PH), atXZ({ x, y: -0.3, z: -6.65 }));
-        snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z: -6.65 }));
-        const ring = foamRing(0.32);
-        ring.position.set(x, SEA_Y + 0.05, -6.65);
-        group.add(ring);
+        spots.push({ x, y: POST_FOOT, z: -6.65, tall: POST_TALL });
     }
 
-    addPosts({ group, wood, snow, low: posts, spots: postSpots });
-    addDeco(group);
-
-    return group;
-}, posts);
+    addPosts(spots);
+    scene.add(
+        standing('bollard', [-2.6, 5.3, 6.9].map(x => ({ x, y: FY, z: -6.38, turn: x }))),
+        standing('ropeCoil', [{ x: 4.85, y: FY, z: -6.0 }]),
+        standing('lifeRing', [{ x: 7.6, y: FY + 0.62, z: -4.6, turn: -Math.PI / 2 }]),
+    );
+}
 
 {
-    const { x0, x1, edge, ramp, row, arm } = PIER;
-    const winner                           = x1 - x0;
-    const SLAB                             = 0.15;
+    const { x0, x1, edge, ramp, arm } = PIER;
+    const winner                      = x1 - x0;
 
     const stretch = ({ x, z, width, distance, y, tilt, leaves }: { x: number; z: number; width: number; distance: number; y: number; tilt: number; leaves: boolean }) =>
     {
@@ -424,20 +389,12 @@ high(scene, () =>
         group.position.set(x, y, z);
         group.rotation.x = tilt;
         scene.add(group);
-        const rx    = width / 4;
-        const ry    = Math.round(distance / row) / 8;
-        const top   = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx, ry }) });
-        const mesh3 = new Mesh(new BoxGeometry(width, SLAB, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
-        mesh3.position.y = -SLAB / 2;
-        mesh3.receiveShadow = true;
-        group.add(mesh3);
+        group.add(floorOf({ width, distance, top: 0 }));
         high(group, () =>
         {
             const hi = new Group();
             // the clouds' shadows pass over it as over the dock (their sheet over the dock lies under its boards)
-            const boards = deckBoards({ width, distance, top: 0, rx, ry }).mesh({ cast: false });
-            oldLook('deckPlanks', { parent: group, old: [mesh3, boards], size: { width, distance, top: 0 } });
-            hi.add(boards, cloudShadows(0.013, { w: width, d: distance }));
+            hi.add(cloudShadows(0.013, { w: width, d: distance }));
 
             if (leaves)
             {
@@ -446,7 +403,7 @@ high(scene, () =>
             }
 
             return hi;
-        }, mesh3);
+        });
     };
 
     const cx   = (x0 + x1) / 2;
@@ -461,42 +418,6 @@ high(scene, () =>
         [x0 - out, -8.0], [x1 + out, -8.0], [x0 - out, -10.3], [x1 + out, -10.3],
         [x1 + out, arm.z0 - out], [2.5, arm.z0 - out], [arm.x0 - out, arm.z0 - out], [1.9, arm.z1 + out], [arm.x0 - out, arm.z1 + out],
     ];
-    const posts = quietly(() => new Group());
-    scene.add(posts);
-
-    for (const [x, z] of at)
-    {
-        const mesh3 = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1 + rise, z, cast: true });
-        mesh3.scale.set(0.18, 0.6, 0.18);
-        posts.add(mesh3);
-    }
-
-    high(scene, () =>
-    {
-        const group = new Group();
-        const wood  = new Build();
-        const snow  = new Build();
-        const PH    = 0.52 + rise;
-        const spots = at.map(([x, z]) => ({ x, y: -0.3, z, tall: PH }));
-
-        for (const [x, z] of at)
-        {
-            wood.addAll(piling(PH), atXZ({ x, y: -0.3, z }));
-            snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z }));
-            const ring = foamRing(0.32);
-            ring.position.set(x, SEA_Y + 0.05, z);
-            group.add(ring);
-        }
-
-        addPosts({ group, wood, snow, low: posts, spots });
-        const deco     = new Build();
-        const bollards = [0.95, 3.4].map(x => ({ x, y: PIER.y, z: arm.z0 + 0.13, turn: x }));
-        addBollards(deco, bollards);
-
-        const decoMesh = deco.mesh();
-        group.add(decoMesh);
-        oldLook('bollard', { parent: scene, old: [decoMesh], spots: bollards });
-
-        return group;
-    }, posts);
+    addPosts(at.map(([x, z]) => ({ x, y: POST_FOOT, z, tall: POST_TALL + rise })));
+    scene.add(standing('bollard', [0.95, 3.4].map(x => ({ x, y: PIER.y, z: arm.z0 + 0.13, turn: x }))));
 }

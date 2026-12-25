@@ -1,13 +1,24 @@
 import {
-    BufferGeometry, type Color, Group, type Material, Mesh, MeshLambertMaterial, MeshPhongMaterial, type MeshStandardMaterial, NoColorSpace,
+    BufferAttribute, BufferGeometry, type Color, Group, type Material, Mesh, MeshLambertMaterial, MeshPhongMaterial, type MeshStandardMaterial, NoColorSpace,
     type Object3D, type Texture, TextureLoader,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { note } from './errors';
 
 const FOLDER   = 'models/dock/';
 const KEPT     = ['position', 'normal', 'uv'];
 const SHARPEST = 4;
+
+const MODELS = [
+    'deckPlanks', 'choppingTable', 'tunaFish', 'cleaver', 'harpoonTurret', 'harpoonDart', 'ropeCoil', 'dockPiling', 'iceTray', 'headBucket',
+    'bollard', 'pedalBin', 'fishFillet', 'fishNet', 'sled', 'billboard', 'giantPhone', 'korkiStatue', 'marketStall', 'radio', 'fuguHatch',
+    'flyerSheet', 'banknote', 'tvAdScreen', 'bloggerCamera', 'shutWindowBoard', 'adPosters', 'priceBoard', 'lifeRing', 'fenceLog', 'newsBox',
+];
+
+const PICTURES = [
+    'marketStall-yellow', 'sled-purple', 'sled-green', 'sled-pink', 'sled-blue', 'sled-orange', 'sled-violet', 'sled-teal',
+];
 
 interface Finish { shine?: number; sharp?: number; glow?: number; shineColour?: number; noShadow?: boolean }
 
@@ -28,8 +39,11 @@ const FINISHES: Record<string, Finish> = {
 
 export type Finished = MeshLambertMaterial | MeshPhongMaterial;
 
-const models = new Map<string, Group>();
-const loader = new GLTFLoader();
+const models   = new Map<string, Group>();
+const pictures = new Map<string, Texture>();
+const loader   = new GLTFLoader();
+
+let allHere = false;
 
 export type Solid = Mesh<BufferGeometry, Material>;
 
@@ -48,9 +62,18 @@ export function meshesOf(model: Object3D)
     return meshes;
 }
 
-export async function loadModels(names: string[])
+// Fetches every model before the game starts, since it puts them down as it builds the world.
+export async function loadModels()
 {
-    await Promise.all(names.map(loadModel));
+    try
+    {
+        await Promise.all([...MODELS.map(loadModel), ...PICTURES.map(loadPicture)]);
+        allHere = true;
+    }
+    catch (cause)
+    {
+        note(`The models are missing (npm run art), so the dock is bare: ${String(cause)}`);
+    }
 }
 
 async function loadModel(name: string)
@@ -111,17 +134,33 @@ function plainPicture(picture: Texture)
     picture.needsUpdate = true;
 }
 
-export async function loadPicture(file: string)
+async function loadPicture(name: string)
 {
-    const picture = await new TextureLoader().loadAsync(FOLDER + file);
+    const picture = await new TextureLoader().loadAsync(`${FOLDER}${name}.jpg`);
     picture.flipY = false;
     plainPicture(picture);
-
-    return picture;
+    pictures.set(name, picture);
 }
+
+export const pictureOf = (name: string) => pictures.get(name);
+
+// Tests, and copies of the code without the art, have no models at all: the game runs, and draws nothing in their place.
+const bare = () => !allHere;
+
+const NOTHING = new BufferGeometry();
+const PLAIN   = new MeshLambertMaterial();
+NOTHING.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+NOTHING.setAttribute('normal', new BufferAttribute(new Float32Array(9), 3));
+NOTHING.setAttribute('uv', new BufferAttribute(new Float32Array(6), 2));
+NOTHING.setIndex([0, 1, 2]);
 
 export function copyOf(name: string)
 {
+    if (bare())
+    {
+        return new Group();
+    }
+
     const model = models.get(name);
 
     if (!model)
@@ -132,8 +171,13 @@ export function copyOf(name: string)
     return model.clone();
 }
 
-export function partOf(model: Object3D, name: string)
+export function partOf(model: Object3D, name: string): Object3D
 {
+    if (bare())
+    {
+        return new Mesh(NOTHING, PLAIN);
+    }
+
     const part = model.getObjectByName(name);
 
     if (!part)

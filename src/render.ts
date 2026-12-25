@@ -418,6 +418,15 @@ export const FONT = '"Floe Emoji","Baloo 2","Trebuchet MS",system-ui,sans-serif'
 
 export const MINCHO = '"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
 
+export function write({ context, text, x, y, size, color, font = FONT }: { context: CanvasRenderingContext2D; text: string; x: number; y: number; size: number; color: string; font?: string })
+{
+    context.fillStyle = color;
+    context.font = `800 ${size}px ${font}`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, x, y);
+}
+
 export const EMOJI = '"Floe Emoji",serif';
 
 export interface Part {
@@ -474,7 +483,6 @@ const geometries = {
     sphere:   new SphereGeometry(1, 14, 10),
     tail:     new ConeGeometry(0.2, 0.36, 4),
     fillet:   new CylinderGeometry(0.19, 0.19, 0.08, 14),
-    bill:     new BoxGeometry(0.4, 0.06, 0.24),
     log:      new CylinderGeometry(0.15, 0.17, 1, 7),
     rope:     new CylinderGeometry(0.025, 0.025, 1, 5),
     body:     new CylinderGeometry(0.22, 0.3, 0.6, 10),

@@ -1,16 +1,15 @@
 export { FLOE_SIZE } from './season';
-import { oldLook, type Spot } from './oldLooks';
+import { fence, type Log } from './dockStreet';
 import { Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { roadOn } from './backdrop';
 import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
-import { at as atXZ, Build, quietly, seasonLayer } from './kit';
+import { Build, quietly, seasonLayer } from './kit';
 import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
-import { fenceLog, logSnow } from './props';
 import { bake, G, mat, mesh, scene, type Part } from './render';
 import { bush, pineTier, pineTrunk, road as roadProp } from './propsWorld';
 import { PAL, seasonal } from './season';
 import { FY, rand } from './util';
-import { GAP_Z_THRESHOLD, GROUP_Z_THRESHOLD, HOUSE_PATH_X_THRESHOLD, MESH_STEP_COUNT, NEXT_THRESHOLD, ROAD_Z_LIMIT, SNOWY, TREE_OK_X_LIMIT, TREE_OK_X_THRESHOLD, TREE_OK_X_THRESHOLD_2, TREE_OK_X_THRESHOLD_3, TREE_OK_X_THRESHOLD_4, TREE_OK_X_THRESHOLD_5, TREE_OK_X_THRESHOLD_6, TREE_OK_X_THRESHOLD_7, TREE_OK_Z_LIMIT, TREE_OK_Z_LIMIT_2, TREE_OK_Z_THRESHOLD, TREE_OK_Z_THRESHOLD_2, TREE_OK_Z_THRESHOLD_3, TREE_OK_Z_THRESHOLD_4, TREE_OK_Z_THRESHOLD_5, WORLD_PLACED_LIMIT, WORLD_STEP_COUNT, WORLD_THRESHOLD, WORLD_TREE_SPOTS_COUNT, WORLD_X_THRESHOLD_2, WORLD_X_THRESHOLD_3, WORLD_X_THRESHOLD_4, WORLD_Z_LIMIT, WORLD_Z_THRESHOLD, WORLD_Z_THRESHOLD_2, deck1, deck2, high } from './marketGround';
+import { GAP_Z_THRESHOLD, GROUP_Z_THRESHOLD, HOUSE_PATH_X_THRESHOLD, MESH_STEP_COUNT, ROAD_Z_LIMIT, SNOWY, TREE_OK_X_LIMIT, TREE_OK_X_THRESHOLD, TREE_OK_X_THRESHOLD_2, TREE_OK_X_THRESHOLD_3, TREE_OK_X_THRESHOLD_4, TREE_OK_X_THRESHOLD_5, TREE_OK_X_THRESHOLD_6, TREE_OK_X_THRESHOLD_7, TREE_OK_Z_LIMIT, TREE_OK_Z_LIMIT_2, TREE_OK_Z_THRESHOLD, TREE_OK_Z_THRESHOLD_2, TREE_OK_Z_THRESHOLD_3, TREE_OK_Z_THRESHOLD_4, TREE_OK_Z_THRESHOLD_5, WORLD_PLACED_LIMIT, WORLD_STEP_COUNT, WORLD_THRESHOLD, WORLD_TREE_SPOTS_COUNT, WORLD_X_THRESHOLD_2, WORLD_X_THRESHOLD_3, WORLD_X_THRESHOLD_4, WORLD_Z_LIMIT, WORLD_Z_THRESHOLD, WORLD_Z_THRESHOLD_2, deck1, deck2, high } from './marketGround';
 
 export { ROAD1_X, ROAD2_X, ROAD_HALF };
 
@@ -21,30 +20,16 @@ export const quayLogs: Object3D[] = [];
 // Fence south of the restaurant's line: gone in stage 2. Logs stand on the deck, so the group shrinks into it.
 const fence1 = new Group();
 scene.add(fence1);
-// The logs that stay put are baked into one mesh for the whole fence and one for fence1 (two draw calls, not ~80).
-const logs: Part[]                                                                             = [];
-const logs1: Part[]                                                                            = [];
-const hiLogs: { x: number; z: number; h: number; into: Part[] | Object3D; along: 'x' | 'z' }[] = [];
+const logs: Log[]  = [];
+const logs1: Log[] = [];
 
-function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null; along: 'x' | 'z' })
+const logAt = (at: { x: number; z: number; along: 'x' | 'z' }): Log => ({ ...at, y: FY - 0.05, tall: rand(.78, .98) });
+
+// A log by itself, which can be taken away.
+function loose(log: Log)
 {
-    const height         = rand(.78, .98);
-    const at: Part['at'] = [x, FY + height / 2 - 0.05, z];
-
-    if (into)
-    {
-        into.push({ geo: G.log, at, scale: [1, height, 1] });
-        hiLogs.push({ x, z, h: height, into, along });
-
-        return null;
-    }
-
-    const group = quietly(() => new Group());
+    const group = fence([log]);
     scene.add(group);
-    const left = mesh({ geo: G.log, material: 0xB0724A, x: at[0], y: at[1], z: at[2], cast: true });
-    left.scale.y = height;
-    group.add(left);
-    hiLogs.push({ x, z, h: height, into: group, along });
 
     return group;
 }
@@ -53,11 +38,11 @@ for (let z = -6.2; z <= WORLD_Z_LIMIT; z += 0.5)
 {
     if (z > QUAY.z0 && z < QUAY.z1 + 0.15)
     {
-        quayLogs.push(log({ x: -7.85, z, into: null, along: 'z' })!);
+        quayLogs.push(loose(logAt({ x: -7.85, z, along: 'z' })));
     }
     else
     {
-        log({ x: -7.85, z, into: z > WORLD_Z_THRESHOLD ? logs1 : logs, along: 'z' });
+        (z > WORLD_Z_THRESHOLD ? logs1 : logs).push(logAt({ x: -7.85, z, along: 'z' }));
     }
 }
 
@@ -68,7 +53,7 @@ for (let x = -7.35; x <= WORLD_X_THRESHOLD_2; x += 0.5)
         continue;
     }
 
-    log({ x, z: 7.85, into: logs1, along: 'x' });
+    logs1.push(logAt({ x, z: 7.85, along: 'x' }));
 }
 
 for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5)
@@ -78,105 +63,20 @@ for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5)
         continue;
     } // the gap for the path to her house
 
-    const gap = z > -2.3 && z < GAP_Z_THRESHOLD;
+    const log = logAt({ x: 7.85, z, along: 'z' });
 
-    const chooseInto = (): Part[] | null =>
+    if (z > -2.3 && z < GAP_Z_THRESHOLD)
     {
-        if (gap)
-        {
-            return null;
-        }
-
-        if (z > GROUP_Z_THRESHOLD)
-        {
-            return logs1;
-        }
-
-        return logs;
-    };
-
-    const group = log({ x: 7.85, z, into: chooseInto(), along: 'z' });
-
-    if (group)
+        gapLogs.push(loose(log));
+    }
+    else
     {
-        gapLogs.push(group);
+        (z > GROUP_Z_THRESHOLD ? logs1 : logs).push(log);
     }
 }
 
-const lowFence  = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
-const lowFence1 = mesh({ geo: bake(logs1), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
-scene.add(lowFence);
-fence1.add(lowFence1);
-
-{
-    // lashed to the next log along, if it's in the same mesh and right beside it
-    const wood  = new Map<Part[] | Object3D, Build>();
-    const snow  = new Map<Part[] | Object3D, Build>();
-    const spots = new Map<Part[] | Object3D, Spot[]>();
-    hiLogs.forEach((hiLog, i) =>
-    {
-        const count2 = hiLogs[i + 1];
-        const next   = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < NEXT_THRESHOLD;
-        const matrix = atXZ({ x: hiLog.x, y: FY - 0.05, z: hiLog.z });
-
-        if (!wood.has(hiLog.into))
-        {
-            wood.set(hiLog.into, new Build());
-            snow.set(hiLog.into, new Build());
-            spots.set(hiLog.into, []);
-        }
-
-        spots.get(hiLog.into)!.push({ x: hiLog.x, y: FY - 0.05, z: hiLog.z, tall: hiLog.h, tied: next ?? false, along: hiLog.along });
-        quietly(() =>
-        {
-            wood.get(hiLog.into)!.addAll(fenceLog(hiLog.h, next ? 0.5 : 0, hiLog.along), matrix);
-            snow.get(hiLog.into)!.addAll(logSnow(hiLog.h), matrix);
-        });
-    });
-
-    const lowOf = (into: Part[] | Object3D) =>
-    {
-        if (into === logs)
-        {
-            return lowFence;
-        }
-
-        if (into === logs1)
-        {
-            return lowFence1;
-        }
-
-        return (into as Object3D).children[0];
-    };
-
-    const parentOf = (into: Part[] | Object3D) =>
-    {
-        if (into === logs)
-        {
-            return scene;
-        }
-
-        if (into === logs1)
-        {
-            return fence1;
-        }
-
-        return into as Object3D;
-    };
-
-    for (const [into, second] of wood)
-    {
-        const low  = lowOf(into);
-        const logs = high(parentOf(into), () =>
-        {
-            const group2 = new Group();
-            group2.add(second.mesh(), seasonLayer(snow.get(into)!.mesh({ cast: false }), SNOWY));
-
-            return group2;
-        }, low);
-        oldLook('fenceLog', { parent: parentOf(into), old: [low, logs], spots: spots.get(into)! });
-    }
-}
+scene.add(fence(logs));
+fence1.add(fence(logs1));
 
 // ---------- roads ----------
 const dashGeo = new PlaneGeometry(0.12, 0.9);

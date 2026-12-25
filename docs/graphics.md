@@ -35,7 +35,7 @@ Anything that looks different on Low and High reads `isHigh()` when it's built a
 
 `Quality` has three levels today, Potato, Low and High, but nearly 30 files ask a yes-or-no question of it (`isHigh()`, `onQuality`, `detail`). Before adding a level:
 
-1. Find every consumer: `grep -rn "isHigh\|onQuality\|detail(\|detailMarked\|userData.gfx" src`. Decide for each what the new level shows. A level in between usually means some things take High's look and others Low's, so a yes/no question won't do for everything. Add a small helper in graphics.ts (for example `atLeast('medium')`) rather than comparing strings all over.
+1. Find every consumer: `grep -rn "isHigh\|onQuality\|detail(\|userData.gfx" src`. Decide for each what the new level shows. A level in between usually means some things take High's look and others Low's, so a yes/no question won't do for everything. Add a small helper in graphics.ts (for example `atLeast('medium')`) rather than comparing strings all over.
 2. Add it to `Quality`, to the line that reads the saved choice, and to `choose`.
 3. Add a `<button data-q="medium">` to the row in index.html, between Low and High. settings.ts picks it up without changes, but `showGfx`'s `#gfxPick` and "Auto is on … now" texts need the new name.
 4. Decide what Auto does with it. Today it drops from High to Low and from Low to Potato (`drop` in `frameDrawn` and `lowAfterLoss`), each with its own bar (`BAR`).
@@ -61,6 +61,15 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. The boards now follow the old painted texture exactly: same rows, same joints, same alternating shades. No random variation where Low had a pattern.
 3. **Keep what's drawn off the shared luck** (below).
 4. **Keep it fast** (below).
+
+### Models made in Blender
+
+The dock and everything on it are models, made in Blender: they look the same on every setting. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
+
+- The files come from the private repo (`npm run art`). `src/dockModels.ts` lists them and fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. To add one, put its name in that list.
+- `standing(name, spots)` (`src/dockPlaces.ts`) puts down any number that never move, as one mesh for each material. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
+- Words are never part of a model. The game writes them on top (`src/dockSigns.ts`).
+- Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/dockModels.test.ts` makes stand-ins for what does need testing.
 
 ### Luck
 
@@ -89,7 +98,7 @@ The orders, the fish and the customers have luck of their own (src/simulation.ts
 - **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` petals, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge.
 - **Colour names:** `src/palette.ts` (`C`) names the colours that recur.
 
-High props live in `src/props*.ts`, one file per area: `props.ts` (the dock), `propsWorld.ts`, `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsSpring.ts` (the hot spring and its hillside, which Low shares), `propsMachines.ts` and `propsAds.ts`. Each function returns a `Build`, built about its own origin; the scene file places it.
+High props drawn in code live in `src/props*.ts`, one file per area: `propsWorld.ts`, `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsSpring.ts` (the hot spring and its hillside, which Low shares), `propsMachines.ts` and `propsAds.ts`. Each function returns a `Build`, built about its own origin; the scene file places it.
 
 ### Wiring the two versions into a scene
 
@@ -100,7 +109,6 @@ Each scene file has a small helper that builds High off the game's luck and call
 | world.ts | `high(to, build, low?)` | Adds `build()`'s High version to `to`, with `low` shown on Low |
 | hall.ts | `hiLo(group, build, keep?, wrap?)` | Moves what's already in a piece into a Low group and adds `build()`'s High beside it. `keep` is for things both show |
 | ads.ts | `highIn(to, low, build)`, `lowIn(to)` | The same, for campaigns |
-| propsMachines.ts | `detailMarked(low, high)` | For things made over and over (the drive-up sleds): marks them instead of adding a listener each, so old ones aren't kept alive |
 | items.ts | `looks(mesh, low, high)` | For items that come and go by the hundred: one mesh that swaps its geometry and material when drawn, rather than two meshes each (and drawn pooled, pooled.ts, which does that swap as it fills its pools) |
 
 Wrap the High and Low versions in groups under the thing's own group, so pop-ins and scaling still happen about the same centre.
@@ -269,10 +277,8 @@ own: three.js keys a material's shader on whether it draws a skinned mesh, and t
 Someone who stands still for good (`standStill`) is drawn in six meshes as before (the body's two and one for each arm
 and leg), so the batcher merges them with the scenery round them; it can't merge a skinned mesh.
 
-A **sled** is one mesh and its see-through windscreen on each setting (`sledBody`), the skis or the wheels baked in
-for the season and swapped when it changes (on the sleds' own dice: a season changing never draws on the luck). Low's parts are still made as meshes, in the same order, on the game's
-luck, then baked; Low's shadow is a copy of the parts that cast one after the rest (as the kit's), High's is all of it.
-High's paint is baked in the sled's colour (`tinted`). The bakes are shared by every sled of a colour.
+A **sled** is a model (`sledOf`, dockStreet.ts) with a driver in it. Its skis and its wheels each know their seasons, and
+show only in those. Cars of one colour share their shapes and paint.
 
 ### Hidden things aren't placed, nor still ones
 

@@ -1,5 +1,7 @@
 import { type BufferAttribute, type BufferGeometry, Group, Mesh } from 'three';
 import { copyOf, joined, partOf } from './dockModels';
+import { placed, type Spot, still } from './dockPlaces';
+import { quietly } from './kit';
 
 const LONG    = 4;
 const ROW     = 14.5 / 32;
@@ -10,8 +12,39 @@ const END     = 0.2;
 
 interface Cut { from: number; to: number; long: number }
 
+export interface Post extends Spot { tall: number }
+
+const NECK  = 0.32;
+const SHAFT = 0.2;
+const TWIST = 2.4;
+
+export const pilings = (posts: Post[]) => quietly(() => still(posts.map(postAt)));
+
+function postAt(spot: Post, i: number)
+{
+    const post = copyOf('dockPiling');
+    partOf(post, 'shaft').scale.y = (spot.tall - NECK) / SHAFT;
+    partOf(post, 'head').position.y = spot.tall - NECK;
+    partOf(post, 'snow').position.y = spot.tall;
+
+    return placed(post, { ...spot, turn: i * TWIST });
+}
+
+export function floorOf({ width, distance, top }: { width: number; distance: number; top: number })
+{
+    const floor = quietly(() => boardsFor({ width, distance }));
+    floor.position.y = top;
+
+    for (const mesh of floor.children)
+    {
+        mesh.castShadow = false;
+    }
+
+    return floor;
+}
+
 // The dock's floor, its top at y 0: rows of long boards laid in a pattern that repeats every eight.
-export function boardsFor({ width, distance }: { width: number; distance: number })
+function boardsFor({ width, distance }: { width: number; distance: number })
 {
     const model = copyOf('deckPlanks');
     const floor = new Group();

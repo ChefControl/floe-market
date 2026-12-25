@@ -1,9 +1,7 @@
-import { Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
+import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { standing } from './dockPlaces';
-import { write } from './marketAds';
-import { type OldLook, replaceLooks } from './oldLooks';
-import { canvasTex, type Draw, FONT } from './render';
-import { BILLBOARD_WORDS, POSTER_WORDS } from './signWords';
+import { quietly } from './kit';
+import { canvasTex, type Draw, FONT, write } from './render';
 
 const INK    = '#23384A';
 const YELLOW = '#FFD24A';
@@ -13,30 +11,26 @@ const BOARD = { width: 1.24, height: 0.6, x: 0.66, y: 2.34, z: 0.156 };
 const PAPER = { width: 0.4, height: 0.2, up: 0.164, front: 0.018 };
 // Where each poster hangs on the model, and how far it leans.
 const POSTERS = [
-    { x: -0.6, y: 0.33, lean: 3, color: '#FFFFFF' },
-    { x: 0, y: 0.33, lean: -2, color: INK },
-    { x: 0.6, y: 0.33, lean: 4, color: '#FFF4E6' },
+    { x: -0.6, y: 0.33, lean: 3, color: '#FFFFFF', words: ['FRESH', 'FISH'] },
+    { x: 0, y: 0.33, lean: -2, color: INK, words: ['OPEN', 'DAILY'] },
+    { x: 0.6, y: 0.33, lean: 4, color: '#FFF4E6', words: ['FLOE', 'MARKET'] },
 ];
 
-export function dressSigns()
+export function billboardModel()
 {
-    replaceLooks('billboard', putUpBillboard);
-    replaceLooks('adPosters', putUpPosters);
-}
-
-function putUpBillboard(look: OldLook)
-{
-    standing('billboard', look);
+    const board = standing('billboard');
     const words = wordsOn(BOARD, 512, drawBoard);
     words.position.set(BOARD.x, BOARD.y, BOARD.z);
-    look.parent.add(words);
+    board.add(words);
+
+    return board;
 }
 
 function drawBoard(context: CanvasRenderingContext2D, width: number, height: number)
 {
     context.lineJoin = 'round';
-    writeOutlined({ context, text: BILLBOARD_WORDS.name, x: width / 2, y: height * 0.32, size: 92, color: '#FFFFFF' });
-    writeOutlined({ context, text: BILLBOARD_WORDS.line, x: width / 2, y: height * 0.76, size: 64, color: YELLOW });
+    writeOutlined({ context, text: 'Floe Market', x: width / 2, y: height * 0.32, size: 92, color: '#FFFFFF' });
+    writeOutlined({ context, text: 'Fresh off the ice!', x: width / 2, y: height * 0.76, size: 64, color: YELLOW });
 }
 
 function writeOutlined(words: Parameters<typeof write>[0])
@@ -51,25 +45,19 @@ function writeOutlined(words: Parameters<typeof write>[0])
     write(words);
 }
 
-function putUpPosters(look: OldLook)
+export function posterModels()
 {
-    standing('adPosters', look);
+    const posters = standing('adPosters');
+    posters.add(...POSTERS.map(posterWords));
 
-    for (const spot of look.spots ?? [])
-    {
-        const words = new Group();
-        words.position.set(spot.x, spot.y, spot.z);
-        words.add(...POSTERS.map(posterWords));
-        look.parent.add(words);
-    }
+    return posters;
 }
 
-function posterWords({ x, y, lean, color }: typeof POSTERS[number], i: number): Object3D
+function posterWords({ x, y, lean, color, words: [first, second] }: typeof POSTERS[number])
 {
-    const poster = new Group();
+    const poster = quietly(() => new Group());
     const words  = wordsOn(PAPER, 256, (context, width, height) =>
     {
-        const [first, second] = POSTER_WORDS[i];
         write({ context, text: first, x: width / 2, y: height * 0.29, size: 54, color });
         write({ context, text: second, x: width / 2, y: height * 0.73, size: 54, color });
     });
@@ -85,5 +73,5 @@ function wordsOn({ width, height }: { width: number; height: number }, pixels: n
 {
     const { tex } = canvasTex(pixels, Math.round(pixels * height / width), draw);
 
-    return new Mesh(new PlaneGeometry(width, height), new MeshLambertMaterial({ map: tex, transparent: true }));
+    return quietly(() => new Mesh(new PlaneGeometry(width, height), new MeshLambertMaterial({ map: tex, transparent: true })));
 }

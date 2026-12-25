@@ -1,16 +1,16 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Vector3 } from 'three';
+import { BoxGeometry, Group, Object3D, Vector3 } from 'three';
 import type { Counter as Trading } from './ecs/customers';
 import { type OrderIcon } from './bubble';
 import { decal, drawPad } from './decals';
+import { standing } from './dockPlaces';
+import { marketStall, roadStall } from './dockStreet';
 import { COUNTER_DROP, SLED_DROP } from './ecs/marketPlan';
-import { drawIcon } from './icons';
 import { KIOSK } from './hall';
 import { Holder, type Slot } from './holder';
 import { detail, quietly } from './kit';
-import { oldLook } from './oldLooks';
 import { stall } from './props';
 import { simulation } from './simulation';
-import { canvasTex, FONT, mesh, rr, scene } from './render';
+import { mesh, scene } from './render';
 import { FY, V } from './util';
 import { gapLogs } from './world';
 
@@ -76,7 +76,15 @@ function place(counter: Counter, ...ms: Object3D[])
     }
 }
 
-const WINDOW_LEN = 2.2;
+function stallAt({ stall, x, z, turn }: { stall: Object3D; x: number; z: number; turn: number })
+{
+    const group = quietly(() => new Group());
+    group.position.set(x, FY, z);
+    group.rotation.y = turn;
+    group.add(stall);
+
+    return group;
+}
 
 function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: number; top: number; x: number; z: number; ry: number })
 {
@@ -88,7 +96,6 @@ function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: numbe
     low.add(body, lid);
     group.add(low, high);
     detail(low, high);
-    oldLook(len === WINDOW_LEN ? 'marketStall' : 'kiosk', { parent: group, old: [low, high], colour: top });
 
     return group;
 }
@@ -111,7 +118,7 @@ export const C1 = makeCounter({
         return V(3 + ((j % 3) - 1) * 0.45, FY + 0.94 + Math.floor(i / 6) * 0.085, 7.95 + (Math.floor(j / 3) - 0.5) * 0.42);
     },
 }, counters.counter);
-place(C1, counterModel({ len: WINDOW_LEN, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
+place(C1, stallAt({ stall: marketStall(), x: 3, z: 7.95, turn: 0 }), dropPad(C1.dropPos!, '🐟'));
 const WIN1 = { x: 7.95, z: -1 };
 
 export const SLED = makeCounter({
@@ -124,7 +131,7 @@ export const SLED = makeCounter({
         return V(WIN1.x + ((j % 2) - 0.5) * 0.4, FY + 0.94 + Math.floor(i / 6) * 0.085, WIN1.z + (Math.floor(j / 2) - 1) * 0.42);
     },
 }, counters.sled);
-place(SLED, counterModel({ len: WINDOW_LEN, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
+place(SLED, stallAt({ stall: roadStall(), x: WIN1.x, z: WIN1.z, turn: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
 
 export const TAKEOUT = makeCounter({
     icon:      'box',
@@ -181,56 +188,12 @@ export function shutSledWindow()
         return null;
     }
 
-    const { tex } = canvasTex(320, 150, (context, width2, height2) =>
-    {
-        context.fillStyle = '#C0392B';
-        rr({ context, x: 4, y: 4, width: width2 - 8, height: height2 - 8, radius: 18 });
-        context.fill();
-        context.strokeStyle = '#F2C14E';
-        context.lineWidth = 6;
-        rr({ context, x: 12, y: 12, width: width2 - 24, height: height2 - 24, radius: 12 });
-        context.stroke();
-        context.fillStyle = '#FFF4E6';
-        context.beginPath();
-        context.arc(62, height2 / 2, 38, 0, Math.PI * 2);
-        context.fill();
-        drawIcon({ context, icon: '🥡', x: 62, y: height2 / 2, size: 54 });
-
-        // the two lines, each shrunk to fit beside the badge
-        const line = ({ text, y, size, colour }: { text: string; y: number; size: number; colour: string }) =>
-        {
-            context.font = `800 ${size}px ${FONT}`;
-            const factor = Math.min(1, 186 / context.measureText(text).width);
-            context.save();
-            context.translate(206, y);
-            context.scale(factor, factor);
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillStyle = colour;
-            context.fillText(text, 0, 0);
-            context.restore();
-        };
-
-        line({ text: 'Sushi takeout', y: 58, size: 40, colour: '#FFF4E6' });
-        line({ text: 'Coming soon', y: 102, size: 36, colour: '#F2C14E' });
-    });
     // a board on two legs, stood on the counter and turned to the camera (the window's turned a quarter, to the road)
     const sign = new Group();
     sign.position.y = 0.94;
     sign.rotation.y = SIGN_TURN - stall.rotation.y;
-    // (lit by itself, as the restaurant's signs are, so it reads in the restaurant's shade)
-    const board = new Mesh(new PlaneGeometry(1.6, 0.75), new MeshBasicMaterial({ map: tex }));
-    board.position.y = 0.6;
-    const back = mesh({ geo: new BoxGeometry(1.66, 0.81, 0.04), material: 0x7A1F17, x: 0, y: 0.6, z: -0.025, cast: true });
-    sign.add(board, back);
-
-    for (const x of [-0.5, 0.5])
-    {
-        sign.add(mesh({ geo: new BoxGeometry(0.05, 0.25, 0.05), material: 0x5A3A22, x, y: 0.12, z: -0.03, cast: true }));
-    }
-
+    sign.add(standing('shutWindowBoard'));
     stall.add(sign);
-    oldLook('shutWindowBoard', { parent: sign, old: [...sign.children] });
     shut = stall;
 
     return sign;

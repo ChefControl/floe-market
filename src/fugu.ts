@@ -1,16 +1,15 @@
 import {
     AlwaysDepth, AlwaysStencilFunc, BoxGeometry, type Color, ConeGeometry, CylinderGeometry, EqualStencilFunc, Group, Mesh,
     MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
-    SphereGeometry, SpotLight, type Texture, TorusGeometry, Vector3,
+    SphereGeometry, SpotLight, TorusGeometry, Vector3,
 } from 'three';
+import { hatchParts } from './dockStreet';
 import { dice, quietly } from './kit';
 import { bakePainted, canvasTex, G, mesh, painted } from './render';
 
 const FUGU_HEAD_COUNT         = 26;
 const FUGU_LON_THRESHOLD      = 0.75;
 const UPDATE_OPEN_THRESHOLD   = 0.05;
-const BOARDS_STEP_COUNT       = 6;
-const BOARDS_STEP_COUNT_2     = 40;
 const HATCH_THIS_COUNT        = 7;
 const UPDATE_OPEN_THRESHOLD_2 = 0.1;
 
@@ -401,30 +400,9 @@ export class Fugu extends Group
     }
 }
 
-const OPEN   = 1.1;
-const DEEP   = 2.6;
-const boards = canvasTex(128, 256, (context, width, height) =>
-{
-    context.fillStyle = '#5A3A24';
-    context.fillRect(0, 0, width, height);
-
-    for (let i = 0; i < BOARDS_STEP_COUNT; i++)
-    {
-        context.fillStyle = ['#4E321F', '#5F3E27', '#553622'][i % 3];
-        context.fillRect(i * 21.3 + 1, 0, 19.3, height);
-        context.fillStyle = '#1E120A';
-        context.fillRect(i * 21.3, 0, 1.5, height);
-    }
-
-    for (let j = 0; j < BOARDS_STEP_COUNT_2; j++)
-    {
-        context.fillStyle = 'rgba(20,10,4,0.25)';
-        context.fillRect((j * 37) % width, (j * 71) % height, 1, 8 + (j * 13) % 30);
-    }
-});
-boards.tex.wrapS = boards.tex.wrapT = RepeatWrapping;
-boards.tex.repeat.set(1, 2);
-
+const OPEN    = 1.1;
+const DEEP    = 2.6;
+const HINGE   = 0.575;
 const markMat = new ShaderMaterial({
     vertexShader:   'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }',
@@ -442,15 +420,6 @@ const clearMat = new ShaderMaterial({
 // Clear of the new floor's boards, which aren't quite flat.
 const HOLE_Y = 0.014;
 
-export interface HatchParts {
-    frame:  Object3D;
-    lid:    Object3D;
-    lift:   Object3D;
-    shaft:  Object3D;
-    shades: { color: Color }[];
-    floor:  Texture | null;
-}
-
 export class Hatch extends Group
 {
 
@@ -461,14 +430,10 @@ export class Hatch extends Group
 
     readonly spot = new SpotLight(0xFFE6CC, 0, 9, 0.17, 0.7, 1.0);
 
-    private readonly pit = new MeshLambertMaterial({ color: 0x2A1208, emissive: 0xFF5A1C, emissiveIntensity: 0 });
+    private readonly pit = new MeshLambertMaterial({ color: 0x2A1208, emissive: 0xFFFFFF, emissiveIntensity: 0 });
 
-    private readonly wall = new MeshLambertMaterial({ map: boards.tex });
-    private readonly rail = new MeshLambertMaterial({ color: 0x6E4B2E });
-    private readonly shaft = new Group();
-    private readonly hole: Mesh[] = [];
     // What goes dark in the shaft while the lid's only up a crack.
-    private shades:        { color: Color }[] = [this.wall];
+    private readonly shades: { color: Color }[];
 
     peek = 0;
     peekTo = 0;
@@ -485,7 +450,8 @@ export class Hatch extends Group
     constructor()
     {
         super();
-        const winner = 1.15;
+        const { frame, lid, lift, shaft, shades, floor } = quietly(hatchParts);
+        this.shades = shades;
         // the shaft, and the hole into it (drawn after the world: renderOrder 1 marks it, 2 draws through it)
         const mark  = new Mesh(new PlaneGeometry(OPEN, OPEN), markMat);
         const clear = new Mesh(new PlaneGeometry(OPEN, OPEN), clearMat);
@@ -495,98 +461,25 @@ export class Hatch extends Group
             for (const [mesh2, order] of [[mark, 1], [clear, 1.5]] as const)
             {
                 mesh2.rotation.x = -Math.PI / 2;
-                mesh2.position.y = 0.006;
+                mesh2.position.y = HOLE_Y;
                 mesh2.renderOrder = order;
                 this.add(mesh2);
-                this.hole.push(mesh2);
             }
 
-            const addShaft = () =>
-            {
-                const shaft = this.shaft;
-                const wall  = this.wall;
-
-                for (const [x, z, ry] of [[0, -OPEN / 2, 0], [0, OPEN / 2, Math.PI], [-OPEN / 2, 0, Math.PI / 2], [OPEN / 2, 0, -Math.PI / 2]])
-                {
-                    const mesh3 = new Mesh(new PlaneGeometry(OPEN, DEEP), wall);
-                    mesh3.position.set(x, -DEEP / 2, z);
-                    mesh3.rotation.y = ry;
-                    shaft.add(mesh3);
-                }
-
-                const floor = new Mesh(new PlaneGeometry(OPEN, OPEN), this.pit);
-                floor.rotation.x = -Math.PI / 2;
-                floor.position.y = -DEEP;
-                shaft.add(floor);
-
-                for (const sx of [-0.3, 0.3])
-                {
-                    put(shaft, mesh({ geo: new BoxGeometry(0.045, DEEP, 0.045), material: this.rail, x: sx, y: -DEEP / 2, z: -OPEN / 2 + 0.07 }));
-                }
-
-                for (let y = -0.35; y > -DEEP; y -= 0.3)
-                {
-                    put(shaft, mesh({ geo: new BoxGeometry(0.6, 0.035, 0.035), material: this.rail, x: 0, y, z: -OPEN / 2 + 0.07 }));
-                }
-
-                this.add(shaft);
-
-                for (const [x, z, sx, sz] of [[0, -winner / 2, winner + 0.16, 0.08], [0, winner / 2, winner + 0.16, 0.08], [-winner / 2, 0, 0.08, winner], [winner / 2, 0, 0.08, winner]])
-                {
-                    put(this, mesh({ geo: G.box, material: 0x4A3220, x, y: 0.02, z })).scale.set(sx, 0.05, sz);
-                }
-
-                // the top of a ladder, sticking up out of the hole
-                for (const scale2 of [-1, 1])
-                {
-                    put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: scale2 * 0.3, y: -0.05, z: -winner / 2 + 0.12 })).scale.set(0.045, 0.4, 0.045);
-                }
-            };
-
-            addShaft();
-
-            put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: 0, y: 0.0, z: -winner / 2 + 0.12 })).scale.set(0.6, 0.035, 0.035);
-            this.lid.position.set(0, 0.03, winner / 2);
-            const plank = mesh({ geo: G.box, material: 0x8A5A36, x: 0, y: 0.03, z: -winner / 2, cast: true });
-            plank.scale.set(winner - 0.04, 0.06, winner - 0.04);
-            this.lid.add(plank);
-
-            for (const x of [-0.18, 0.18])
-            {
-                put(this.lid, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.062, z: -winner / 2 })).scale.set(0.025, 0.01, winner - 0.1);
-            }
+            const bottom = new Mesh(new PlaneGeometry(OPEN, OPEN), this.pit);
+            bottom.rotation.x = -Math.PI / 2;
+            bottom.position.y = -DEEP;
+            this.pit.emissiveMap = floor;
+            this.lid.position.set(0, 0.03, HINGE);
+            this.lid.add(lid);
+            this.lift.add(lift);
+            this.add(frame, shaft, bottom, this.lid);
         };
 
         buildHatchShaft();
 
-        const ring = mesh({ geo: new TorusGeometry(0.08, 0.016, 6, 14), material: 0x3A3F45, x: 0, y: 0.07, z: 0.2 - winner });
-        ring.rotation.x = Math.PI / 2;
-        this.lid.add(ring);
-        this.add(this.lid);
-        // (its plank clear of the ladder's top, at the hole's far edge)
-        const LW = winner - 0.12;
-        const LD = winner - 0.38;
-        const LZ = 0.12;
-        put(this.lift, mesh({ geo: G.box, material: 0x8A5A36, x: 0, y: -0.03, z: LZ, cast: true })).scale.set(LW, 0.06, LD);
-
-        for (const x of [-0.25, 0, 0.25])
-        {
-            put(this.lift, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.002, z: LZ })).scale.set(0.02, 0.005, LD - 0.06);
-        }
-
         const addLift = () =>
         {
-            for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-            {
-                put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: x * (LW / 2 - 0.05), y: -0.45, z: LZ + z * (LD / 2 - 0.05) })).scale.set(0.06, 0.8, 0.06);
-            }
-
-            for (const y of [-0.3, -0.75])
-            {
-                put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: 0, y, z: LZ + LD / 2 - 0.05 })).scale.set(LW - 0.06, 0.05, 0.04);
-                put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: 0, y, z: LZ - LD / 2 + 0.05 })).scale.set(LW - 0.06, 0.05, 0.04);
-            }
-
             this.lift.visible = false;
             this.add(this.lift);
             this.light.position.set(0, 0.5, 0);
@@ -609,27 +502,6 @@ export class Hatch extends Group
 
         addLift();
 
-        this.through();
-    }
-
-    dress({ frame, lid, lift, shaft, shades, floor }: HatchParts)
-    {
-        this.remove(...this.children.filter(object => (object as Mesh).geometry === G.box));
-        this.shaft.remove(...this.shaft.children.filter(object => (object as Mesh).material !== this.pit));
-
-        for (const hole of this.hole)
-        {
-            hole.position.y = HOLE_Y;
-        }
-
-        this.pit.emissive.setHex(0xFFFFFF);
-        this.pit.emissiveMap = floor;
-        this.pit.needsUpdate = true;
-        this.shades = shades;
-        this.shaft.add(shaft);
-        this.lid.clear().add(lid);
-        this.lift.clear().add(lift);
-        this.add(frame);
         this.through();
     }
 
@@ -675,7 +547,6 @@ export class Hatch extends Group
             shade.color.setScalar(dark);
         }
 
-        this.rail.color.setHex(0x6E4B2E).multiplyScalar(dark);
         this.light.intensity = open2 * 8;
 
         for (const scale2 of this.steam)

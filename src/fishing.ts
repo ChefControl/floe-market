@@ -1,9 +1,9 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
 import type { Goods } from './ecs/goods';
+import { type FishLook, newTuna } from './dockFishing';
 import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
-import { bodyMat, newFish } from './fishModel';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
@@ -32,15 +32,7 @@ const SETTLES_IN  = 0.26;
 // As it waits the harpoon draws back, this long before it fires.
 const WIND = 0.2;
 
-// How a fish is drawn whole, turned onto the block, and sliced.
-export interface FishLook {
-    whole(): void;
-    turn(flown: number): void;
-    slice(plane: Plane): void;
-    cutTo(x: number): void;
-}
-
-export interface FishView {
+interface FishView {
     look: FishLook;
     fish: Fish;
     g:    Group;
@@ -84,54 +76,10 @@ export const viewOf = (fish: Fish) => views.get(fish)!;
 
 for (const fish of fishing.fish)
 {
-    const { g: group, body, tail } = newFish();
-    const view: FishView           = { look: plainLook(group, body), g: group, tail, fish, dive: 0, away: false };
+    const view: FishView = { ...newTuna(), fish, dive: 0, away: false };
     scene.add(view.g);
     swimUp(view);
     views.set(fish, view);
-}
-
-// Gives every fish another look, and the tail it swims with.
-export function dressFish(dress: (view: FishView) => Pick<FishView, 'look' | 'tail'>)
-{
-    for (const view of views.values())
-    {
-        Object.assign(view, dress(view));
-        view.look.whole();
-    }
-}
-
-function plainLook(group: Group, body: Mesh): FishLook
-{
-    return {
-        whole()
-        {
-            body.material = bodyMat;
-
-            for (const object of group.children)
-            {
-                object.visible = true;
-            }
-        },
-        turn()
-        {
-            // it lies as it swam
-        },
-        slice()
-        {
-            body.material = choppedMat;
-        },
-        cutTo(x)
-        {
-            for (const object of group.children)
-            {
-                if (object !== body)
-                {
-                    object.visible = object.position.x > x;
-                }
-            }
-        },
-    };
 }
 
 function swimUp(view: FishView)
@@ -429,9 +377,6 @@ export function drawHarpoon(dt: number)
 
 // ---------- the chopping block ----------
 const cutPlane   = new Plane(new Vector3(1, 0, 0), Infinity);
-const choppedMat = bodyMat.clone();
-choppedMat.clippingPlanes = [cutPlane];
-
 const chipOrigin = new Vector3();
 
 function layOnBlock(fish: Fish)

@@ -81,7 +81,7 @@ jobs:
           include-hidden-files: true
           retention-days: 30
       # The models, from the private floe-market-art repo, with a key that can only read it. Dependabot's pull requests
-      # and other people's don't get the key: they build without the models, and the dock keeps its old look. This repo
+      # and other people's don't get the key: they build without the models, so the dock is bare. This repo
       # is public, and so is everything uploaded from here: never upload a build that has the models in it.
       - if: env.HAS_ART_KEY == 'true'
         uses: actions/checkout@v7
