@@ -1,30 +1,20 @@
 import { ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Shape, Sprite, SpriteMaterial, TorusGeometry } from 'three';
 import { Person, SUITS } from './characters';
 import { C1 } from './counters';
+import { showing } from './models/places';
 import { glowMats } from './hall';
 import { HALL_BOX } from './layout';
-import { adIcon, aFrame, aFrameSnow, bigTV, criticChair, criticTable, guidePedestal, lanternTrim, rack, ringStand, starRow, studioLight, tripod, tvCamera, tvSnow, twoMeshes } from './propsAds';
-import { CAM_YAW, canvasTex, FONT, G, rr } from './render';
+import { adIcon, aFrame, aFrameSnow, criticChair, criticTable, guidePedestal, lanternTrim, rack, ringStand, starRow, studioLight, tripod, tvCamera, twoMeshes } from './propsAds';
+import { CAM_YAW, canvasTex, FONT, G, rr, write } from './render';
 import { FY } from './util';
-import { COOKING_SHOW_ROTATION_COUNT, Floaters, GOURMET_GUIDE_STEP_COUNT, NOW_THRESHOLD, RING_LIGHT_ROTATION_COUNT, SHOW_THRESHOLD, billboard, blogger, flyers, highIn, lowIn, newspaper, part, picture, posters, radio, snowy, socialPhone, spot, type Ad, write } from './marketAds';
+import { COOKING_SHOW_ROTATION_COUNT, Floaters, GOURMET_GUIDE_STEP_COUNT, NOW_THRESHOLD, RING_LIGHT_ROTATION_COUNT, SHOW_THRESHOLD, billboard, blogger, flyers, highIn, lowIn, newspaper, part, picture, posters, radio, snowy, socialPhone, spot, type Ad } from './marketAds';
 
 function tvAd(): Ad
 {
-    const group = spot({ x: -3.8, y: 0, z: 14.6 });
-    const set   = lowIn(group);
-
-    for (const scale2 of [-1, 1])
-    {
-        part({ object: set, geo: G.box, color: 0x2C3A47, x: scale2 * 0.7, y: 0.55, z: 0, sx: 0.08, sy: 1.1, sz: 0.08 });
-        part({ object: set, geo: G.box, color: 0x2C3A47, x: scale2 * 0.7, y: 0.03, z: 0, sx: 0.12, sy: 0.06, sz: 0.5 });
-    }
-
-    part({ object: set, geo: G.box, color: 0x1B2430, x: 0, y: 1.6, z: 0, sx: 2.0, sy: 1.18, sz: 0.1 });
+    const group                = spot({ x: -3.8, y: 0, z: 14.6 });
     const { m: screen, t: tv } = picture({ width:  1.86, height: 1.04, px:     320, draw:   () =>
     {}, lit:    true });
-    screen.position.set(0, 1.6, 0.051);
-    group.add(screen);
-    highIn(group, set, () => snowy(twoMeshes(bigTV()), tvSnow()));
+    group.add(showing('tvAdScreen', screen));
     const SLIDE                                                                                                               = 2.4;
     const slides: ((options: { context: CanvasRenderingContext2D; width: number; height: number; factor: number }) => void)[] = [
         ({ context, width: width2, height: height2, factor }) =>

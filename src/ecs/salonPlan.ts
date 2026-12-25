@@ -7,7 +7,8 @@ export const BAR      = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1,
 export const STOOL_X  = BAR.x + 0.55;
 export const SLOT_ROW = { x: SALON.x1 - 0.42, zs: [-2.55, -1.7] };
 export const PALMS    = [[SALON.x1 - 0.26, SALON.side - 0.24]];
-export const FAN      = { x: -5.85, z: -1.55 };
+// At the front corner of the roulette table.
+export const FAN = { x: -6.05, z: -0.6 };
 // Half the way through the east wall.
 export const DOORWAY = DECKS.stairs.half + 0.2;
 

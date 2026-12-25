@@ -7,7 +7,7 @@ import { PEOPLE } from './icons/people';
 import { WORKS } from './icons/works';
 import { ARCADE } from './icons/arcade';
 import { BOSS } from './icons/bosses';
-import { MR_FUGU_STEP_COUNT, NARUTO_STEP_COUNT, PATH_STEP_COUNT, PUFFER_STEP_COUNT, backpack, boot, brokenHeart, car, fish, pan, rice, rod, roulette, runner, scooter, sprig, takeout, target, upgrade } from './marketIcons';
+import { MR_FUGU_STEP_COUNT, NARUTO_STEP_COUNT, PATH_STEP_COUNT, PUFFER_STEP_COUNT, backpack, boot, brokenHeart, car, fish, pan, rice, rod, runner, scooter, sprig, takeout, target, upgrade } from './marketIcons';
 
 export { fishIcon, boxIcon, riceIcon, sushiIcon } from './marketIcons';
 import { along, angry, basket, farmer, knife, lantern, lock, meh, net, onigiri, parasol, prawn, present, seedling, sheaf, spine, spinePath, stool, tempura, torii } from './kitchenIcons';
@@ -515,7 +515,7 @@ function mushroom(context: Ctx)
 }
 
 export const DRAWINGS: Record<string, Drawing> = {
-    '🎣':      rod, '🐟':      fish, '🍚':      rice, '🚗':      car, '🎰':      roulette, '🛴':      scooter, '💔':      brokenHeart,
+    '🎣':      rod, '🐟':      fish, '🍚':      rice, '🚗':      car, '🛴':      scooter, '💔':      brokenHeart,
     '📈':      upgrade, '🍳':      pan, '🌿':      sprig,
     '🎒':      backpack, '🎯':      target, '🏃':      runner, '🥾':      boot, '🥅':      net, '🏯':      torii,
     '🌾':      sheaf, '🪑':      stool, '🔪':      knife, '🧑‍🌾':      farmer, '🧺':      basket, '🌱':      seedling, '⛱️':      parasol, '⛱':      parasol,

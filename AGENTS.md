@@ -4,6 +4,14 @@ For every agent (Claude Code, Codex and others). Also read [CLAUDE.md](CLAUDE.md
 
 Before you finish, run `npm run fix` (tidies the layout of source, tests and scripts), then `npm run check` (types and lint, a few seconds). The check must pass.
 
+## Computers and the Steam Deck, not phones
+
+The game is for computers and the Steam Deck. **Phones aren't supported** (the owner's decision, 25 December 2026): don't design, test or measure for them, and don't hold a change back for them. The phone code that's already there stays as it is, but nothing new needs it. Touch still counts, because the Deck has a touch screen.
+
+## The art stays private
+
+This repo is public. Models, Blender files, the art guide, the graphics plan and the object list live in the private repo `ChefControl/floe-market-art`. Never commit any of them here, or put them in a public issue or pull request. `npm run art` copies the models the game loads into `public/models/`, which Git ignores. Without them the game still builds and runs, with nothing where they'd be. On GitHub only `deploy.yml`'s `build` job gets them. Files a workflow uploads here are public too, so never upload a build that has the models in it.
+
 ## Checked automatically
 
 `npm run lint` runs Oxlint (`.oxlintrc.json`, with our own rules in `scripts/lintRules.mjs`). Every finding fails the check locally and in CI.
@@ -21,6 +29,16 @@ Before you finish, run `npm run fix` (tidies the layout of source, tests and scr
 - Simulation code (`src/ecs`, `src/runnerEcs`, once they exist) never loads three.js, a view or the browser, and never calls `Math.random` or reads the clock. `import type` is fine.
 
 Fix the cause. Don't switch a rule off in a comment or change the Oxlint settings or rules to get past a check. Ask the owner before changing a rule.
+
+## Where a file goes
+
+- **Rules** go in `src/ecs`. What draws goes in `src`.
+- **One thing, several files:** the main file sits in `src`, and its parts in a folder of the same name: `src/icons.ts` and `src/icons/food.ts`, `src/sea.ts` and `src/sea/tile.ts`. Inside the folder a name doesn't repeat the folder's. A third file with the same first word means it's time for a folder.
+- **`src/dock/`** has its main file in `src/marketGround.ts`.
+- **A model** made in Blender is named in the list of its folder, in `src/models/lists`.
+- **Tests** go straight in `test`, and tests of rules in `test/ecs`.
+
+Older files that don't follow this yet, such as `src/casinoSalon.ts`, move when nobody else is working on them.
 
 ## Checked in review
 

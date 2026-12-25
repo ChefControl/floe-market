@@ -1,8 +1,7 @@
 import {
-    BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, SphereGeometry,
+    BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Shape, SphereGeometry,
     Vector2, Vector3, type Path,
 } from 'three';
-import type { Person } from './characters';
 import { Build, K, mix, quietly, rbox, shade, tube } from './kit';
 
 const KITCHEN_LINE_COLOR_VALUE    = 0xFFD24A;
@@ -362,48 +361,6 @@ export function chefBoard()
     build.add({ geo: rbox({ width: 0.08, height: 0.016, depth: 0.02, radius: 0.007 }), color: KNIFE_GRIP, x: -0.1, y: 0.027, z: -0.085 });
 
     return build;
-}
-
-const PLEATED = quietly(() =>
-{
-    const count2   = 20;
-    const geometry = new CylinderGeometry(1, 1, 1, count2, 1, true);
-    const point    = geometry.attributes.position;
-
-    for (let i = 0; i < point.count; i++)
-    {
-        const factor = (i % (count2 + 1)) % 2 ? 0.9 : 1;
-        point.setX(i, point.getX(i) * factor);
-        point.setZ(i, point.getZ(i) * factor);
-    }
-
-    geometry.computeVertexNormals();
-
-    return geometry;
-});
-
-const PUFF = quietly(() =>
-{
-    const geometry = new SphereGeometry(1, 20, 9);
-    const point    = geometry.attributes.position;
-    const vector   = new Vector3();
-
-    for (let i = 0; i < point.count; i++)
-    {
-        vector.fromBufferAttribute(point, i);
-        const lobe = 1 + 0.08 * Math.cos(Math.atan2(vector.z, vector.x) * 10) * Math.max(0, 1 - Math.abs(vector.y - 0.1) * 1.4);
-        point.setXYZ(i, vector.x * lobe, vector.y, vector.z * lobe);
-    }
-
-    geometry.computeVertexNormals();
-
-    return geometry;
-});
-
-// Pleats a chef's toque on High (the band and puff keep their size, place and growing: only their shape changes).
-export function pleatToque(person: Person)
-{
-    person.pleat(PLEATED, PUFF);
 }
 
 export function roundSlice({ radius, height, second, seg = 14 }: { radius: number; height: number; second: number; seg?: number })

@@ -2,20 +2,22 @@
 import { Sprite, SpriteMaterial, type Group } from 'three';
 import { showBills } from './bills';
 import { drawBubble, moodMat, newMoodSprite, patienceStep } from './bubble';
-import { animPerson, makeSled, PARKAS, Person } from './characters';
+import { animPerson, makeSled, newSeaCustomer, Person } from './characters';
 import { COUNTERS, type Counter } from './counterService';
 import { type Counter as Trading, type Customer, type Payment } from './ecs/customers';
 import { howFarOut, SEAT_Z, SHOVE_AT, type GettingOut } from './ecs/traffic';
 import { glint } from './fx';
 import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
+import { colourBehind } from './parkas';
 import { player } from './player';
 import { canvasTex, scene, type CanvasTex } from './render';
+import { comesFromTheSea } from './seaCustomer';
 import { boop, honk, review, till } from './sfx';
 import { simulation } from './simulation';
 import { popStars, popText } from './ui';
-import { FY, money, pick, V } from './util';
-import { crowd } from './wardrobe';
+import { FY, money, V } from './util';
+import { crowd, type Style } from './wardrobe';
 
 export { type Counter, C1, SLED, TAKEOUT, COUNTERS, showSled, showTakeout, shutSledWindow } from './counterService';
 
@@ -41,12 +43,15 @@ export interface CustomerView {
     mood:     Sprite;
     // The one in the sled, who may get out.
     driver:   Person | null;
+    // The sled's colour, if they have one.
+    paint:    number | undefined;
     // What they were doing out there when last drawn.
     step:     GettingOut['step'] | null;
 }
 
 const { trade } = simulation;
 const views     = new Map<Customer, CustomerView>();
+let onFoot      = 0;
 
 export const viewOf = (customer: Customer) => views.get(customer)!;
 
@@ -80,9 +85,8 @@ Object.assign(trade.watch, {
 
 function newView(customer: Customer, counter: Counter): CustomerView
 {
-    const { drives, want } = customer;
-    const person           = drives ? null : new Person(pick(PARKAS), 'parka', crowd());
-    const group            = person ?? makeSled(pick(PARKAS), pick(PARKAS), crowd());
+    const { drives, want }    = customer;
+    const { g: group, paint } = dressed(customer, lastInLine(counter));
     group.position.set(customer.x, 0, customer.z);
     scene.add(group);
     const paper  = canvasTex(128, 128, (context, width, height) => drawBubble({ context, width, height, count: want, left: 1, icon: counter.icon }));
@@ -95,7 +99,33 @@ function newView(customer: Customer, counter: Counter): CustomerView
     group.add(bubble, mood);
     const hands = new Holder(drives ? i => onBackSeat(customer, i) : i => carrySlot(group, customer.h, i), customer.hands);
 
-    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, step: null };
+    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, paint, step: null };
+}
+
+// They come before they join the queue, so its last customer is the one they'll stand behind.
+function lastInLine({ trading: { queue } }: Counter)
+{
+    const last = queue[queue.length - 1];
+
+    return views.get(last);
+}
+
+// On foot or in a sled, never in the colours or the hat of the one in front.
+function dressed({ drives }: Customer, front: CustomerView | undefined)
+{
+    const ahead = front && (front.driver ?? front.g as Person);
+    const paint = drives ? colourBehind(front?.paint, Math.random()) : undefined;
+    const coat  = colourBehind(ahead?.color, Math.random());
+    const style = crowd(ahead?.style);
+
+    return { g: paint === undefined ? walker(coat, style) : makeSled(paint, coat, style), paint };
+}
+
+function walker(coat: number, style: Style)
+{
+    onFoot++;
+
+    return comesFromTheSea(onFoot) ? newSeaCustomer(coat, style) : new Person(coat, 'parka', style);
 }
 
 const moodHeight = ({ drives }: Customer) => (drives ? 1.75 : 1.55);

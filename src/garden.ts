@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group, type Mesh, type Object3D } from 'three';
 import { animPerson, Person } from './characters';
 import { Holder } from './holder';
-import { at, Build, detail, quietly, seasonLayer } from './kit';
+import { at, Build, detail, quietly, snowLayer } from './kit';
 import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
 import { groundY } from './layout';
 import { G, mesh, scene } from './render';
@@ -15,8 +15,6 @@ import { fwd, V, type XZ } from './util';
 const { restaurant } = simulation;
 
 const GY = GARDEN_Y;
-
-const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
 
 function hiLo(group: Group, build: () => Object3D)
 {
@@ -84,7 +82,7 @@ const rows = ROWS.map(radius =>
             snow.addAll(sh, at({ x: x + 0.3, y: GY, z: radius.z }));
         }
 
-        hi.add(second.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
+        hi.add(second.mesh(), snowLayer(snow.mesh({ cast: false })));
 
         return hi;
     });

@@ -1,76 +1,7 @@
-import { type InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type Object3D, PerspectiveCamera, Vector3 } from 'three';
-import { describe, expect, it, vi } from 'vitest';
-import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
-
-type Game = Awaited<ReturnType<typeof loadGame>>;
-const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
-const WINTER = 0;
-const SPRING = 1;
-const SUMMER = 2;
-const AUTUMN = 3;
-
-const meshes = (object: Object3D) =>
-{
-    const all: Mesh[] = [];
-    object.traverse(object2 =>
-    {
-        if (object2 instanceof Mesh)
-        {
-            all.push(object2);
-        }
-    });
-
-    return all;
-};
-
-function corners(object: Object3D)
-{
-    const out: Vector3[] = [];
-    const at             = new Matrix4();
-    object.updateWorldMatrix(true, true);
-
-    for (const mesh of meshes(object))
-    {
-        const point  = mesh.geometry.attributes.position;
-        const copies = (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh).count : 1;
-
-        for (let index = 0; index < copies; index++)
-        {
-            if ((mesh as InstancedMesh).isInstancedMesh)
-            {
-                (mesh as InstancedMesh).getMatrixAt(index, at);
-            }
-            else
-            {
-                at.identity();
-            }
-
-            at.premultiply(mesh.matrixWorld);
-
-            for (let i = 0; i < point.count; i++)
-            {
-                out.push(new Vector3().fromBufferAttribute(point, i).applyMatrix4(at));
-            }
-        }
-    }
-
-    return out;
-}
-
-const named = (game: Game, name: string) => game.render.scene.getObjectByName(name)!;
-
-async function loadWith(other: 'potato' | 'low' | 'high', save?: Parameters<typeof loadGame>[0])
-{
-    const get = Storage.prototype.getItem;
-    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string)
-    {
-        return key === 'floe-market-graphics' ? other : get.call(this, key);
-    });
-    const game = await loadGame(save);
-    spy.mockRestore();
-
-    return game;
-}
+import { Mesh, type MeshLambertMaterial, type Object3D } from 'three';
+import { describe, expect, it } from 'vitest';
+import { loadGame } from './helpers';
+import { corners, loadWith, meshes, named, STAGE2, SUMMER, WINTER } from './scenery';
 
 describe('the backdrop', () =>
 {
@@ -136,105 +67,6 @@ describe('the backdrop', () =>
 
         expect(await sum()).toBe(await sum());
     });
-
-    it('keeps its sky and clouds round the camera, in the sky\'s own colour', async () =>
-    {
-        const game         = await loadGame();
-        const { backdrop } = await import('../src/backdrop');
-        const cam          = new PerspectiveCamera();
-        cam.position.set(30, 20, -10);
-        const dome   = backdrop.sky.children[0] as Mesh;
-        const clouds = backdrop.clouds.children[0] as Mesh;
-
-        for (const mesh of [dome, clouds])
-        {
-            mesh.onBeforeRender(null as never, game.render.scene, cam, mesh.geometry, mesh.material as MeshLambertMaterial, null as never);
-            expect(new Vector3().setFromMatrixPosition(mesh.matrixWorld)).toEqual(cam.position);
-        }
-
-        expect((dome.material as MeshLambertMaterial).color.getHex()).toBe((game.render.scene.background as { getHex(): number }).getHex());
-        // (where they're kept is high over the world, so that down in the cellar they're hidden with the rest of it)
-        expect(Math.min(dome.position.y, clouds.position.y)).toBeGreaterThan(300);
-    });
-
-    it('has sailboats in summer only, and icebergs when the floes are out', async () =>
-    {
-        const { FLOE_SIZE } = await import('../src/season');
-
-        for (const season of [WINTER, SPRING, SUMMER, AUTUMN])
-        {
-            await loadGame({ tiles: STAGE2, season });
-            const { backdrop } = await import('../src/backdrop');
-            expect(backdrop.boats.children[0].visible).toBe(season === SUMMER);
-            expect(backdrop.bergs.visible).toBe(FLOE_SIZE[season] > 0);
-            // snow on the village's roofs in winter
-            const snow = meshes(backdrop.town).filter(mesh => !mesh.visible);
-            expect(snow.length).toBe(season === WINTER ? 0 : 1);
-        }
-    });
-
-    it('loses its clouds and gulls at night, and gets them back', async () =>
-    {
-        const game         = await loadGame();
-        const { backdrop } = await import('../src/backdrop');
-        const clouds       = backdrop.clouds.children[0] as Mesh;
-        expect([clouds.visible, backdrop.gulls.visible]).toEqual([true, true]);
-        game.stage.setNight(1);
-        expect([clouds.visible, backdrop.gulls.visible]).toEqual([false, false]);
-        expect((clouds.material as MeshLambertMaterial).opacity).toBe(0);
-        game.stage.setNight(0);
-        expect([clouds.visible, backdrop.gulls.visible]).toEqual([true, true]);
-    });
-
-    it('has gulls wheeling over the bay, clear of the yacht', async () =>
-    {
-        const game         = await loadGame();
-        const { backdrop } = await import('../src/backdrop');
-        const gulls        = backdrop.gulls.children[0] as InstancedMesh;
-        const where        = () => [...Array(gulls.count)].map((_, i) =>
-        {
-            const matrix = new Matrix4();
-            gulls.getMatrixAt(i, matrix);
-
-            return new Vector3().setFromMatrixPosition(matrix);
-        });
-        game.run(0.5);
-        const before = where();
-        game.run(2);
-        const after = where();
-        expect(gulls.count).toBe(4);
-        after.forEach((vector, i) =>
-        {
-            expect(vector.distanceTo(before[i])).toBeGreaterThan(0.5);
-            // over the sea, north of the dock, high over the yacht's upper deck
-            expect(vector.z).toBeLessThan(-12);
-            expect(vector.y).toBeGreaterThan(7);
-        });
-    });
-
-    it('leaves the far pines, the clouds and the beach grass out on Potato', async () =>
-    {
-    // a load that starts on Potato never builds them
-        const point = await loadWith('potato', { tiles: STAGE2, season: SUMMER });
-        point.run(0.1);
-        let { backdrop } = await import('../src/backdrop');
-        expect([backdrop.pines.children.length, backdrop.clouds.children.length]).toEqual([0, 0]);
-        expect((named(point, 'beachEdge').children[2] as Mesh).geometry.attributes.position.count).toBe(0);
-        point.stage.setNight(1);
-
-        const game = await loadWith('high', { tiles: STAGE2, season: SUMMER });
-        game.run(0.1);
-        ({ backdrop } = await import('../src/backdrop'));
-        const { choose } = await import('../src/graphics');
-        const grass      = named(game, 'beachEdge').children[2];
-        expect(backdrop.pines.children.length).toBe(2);
-
-        for (const [other, shown] of [['high', true], ['potato', false], ['low', true]] as const)
-        {
-            choose(other);
-            expect([backdrop.pines.visible, backdrop.clouds.visible, grass.visible]).toEqual([shown, shown, shown]);
-        }
-    });
 });
 
 describe('the roads', () =>
@@ -269,10 +101,6 @@ describe('the roads', () =>
 
             // east, to behind the hills
             expect(Math.max(...at.map(vector => vector.x))).toBeGreaterThan(35);
-            // and the wear on the road itself keeps off the crossing to her house
-            const worn = at.filter(vector => Math.abs(vector.y - 0.0075) < 1e-4);
-            expect(worn.length).toBeGreaterThan(20);
-            expect(worn.every(vector => Math.abs(vector.x - x) < 1.0 && (vector.z < 2.5 || vector.z > 10.5))).toBe(true);
         }
 
         // the same every time it's built
@@ -282,24 +110,82 @@ describe('the roads', () =>
         again.raycast(null as never, hits);
         expect(hits).toEqual([]);
     });
+});
 
-    it('have the lighthouse and its island out in the sea, clear of them', async () =>
+describe('the road\'s picture', () =>
+{
+    const STRIP = 1 / 4;
+
+    // Which strip of the picture lies on the road at each place along it.
+    const stripsAlong = (road: Object3D) =>
     {
-        const game    = await loadGame();
-        const horizon = named(game, 'horizon');
-        const tower   = horizon.children.find(object => object.type === 'Group')!;
-        // (the coast runs north at BAY.x1, and stage 1's road a step inside it)
-        expect(tower.position.x).toBeLessThan(game.layout.BAY.x1 - 5);
-        const rocks = horizon.children.filter(object => object instanceof Mesh && object.geometry.type === 'ConeGeometry') as Mesh[];
+        const found: { from: number; to: number; strip: number }[] = [];
 
-        for (const rock of rocks)
+        for (const mesh of meshes(road))
         {
-            expect(rock.position.x + Math.max(rock.scale.x, rock.scale.z) * (rock.geometry as unknown as { parameters: { radius: number } }).parameters.radius).toBeLessThan(game.layout.BAY.x1);
+            const { position, uv, normal } = mesh.geometry.attributes;
+
+            if (position.count !== 4 || normal.getY(0) !== 1)
+            {
+                continue;
+            }
+
+            const [first, second] = [position.getZ(0), position.getZ(1)];
+            found.push({ from: first, to: second, strip: Math.round(uv.getX(0) / STRIP) });
         }
 
-        // and the open sea round them has ripples on it
-        const sheet = horizon.children.find(object => object instanceof Mesh && object.geometry.attributes.uv) as Mesh;
-        expect((sheet.material as MeshLambertMaterial).map).toBeTruthy();
+        return found.sort((one, other) => one.from - other.from);
+    };
+
+    it('is laid without a gap, never the same strip twice running, and without marks at the crossing', async () =>
+    {
+        const { world } = await loadGame();
+
+        for (const road of [world.stage1Only.road, world.stage2Only.road])
+        {
+            const along = stripsAlong(road);
+            expect([along[0].from, along[along.length - 1].to]).toEqual([-65, 65]);
+
+            for (let i = 1; i < along.length; i++)
+            {
+                expect(along[i].from).toBeCloseTo(along[i - 1].to, 4);
+                expect(along[i].strip).not.toBe(along[i - 1].strip);
+            }
+
+            const crossing = along.find(({ from, to }) => from < 2.5 && to > 10.5);
+            expect(crossing?.strip).toBe(0);
+        }
+    });
+
+    it('runs on past the road\'s ends without a jump', async () =>
+    {
+        const { world } = await loadGame();
+        const { road }  = world.stage1Only;
+        const on        = road.children.find(object => object.name === 'roadOn') as Mesh;
+
+        const pictureAt = (mesh: Mesh, end: number) =>
+        {
+            const { position, uv } = mesh.geometry.attributes;
+
+            for (let i = 0; i < position.count; i++)
+            {
+                if (Math.abs(position.getZ(i) - end) < 1e-3 && position.getX(i) > 0)
+                {
+                    return [uv.getX(i), uv.getY(i)];
+                }
+            }
+
+            return [];
+        };
+
+        for (const end of [-65, 65])
+        {
+            const last = meshes(road).find(mesh => mesh !== on && mesh.geometry.attributes.position.count === 4 && pictureAt(mesh, end).length)!;
+            const from = pictureAt(on, end);
+            expect(from).toHaveLength(2);
+            expect(from[0]).toBeCloseTo(pictureAt(last, end)[0], 4);
+            expect(from[1]).toBeCloseTo(pictureAt(last, end)[1], 4);
+        }
     });
 });
 

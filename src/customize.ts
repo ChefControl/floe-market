@@ -1,6 +1,5 @@
 import { simulation } from './simulation';
 import { poseFor } from './ecs/player';
-import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
 import { player } from './player';
@@ -142,8 +141,6 @@ const TABS: { name: string; rows: Key[] }[] = [
     { name: 'Extras', rows: ['face', 'glasses'] },
     { name: 'Clothes', rows: ['top', 'legs', 'skirt', 'shoes'] },
 ];
-// What only High graphics draw (graphics.ts): on Low, these rows aren't offered.
-const HIGH_ONLY: Key[]            = ['cheeks', 'shoes'];
 const LABELS: Record<Key, string> = {
     woman:   'Build', skin:    'Skin', cut:     'Cut', hair:    'Colour', eyes:    'Eyes', mouth:   'Mouth', face:    'Beard, moustache or earrings', glasses: 'Glasses',
     top:     'Top', legs:    'Trousers', skirt:   'Skirt, in spring and summer', shoes:   'Shoes', cheeks:  'Cheeks',
@@ -197,7 +194,7 @@ function render()
 
     const collectMap = () =>
     {
-        const selected = TABS[tab].rows.filter(row2 => isHigh() || !HIGH_ONLY.includes(row2));
+        const selected = TABS[tab].rows;
 
         return selected.map(factor =>
         {
@@ -318,14 +315,6 @@ window.addEventListener('keydown', event =>
         openLook({ open: false });
     }
 });
-onQuality(() =>
-{
-    if (!panel.hidden)
-    {
-        render();
-    }
-});
-
 const dice = rng(Date.now());
 const any  = <Item2>(first: readonly Item2[]) => first[Math.floor(dice() * first.length)];
 

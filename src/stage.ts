@@ -6,7 +6,9 @@ export { CELLAR_ZOOM, staging, view } from './stageView';
 
 import { Color } from 'three';
 import { CELLAR_SKY, cellarLights } from './cellar';
+import { lightenBoards } from './dock/boards';
 import { springLamp } from './farm';
+import { nightOnWater } from './farmWater';
 import { glowMats, lamps } from './hall';
 import { nightSky } from './horizon';
 import { level, stage } from './layout';
@@ -14,6 +16,7 @@ import { drawPlayer, player } from './player';
 import { fog, hemi, scene, sky, sun, sunOff } from './render';
 import { mix, onBlend, type Swatch } from './season';
 import { fieldStack } from './rice';
+import { setShine } from './shine';
 import { pile } from './stations';
 import { fade } from './ui';
 import { V } from './util';
@@ -64,6 +67,9 @@ export function setMood(factor: number)
         pointLight.intensity = 9 * lit;
     });
     nightSky(night);
+    setShine(factor, night);
+    lightenBoards(factor);
+    nightOnWater(night);
 
     function applySky2()
     {

@@ -1,46 +1,45 @@
-import { Box3, BoxGeometry, Mesh, SkinnedMesh, Vector3 } from 'three';
+import { Box3, Mesh, SkinnedMesh, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../src/characters';
-import { bought, loadGame } from './helpers';
+import { loadGame } from './helpers';
+import { colourOf, countOf, wearing, withPeople } from './peopleShapes';
 
 const characters = () => import('../src/characters');
 
-const pieces = (person: Person, geo: unknown) => person.worn().filter(piece => piece.geo === geo);
-
 describe('people', () =>
 {
-    it('have hands and shoes on their arms and legs, and ears and a nose', async () =>
+    it('have a face, and hands and shoes on their arms and legs', async () =>
     {
-        const game              = await loadGame({ season: 1 });
-        const { Person, LIMBS } = await characters();
+        const game       = await loadGame({ season: 1 });
+        const { Person } = await characters();
 
-        for (const look of ['parka', 'fancy', 'chef', 'farmer', 'waiter'] as const)
+        for (const look of ['parka', 'fancy', 'chef', 'waiter'] as const)
         {
             const person = new Person(0x5B8DEF, look);
-            expect(pieces(person, LIMBS.shoe)).toHaveLength(2);
-            expect(pieces(person, LIMBS.hand).filter(piece => piece.c === person.style.skin)).toHaveLength(2);
-            // two ears either side of the head, and a nose on the front of it
-            const head = person.worn().filter(piece => piece.o.userData.own && piece.geo !== game.render.G.head && piece.o.position.y > 1);
-            expect(head.map(piece => Math.sign(Math.round(piece.o.position.x * 100))).sort()).toEqual([-1, 0, 1]);
+            expect(countOf(person, 'shoe')).toBe(2);
+            expect(countOf(person, 'hand')).toBe(2);
+            expect(colourOf(person, 'hand')).toBe(person.style.skin);
+            expect(person.worn().filter(piece => piece.part.startsWith('eyes'))).toHaveLength(1);
+            expect(person.worn().filter(piece => piece.part.startsWith('mouth'))).toHaveLength(1);
         }
 
         const farmer = new Person(0x7A9E3B, 'farmer');
-        expect(pieces(farmer, LIMBS.boot)).toHaveLength(2); // wellies, all year
-        expect(pieces(farmer, LIMBS.trouser).every(piece => piece.c === 0x3D5A80)).toBe(true);
+        expect(countOf(farmer, 'boot')).toBe(2); // wellies, all year
+        expect(colourOf(farmer, 'trouser')).toBe(colourOf(farmer, 'overalls'));
         game.run(0.1);
     });
 
-    it('dresses the parka with a zip and pockets, and suits and chefs with buttons', async () =>
+    it('dresses each of them for their job', async () =>
     {
         await loadGame();
-        const { Person, shade } = await characters();
-        const parka             = new Person(0x5B8DEF);
-        expect(parka.worn().filter(piece => piece.c === shade(0x5B8DEF, 0.86))).toHaveLength(2); // pockets
-        expect(parka.worn().some(piece => piece.c === shade(0x5B8DEF, 0.68))).toBe(true);
-        const chef = new Person(0xF4F6F8, 'chef');
-        expect(chef.worn().filter(piece => piece.c === 0xB8C0C8)).toHaveLength(6);
-        const suit = new Person(0x22303C, 'fancy');
-        expect(suit.worn().filter(piece => piece.c === shade(0x22303C, 0.72))).toHaveLength(2); // lapels
+        const { Person } = await characters();
+        const parts      = (look: Person['look']) => new Set(new Person(0x5B8DEF, look).worn().map(piece => piece.part));
+        expect(parts('parka')).toContain('coat');
+        expect(parts('fancy')).toContain('lapels');
+        expect(parts('chef')).toContain('toquePuff');
+        expect(parts('waiter')).toContain('apron');
+        expect(parts('farmer')).toContain('farmerHat');
+        expect(parts('hooligan')).toContain('stripe');
     });
 
     it('walks with both feet on the ground, the body dipping and leaning into the stride', async () =>
@@ -99,7 +98,6 @@ describe('people', () =>
         const { Person }    = await characters();
         const { crowd }     = await import('../src/wardrobe');
         const { setSeason } = await import('../src/season');
-        const patch         = new Mesh(new BoxGeometry(0.1, 0.1, 0.02));
         const { makeSled }  = await characters();
         const sled          = makeSled(0x7A6FF0, 0x5B8DEF);
         (await import('../src/render')).scene.add(sled);
@@ -114,7 +112,7 @@ describe('people', () =>
         chef.toque({ level: 3 });
         chef.standStill();
         chef.toque({ level: 1 });
-        person.sew(patch);
+        person.sew('patchFront', 0x5E4E3C);
         person.baked();
         setSeason({ index: 2 });
         expect(random).not.toHaveBeenCalled();
@@ -143,26 +141,27 @@ describe('people', () =>
         expect(crowdOf[0].worn().length).toBeGreaterThan(10);
     });
 
-    it('packs each person small: no texture coordinates, and a byte for each colour and normal', async () =>
+    it('packs each person small: a byte for each colour and normal, and two for each place in the picture', async () =>
     {
         await loadGame();
         const { Person } = await characters();
         const person     = new Person(0x5B8DEF);
         const shell      = person.body.children.find(object => object instanceof Mesh && object.castShadow && object.geometry.attributes.position) as Mesh;
         const first      = shell.geometry.attributes;
-        expect(first.uv).toBeUndefined();
+        expect(first.uv.array).toBeInstanceOf(Uint16Array);
         expect(first.color.array).toBeInstanceOf(Uint8Array);
         expect(first.normal.array).toBeInstanceOf(Int8Array);
-        expect([first.color.normalized, first.normal.normalized]).toEqual([true, true]);
+        expect([first.color.normalized, first.normal.normalized, first.uv.normalized]).toEqual([true, true, true]);
     });
 
     const jointOf = (person: Person) => person.body.children.find((object): object is SkinnedMesh => object instanceof SkinnedMesh && object.visible)!;
 
     it('draws someone who moves in one mesh, each corner hung from the body, an arm or a leg, swung by its pivot', async () =>
     {
-        const game                          = await loadGame();
-        const { Person, animPerson, LIMBS } = await characters();
-        const person                        = new Person(0x5B8DEF);
+        const game                   = await loadGame();
+        const { Person, animPerson } = await characters();
+        await withPeople();
+        const person = new Person(0x5B8DEF);
         game.render.scene.add(person);
         const j    = jointOf(person);
         const geo  = j.geometry;
@@ -179,33 +178,8 @@ describe('people', () =>
         expect([...used].sort()).toEqual([0, 1, 2, 3, 4]);
 
         // the hands hang from the arms and the shoes from the legs, each kept in its own pivot's space
-        const collectMap = (): Iterable<number> | null | undefined =>
-        {
-            const result = [];
-
-            for (const piece of person.worn().filter(piece => piece.geo === LIMBS.hand))
-            {
-                result.push(piece.bone);
-            }
-
-            return result;
-        };
-
-        expect(new Set(collectMap())).toEqual(new Set([1, 2]));
-
-        const collectMap2 = () =>
-        {
-            const result = [];
-
-            for (const piece of person.worn().filter(piece => piece.geo === LIMBS.shoe))
-            {
-                result.push(piece.bone);
-            }
-
-            return result;
-        };
-
-        expect(collectMap2().sort()).toEqual([3, 4]);
+        expect(new Set(wearing(person, 'mitt').map(piece => piece.bone))).toEqual(new Set([1, 2]));
+        expect(new Set(wearing(person, 'boot').map(piece => piece.bone))).toEqual(new Set([3, 4]));
         // walking: a corner of the left arm is where its pivot puts it now
         animPerson({ person, moving: true, dt: 0.1, carrying: false });
         game.render.scene.updateMatrixWorld();
@@ -259,9 +233,10 @@ describe('people', () =>
     {
         await loadGame();
         const { Person } = await characters();
-        const person     = new Person(0x5B8DEF, 'hooligan');
-        const j          = jointOf(person);
-        const geo        = j.geometry;
+        await withPeople();
+        const person = new Person(0x5B8DEF, 'hooligan');
+        const j      = jointOf(person);
+        const geo    = j.geometry;
 
         const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) =>
         {
@@ -282,7 +257,6 @@ describe('people', () =>
         const limb  = (width: { bone: number }) => width.bone >= 1 && width.bone <= 4;
         const off   = count(piece => !piece.o.castShadow && !limb(piece));
         const limbs = count(limb);
-        expect(person.worn().some(piece => limb(piece) && !piece.o.castShadow)).toBe(true);
         expect(off).toBeGreaterThan(0);
         expect(shadow()).toEqual([off, Infinity]);
         expect([geo.drawRange.start, geo.drawRange.count]).toEqual([0, Infinity]);
@@ -295,7 +269,8 @@ describe('people', () =>
     {
         const game       = await loadGame();
         const { Person } = await characters();
-        const chef       = new Person(0xF4F6F8, 'chef');
+        await withPeople();
+        const chef = new Person(0xF4F6F8, 'chef');
         game.render.scene.add(chef);
         const j   = jointOf(chef);
         const was = j.geometry;
@@ -305,110 +280,88 @@ describe('people', () =>
         chef.toque({ level: 2 });
         expect(j.geometry).toBe(was); // nothing baked again
         chef.updateMatrixWorld(true);
-        expect(top() - low).toBeCloseTo(2 * 0.06 * chef.style.height, 3);
-        // (the puff squashed as a piece, so its normals turn as they should; only moved by what it hangs from)
-        expect(chef.worn().find(piece => piece.bone === 6)!.o.scale.toArray()).toEqual([0.25, 0.16, 0.25]);
-
-        const collectMap3 = (): number[] =>
-        {
-            const result = [];
-
-            for (const object of chef.body.children.filter(object => object.position.y > 1.2))
-            {
-                result.push(object.scale.x);
-            }
-
-            return result;
-        };
-
-        expect(collectMap3()).toEqual([0.19, 1]);
-
-        // on Low in the cellar, the toque's band casts no shadow, as the slight mesh of its own it was; the puff does
-        const collectReduce = () =>
-        {
-            const selected = chef.worn().filter(piece => piece.bone === 5);
-
-            return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
-        };
-
-        const geo  = j.geometry;
-        const band = collectReduce();
-        chef.limbShadows = false;
-        j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
-        const from = geo.drawRange.start;
-        chef.limbShadows = true;
-        j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
-        j.onAfterShadow(null!, null!, null!, null!, geo, null!, null!);
-
-        const collectReduce2 = () =>
-        {
-            const selected = chef.worn().filter(piece => piece.bone >= 1 && piece.bone <= 4);
-
-            return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
-        };
-
-        expect(from - geo.userData.casts).toBe(band + collectReduce2());
-        // and its shadow drawn with a depth material of its own (none shared with what isn't skinned)
+        expect(top() - low).toBeGreaterThan(0.1);
+        expect(top() - low).toBeLessThan(0.13);
         expect(j.customDepthMaterial).toBeDefined();
         chef.headband(0xC0392B);
         expect(chef.bandOn).toBe(0xC0392B);
-        expect(chef.worn().filter(piece => piece.bone === 7 && piece.c === 0xC0392B)).toHaveLength(3);
+        expect(chef.worn().filter(piece => piece.bone === 7 && piece.c === 0xC0392B)).toHaveLength(1);
         chef.band!.scale.setScalar(0.01); // (popping in, pop.ts)
         expect(j.geometry.attributes.skinIndex.array).toContain(7);
         chef.headband(null);
         expect(chef.bandOn).toBeNull();
         expect(chef.band!.visible).toBe(false);
         expect(chef.worn().some(piece => piece.bone === 7)).toBe(false);
-        // a patch sewn on (a hire's uniform, cellarLooks.ts) is in with the rest, and stays through a change of clothes
-        const patch = new Mesh(new BoxGeometry(0.1, 0.09, 0.02), game.render.mat(0x5E4E3C));
-        chef.sew(patch);
-        expect(chef.worn().some(piece => piece.o === patch && piece.c === 0x5E4E3C)).toBe(true);
-        chef.redress();
-        expect(chef.worn().some(piece => piece.o === patch)).toBe(true);
-        expect(patch.parent).toBeNull();
         game.render.scene.remove(chef);
     });
 
-    it("pleats the sushi chefs' and cooks' toques on High, in with the rest of them, and puts the plain one back on Low", async () =>
+    it("casts no shadow from the toque's band on Low in the cellar, but does from its puff", async () =>
     {
-        const game       = await loadGame({ tiles: bought('sushi') });
+        await loadGame();
         const { Person } = await characters();
-        const { choose } = await import('../src/graphics');
-        const { G }      = game.render;
-        const toque      = (person: Person) => [5, 6].map(second => person.worn().find(piece => piece.bone === second)!.geo);
-        const chefs      = [...game.chefs.chefs.map(chef2 => chef2.g), ...game.chefs.cooks.map(cook => cook.g)];
-        expect(chefs).toHaveLength(3);
-        const [band, puff] = toque(chefs[0]);
-        expect([band, puff]).not.toContain(G.cyl);
-        expect([band, puff]).not.toContain(G.sphere);
+        await withPeople();
+        const chef  = new Person(0xF4F6F8, 'chef');
+        const joint = jointOf(chef);
 
-        for (const point of chefs)
+        const corners = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) =>
         {
-            expect(toque(point)).toEqual([band, puff]);
-        }
+            const selected = chef.worn().filter(callback);
 
-        // (anyone else in whites keeps the plain one: the cellar's cook)
-        expect(toque(new Person(0xF4F6F8, 'chef'))).toEqual([G.cyl, G.sphere]);
-        choose('low');
+            return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
+        };
 
-        for (const chef2 of chefs)
-        {
-            expect(toque(chef2)).toEqual([G.cyl, G.sphere]);
-        }
+        chef.limbShadows = false;
+        joint.onBeforeShadow(null!, null!, null!, null!, joint.geometry, null!, null!);
+        const from = joint.geometry.drawRange.start;
+        joint.onAfterShadow(null!, null!, null!, null!, joint.geometry, null!, null!);
+        expect(from - joint.geometry.userData.casts).toBe(corners(piece => piece.bone >= 1 && piece.bone <= 5));
+    });
 
-        choose('high');
+    it('keeps what was sewn on through a change of clothes', async () =>
+    {
+        await loadGame();
+        const { Person } = await characters();
+        const cook       = new Person(0xF4F6F8);
+        cook.sew('collar', 0x7B5AA8);
+        expect(colourOf(cook, 'collar')).toBe(0x7B5AA8);
+        cook.restyle(0x5B8DEF, cook.style);
+        expect(countOf(cook, 'collar')).toBe(1);
+    });
 
-        for (const chef3 of chefs)
-        {
-            expect(toque(chef3)).toEqual([band, puff]);
-        }
+    it('holds things in the hand of either side, wherever the arm is', async () =>
+    {
+        await loadGame();
+        const { Person } = await characters();
+        const person     = new Person(0x5B8DEF);
+        expect(person.grips.map(grip => grip.parent)).toEqual(person.arms);
+        expect(person.grips.map(grip => Math.sign(grip.position.x))).toEqual([-1, 1]);
+    });
+
+    it('wears a headband round the head under a hood, and wider over a woolly hat', async () =>
+    {
+        await loadGame({ season: 0 });
+        const { Person }    = await characters();
+        const { setSeason } = await import('../src/season');
+        const person        = new Person(0x5B8DEF);
+        person.season = null;
+        person.headband(0x2EC4B6);
+        const band = () => wearing(person, 'headband').map(piece => piece.o.scale.x > 1);
+        expect(countOf(person, 'hood')).toBe(1);
+        expect(band()).toEqual([false]);
+        setSeason({ index: 3 });
+        person.wear();
+        expect(band()).toEqual([true]);
+        setSeason({ index: 2 });
+        person.wear();
+        expect(band()).toEqual([false]);
     });
 
     it('boxes someone drawn as one where they stand: an arm held out reaches further', async () =>
     {
         const game       = await loadGame();
         const { Person } = await characters();
-        const person     = new Person(0x5B8DEF);
+        await withPeople();
+        const person = new Person(0x5B8DEF);
         game.render.scene.add(person);
         game.render.scene.updateMatrixWorld();
         const box  = () => new Box3().setFromObject(person);

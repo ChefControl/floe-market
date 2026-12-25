@@ -1,7 +1,7 @@
 import { drawIcon } from './icons';
 import { shade } from './kit';
 
-export { twoMeshes, posterTape, flyerSheet, flyerStack, radioCrate, radioSet, bigPhone, phoneSnow, billboardFrame, billboardSnow, newsBox, newsSnow, bigTV, tvSnow, bloggerCamera, aFrame, aFrameSnow } from './adBoards';
+export { twoMeshes, aFrame, aFrameSnow } from './adBoards';
 import { OUTLINE, TAU, dot, flat, solid, starPath, type Ctx } from './adFurniture';
 
 export { lanternTrim, ringStand, criticTable, criticChair, rack, tripod, tvCamera, studioLight, guidePedestal, flagPegs, rippled } from './adFurniture';

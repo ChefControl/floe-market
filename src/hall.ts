@@ -1,12 +1,11 @@
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { at, Build, rbox, seasonLayer } from './kit';
+import { apart, at, Build, dice, rbox, seasonLayer, snowLayer } from './kit';
 import { EAST_DOOR, FARM_DOOR, GATE_W, KIOSK_BOOTH } from './layout';
-import { floorBoards, HALL, kerb as kerbRun, niwaki, norenRod, post as hallPost, signBoard, steppingStone, torii, toro } from './propsHall';
-import { bake, canvasTex, FONT, G, mesh, scene, type Part } from './render';
+import { floorBoards, goldenTips, HALL, kerb as kerbRun, niwaki, norenRod, post as hallPost, signBoard, steppingStone, torii, toro } from './propsHall';
+import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { FY, rand, type XZ } from './util';
-import { amount, shelter } from './season';
-import { TREE_MATS } from './world';
-import { BOARD_SIDE, FADE_FACTOR_THRESHOLD, FADE_FACTOR_THRESHOLD_2, HALL_STONES_COUNT, KERB_H, KIOSK, MID, NEAR_POINT2_X_THRESHOLD, NEAR_POINT2_Z_LIMIT, NOREN_STEP_COUNT, SNOWY, STONE_LAMP, UPD_ROOF_M_OPACITY_THRESHOLD, X0, X1, Z0, Z1, boards, floor, frame, hiLo, lamps, lanterns, lanternsHigh, piece, put, roof, roofMat, shojiHigh, shojiWall, signTex, slabs, slopeHigh, tips, type Fader, walls } from './hallBuilding';
+import { amount, PAL, seasonal, seasonalSnow, shelter, SNOWY, type Swatch } from './season';
+import { BOARD_SIDE, FADE_FACTOR_THRESHOLD, FADE_FACTOR_THRESHOLD_2, HALL_STONES_COUNT, KERB_H, KIOSK, MID, NEAR_POINT2_X_THRESHOLD, NEAR_POINT2_Z_LIMIT, NOREN_STEP_COUNT, STONE_LAMP, UPD_ROOF_M_OPACITY_THRESHOLD, X0, X1, Z0, Z1, boards, floor, frame, hiLo, lamps, lanterns, lanternsHigh, piece, put, roof, roofMat, shojiHigh, shojiWall, signTex, slabs, slopeHigh, tips, type Fader, walls } from './hallBuilding';
 
 export { KIOSK, glowMats, lamps } from './hallBuilding';
 
@@ -114,7 +113,7 @@ const gate = piece(0, Z1 + 0.4);
         }
 
         lanternsHigh(gate, group, big);
-        group.add(build2.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
+        group.add(build2.mesh(), snowLayer(snow.mesh({ cast: false })));
 
         return group;
     }, keep: [sign, cloth] });
@@ -123,6 +122,10 @@ const gate = piece(0, Z1 + 0.4);
 // ---------- the garden ----------
 const GARDEN_Z = 18.4;
 const garden   = piece(0, GARDEN_Z);
+
+const PINES          = [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]];
+const AUTUMN: Swatch = [0, 0, 0, 1];
+const PINE_PAINT     = apart(() => ({ trunk: mat(0x7A5236), pads: seasonal(PAL.pine), drift: seasonalSnow(PAL.drift) }), dice(0xC10D));
 
 {
     // two stone lanterns either side of a stepping-stone path down to the street
@@ -153,14 +156,14 @@ const garden   = piece(0, GARDEN_Z);
     const pines: Part[] = [];
     const snow: Part[]  = [];
 
-    for (const [x, z] of [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]])
+    for (const [x, z] of PINES)
     {
         pines.push({ geo: G.cone, at: [x, 0.55, z - GARDEN_Z], scale: [0.55, 1.1, 0.55] });
         snow.push({ geo: G.cone, at: [x, 0.85, z - GARDEN_Z], scale: [0.34, 0.5, 0.34] });
     }
 
-    garden.add(mesh({ geo: bake(pines), material: TREE_MATS[1], x: 0, y: 0, z: 0, cast: true }));
-    garden.add(mesh({ geo: bake(snow), material: TREE_MATS[3] }));
+    garden.add(mesh({ geo: bake(pines), material: PINE_PAINT.pads, x: 0, y: 0, z: 0, cast: true }));
+    garden.add(mesh({ geo: bake(snow), material: PINE_PAINT.drift }));
 
     hiLo({ group: garden, build: () =>
     {
@@ -174,10 +177,17 @@ const garden   = piece(0, GARDEN_Z);
         const trunk = new Build();
         const pads  = new Build();
         const drift = new Build();
-        [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]].forEach(([x, z], i) => niwaki({ trunk, pads, drift, x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 }));
-        const tm = TREE_MATS as MeshLambertMaterial[];
-        group2.add(stone.mesh(), glowing.mesh({ cast: false, material: STONE_LAMP }), seasonLayer(cap.mesh({ cast: false }), SNOWY));
-        group2.add(trunk.mesh({ cast: true, material: tm[0] }), pads.mesh({ cast: true, material: tm[1] }), drift.mesh({ cast: false, material: tm[3] }));
+        const gold  = new Build();
+
+        for (const [i, [x, z]] of PINES.entries())
+        {
+            const spot = { x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 };
+            niwaki({ trunk, pads, drift, ...spot });
+            goldenTips({ tips: gold, ...spot });
+        }
+
+        group2.add(stone.mesh(), glowing.mesh({ cast: false, material: STONE_LAMP }), snowLayer(cap.mesh({ cast: false })));
+        group2.add(trunk.mesh({ cast: true, material: PINE_PAINT.trunk }), pads.mesh({ cast: true, material: PINE_PAINT.pads }), drift.mesh({ cast: false, material: PINE_PAINT.drift }), seasonLayer(gold.mesh({ cast: false }), AUTUMN));
 
         return group2;
 
@@ -267,7 +277,7 @@ const kiosk                                  = piece(11.4, KIOSK.z);
     }, keep: [sign] });
 }
 
-// No snow (or petals, or leaves) inside the restaurant, its courtyard included, or under the kiosk's roof.
+// No snow (or seeds, or leaves) inside the restaurant, its courtyard included, or under the kiosk's roof.
 shelter({ x0: X0 - 0.6, x1: X1 + 0.6, z0: Z0 - 0.6, z1: Z1 + 0.6, top: FY + 4.3, on: () => roof.visible });
 shelter({ x0: 9.9, x1: 12.9, z0: KZ0 - 0.2, z1: KZ1 + 0.2, top: FY + 2.8, on: () => kiosk.visible });
 export const hallPieces = [floor, frame, walls, roof, gate, garden];

@@ -214,12 +214,17 @@ describe('boot', () =>
     {
         vi.doUnmock('../src/fonts');
         vi.doUnmock('../src/main');
+        vi.doUnmock('../src/models');
         vi.resetModules();
     });
 
-    it('starts the game once the fonts are in', async () =>
+    it('starts the game once the fonts and the models are in', async () =>
     {
         const order: string[] = [];
+        vi.doMock('../src/models', () => ({ loadModels: async () =>
+        {
+            order.push('models');
+        } }));
         vi.doMock('../src/fonts', () => ({ loadFonts: async () =>
         {
             order.push('fonts');
@@ -231,11 +236,13 @@ describe('boot', () =>
             return {};
         });
         await (await import('../src/boot')).started;
-        expect(order).toEqual(['fonts', 'main']);
+        expect(order).toEqual(['fonts', 'models', 'main']);
     });
 
     it("says so when the game can't start", async () =>
     {
+        vi.doMock('../src/models', () => ({ loadModels: async () =>
+        {} }));
         vi.doMock('../src/fonts', () => ({ loadFonts: async () =>
         {} }));
         vi.doMock('../src/main', () =>

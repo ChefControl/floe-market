@@ -1,11 +1,11 @@
 ---
 name: mobile-test
-description: Use to try Floe Market on a phone on this Mac, to reproduce a bug a player reported from a phone (iPhone Safari or Brave, Android Chrome), or to check a change on mobile before it ships. Opens the game in Chrome on the Android emulator or in Safari on the iPhone simulator in one step, then screenshots it, taps it and reads its console errors. Triggers on "mobile test", "test on Android", "test on iPhone", "on my phone it…", "reproduce on mobile", "Android Chrome crash", "Safari bug".
+description: Phones aren't supported any more, so use only when the owner asks to try Floe Market on a phone, never as a step of a change. Opens the game in Chrome on the Android emulator or in Safari on the iPhone simulator in one step, then screenshots it, taps it and reads its console errors. Triggers on "mobile test", "test on Android", "test on iPhone".
 ---
 
 # Mobile test
 
-Most players are on phones: iPhones (Safari and Brave, both WebKit) and Android Chrome. This opens the game on a
+Phones aren't supported (AGENTS.md), and no change needs this. It's for when the owner asks. This opens the game on a
 phone-sized device on the Mac and gives Claude Code its screen and its console. The how-to for people is
 `docs/mobile-testing.md`; this file is the short version for Claude.
 

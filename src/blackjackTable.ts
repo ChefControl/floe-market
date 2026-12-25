@@ -1,13 +1,14 @@
 import { Mesh, Vector3 } from 'three';
 import { CUT_CARD, DECKS, PLAYER_CUT, rankName, type Shoe } from './ecs/blackjack';
 import { cutShoe, GATHER, RIFFLE, SQUARE_UP, type ShuffleStep } from './ecs/blackjackShuffle';
+import { easeOut } from './ecs/ease';
 import { gamePad, greeting, slide, tween } from './casinoKit';
 
 import { scene } from './render';
 import { clack, deal as dealSound } from './sfx';
 import { V } from './util';
 import { wallet } from './wallet';
-import { AT, CARD_T, CUT_SPOT, IN_SHOE, PACK, SHOE, TABLE, TOP, TRAY, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, msg, panel, setCount, showPile, splitBtn, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
+import { AT, CARD_T, CUT_SPOT, PACK, TABLE, TOP, TRAY, TRAY_FLOOR, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, lean, msg, panel, setCount, showPile, splitBtn, stackInShoe, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
 import { answerDealer, double, hit, isTheirs, split, stand } from './ecs/blackjackTable';
 import { burn, cutIn, dealNow, dueMsg, FLICKS, hitBtn, refresh, stackOf, standBtn } from './blackjackDeal';
 import { simulation } from './simulation';
@@ -18,6 +19,7 @@ const { casino }          = simulation;
 const { blackjack: game } = casino;
 
 const CARDS = DECKS * 52;
+const LOAD  = 0.5;
 const ASIDE = CUT_SPOT.clone().setX(CUT_SPOT.x + 0.24);
 
 const onTable = () => blackjackFeltState.table!;
@@ -93,14 +95,15 @@ function gather()
     felt.discards = 0;
     showPile();
     next.visible = false; // the shoe's emptied out with the rest
-    const fromTray = stackOf(used, TRAY.clone().setY(TOP + 0.03));
-    const fromShoe = stackOf(CARDS - used, SHOE.clone());
+    const fromTray = stackOf(used, TRAY.clone().setY(TOP + TRAY_FLOOR));
+    const fromShoe = stackOf(CARDS - used, stackInShoe(CARDS - used));
     slide({ object: fromTray, to: PACK, dur: 0.5, lift: 0.08, done: () => group.remove(fromTray) });
     slide({ object: fromShoe, to:     PACK.clone().setY(TOP + used * CARD_T), dur:    GATHER, lift:   0.12, done:   () =>
     {
         group.remove(fromShoe);
         setCount(pack, CARDS);
     } });
+    tween(GATHER, factor => lean(fromShoe, 1 - easeOut(factor)));
 }
 
 function riffle(time: number)
@@ -227,15 +230,21 @@ function loadShoe()
     const pack                        = thePack();
     const { g: group, next, cutCard } = onTable();
     msg.textContent = 'Into the shoe…';
-    slide({ object: pack, to:     IN_SHOE, dur:    0.5, lift:   0.12, done:   () =>
+    slide({ object: pack, to:     stackInShoe(CARDS), dur:    LOAD, lift:   0.12, done:   () =>
     {
         group.remove(pack);
         next.visible = true;
     } });
-    slide({ object: cutCard, to:     IN_SHOE.clone().setY(IN_SHOE.y + CUT_CARD * CARD_T), dur:    0.5, lift:   0.12, done:   () =>
+    slide({ object: cutCard, to:     stackInShoe(CARDS - CUT_CARD), dur:    LOAD, lift:   0.12, done:   () =>
     {
         cutCard.visible = false;
+        lean(cutCard, 0);
     } });
+    tween(LOAD, factor =>
+    {
+        lean(pack, easeOut(factor));
+        lean(cutCard, easeOut(factor));
+    });
 }
 
 dealBtn.addEventListener('click', dealNow);

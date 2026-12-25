@@ -1,6 +1,7 @@
 import { InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../src/characters';
+import { withPeople } from './peopleShapes';
 import { loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -67,29 +68,19 @@ describe('graphics', () =>
         asked.mockRestore();
     });
 
-    it('draws people plainer on Low: blocks for arms and legs, no ears, nose or buttons', async () =>
+    it('draws people with fewer corners on Low, in the same clothes', async () =>
     {
-        const game              = await loadGame();
-        const { Person, LIMBS } = await import('../src/characters');
-        const { choose, gfx }   = await graphics();
-        const geometries        = game.render.G;
+        await loadGame();
+        const { Person }      = await import('../src/characters');
+        const { choose, gfx } = await graphics();
+        await withPeople();
         expect(gfx).toMatchObject({ quality: 'high', picked: false });
-        const high = new Person(0xF4F6F8, 'chef');
-        expect(high.worn().some(piece => piece.geo === LIMBS.hand)).toBe(true);
+        const parts = (person: Person) => person.worn().map(piece => piece.part);
+        const high  = new Person(0xF4F6F8, 'chef');
         choose('low');
-        const low  = new Person(0xF4F6F8, 'chef');
-        const worn = low.worn();
-        expect(worn.filter(piece => piece.geo === geometries.arm)).toHaveLength(2);
-        expect(worn.filter(piece => piece.geo === geometries.leg)).toHaveLength(2);
-        const limbs: unknown[] = Object.values(LIMBS);
-        expect(worn.some(piece => limbs.includes(piece.geo))).toBe(false);
-        expect(worn.filter(piece => piece.c === 0xB8C0C8)).toHaveLength(0); // the chef's buttons
+        const low = new Person(0xF4F6F8, 'chef');
+        expect(parts(low)).toEqual(parts(high));
         expect(vertices(low)).toBeLessThan(vertices(high) * 0.75);
-        // a parka in summer: bare forearms and shins as blocks, and no zip
-        const { setSeason } = await import('../src/season');
-        setSeason({ index: 2 });
-        const parka = new Person(0x5B8DEF);
-        expect(parka.worn().filter(piece => piece.c === parka.style.skin).length).toBeGreaterThanOrEqual(5); // head, 2 forearms, 2 shins
     });
 
     it('redraws everyone when it changes, in the same clothes, and the chef keeps one toque', async () =>
@@ -97,7 +88,8 @@ describe('graphics', () =>
         const game                   = await loadGame();
         const { Person, animPerson } = await import('../src/characters');
         const { choose }             = await graphics();
-        const chef                   = new Person(0xF4F6F8, 'chef');
+        await withPeople();
+        const chef = new Person(0xF4F6F8, 'chef');
         game.render.scene.add(chef);
         chef.toque({ level: 2 });
         const offstage = new Person(0x5B8DEF, 'fancy');
@@ -180,7 +172,7 @@ describe('graphics', () =>
         expect(gfx.quality).toBe('low');
     });
 
-    it("is chosen in the settings, Auto at first, kept for the device, and the look panel leaves out what Low doesn't draw", async () =>
+    it('is chosen in the settings, Auto at first, kept for the device, and the look panel offers the same on Low', async () =>
     {
         await loadGame();
         await import('../src/settings');
@@ -204,7 +196,7 @@ describe('graphics', () =>
         expect(pressed()).toEqual(['false', 'true', 'false']);
         expect(elementById('gfxNow').hidden).toBe(true);
         expect(elementById('gfxPick').textContent).toBe('Low');
-        expect(rows()).not.toContain('Cheeks'); // the open panel follows
+        expect(rows()).toContain('Cheeks');
         expect(localStorage.getItem('floe-market-graphics')).toBe('low');
         // next time on this device
         vi.resetModules();
@@ -344,48 +336,6 @@ describe('Potato', () =>
         expect(await sizes('low')).toEqual([128]);
         expect(await sizes('potato')).toEqual([128]);
     }, 60_000);
-
-    it("bakes the presents' High pile on Potato too, for the scenery's dice, but doesn't keep it", async () =>
-    {
-        const pile = async (other: 'potato' | 'high') =>
-        {
-            const game                                             = await loadWith(other);
-            const [{ showPresents }, { Build }, { leavePresents }] = await Promise.all([import('../src/presents'), import('../src/kit'), import('../src/ecs/presents')]);
-
-            const shapes = () =>
-            {
-                let count2 = 0;
-                game.render.scene.traverse(object =>
-                {
-                    if (object instanceof Mesh && object.userData.baked && object.geometry.attributes.position.count)
-                    {
-                        count2++;
-                    }
-                });
-
-                return count2;
-            };
-
-            const before = shapes();
-            const baking = vi.spyOn(Build.prototype, 'mesh');
-            leavePresents(game.simulation, 3);
-            showPresents({ silent: true });
-            leavePresents(game.simulation, 4);
-            showPresents();
-            const baked = baking.mock.calls.length;
-            baking.mockRestore();
-
-            return { kept: shapes() - before, baked };
-        };
-
-        const high   = await pile('high');
-        const potato = await pile('potato');
-        expect(high.kept).toBe(2); // the pile, and the newest popping in
-        expect(potato.kept).toBe(0);
-        // (baked all the same, so the scenery's dice roll as they would on High)
-        expect(high.baked).toBeGreaterThan(0);
-        expect(potato.baked).toBe(high.baked);
-    });
 
     it('never builds High: its baked shapes are let go, the effects have no room, and leaving it takes a reload', async () =>
     {

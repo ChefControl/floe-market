@@ -1,7 +1,8 @@
 // Her house past the road: the path out to it, and the rain, tears and song in the circle out front.
-import { LineSegments, Mesh, type Color, type MeshLambertMaterial } from 'three';
+import { LineSegments, type Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGame } from './helpers';
+import { countOf } from './peopleShapes';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
@@ -22,18 +23,8 @@ describe('her house', () =>
         const sky                = bg().clone();
         const tears              = g.player.g.body.children.filter(object => !object.visible && object.scale.y === 1.6);
 
-        const top = () =>
-        {
-            const own    = g.player.g.worn().find(piece => piece.geo === g.render.G.body);
-            const jacket = g.player.g.body.children.find(object => object.visible && object instanceof Mesh && object.geometry === g.render.G.body) as Mesh | undefined;
-            expect(!own !== !jacket).toBe(true); // one or the other, never both
-
-            return own ? own.c : (jacket!.material as MeshLambertMaterial).color.getHex();
-        };
-
-        // the jacket is read off the Low look's own mesh (High bakes it in with the rest of him)
-        (await import('../src/graphics')).choose('low');
-        expect(top()).toBe(0xFF6B4A);
+        const { player } = g;
+        expect([countOf(player.g, 'coat'), countOf(player.g, 'whites')]).toEqual([1, 0]);
         expect(tears).toHaveLength(4);
         expect(elementById('rain').hidden).toBe(true);
         g.run(1);
@@ -50,7 +41,7 @@ describe('her house', () =>
         expect(rain.rainIntensity()).toBeGreaterThan(0.3);
         expect(rain.rainIntensity()).toBeLessThan(0.5);
         expect(tears.every(object => object.visible)).toBe(true);
-        expect(top()).toBe(0xF4F6F8); // in the crooner's chef's whites
+        expect([countOf(player.g, 'coat'), countOf(player.g, 'whites')]).toEqual([0, 1]); // in the crooner's chef's whites
         expect(document.querySelector('.pop')!.textContent).toBe('😢');
         g.run(2);
         expect(rain.rainIntensity()).toBe(1);
@@ -66,7 +57,7 @@ describe('her house', () =>
         expect(g.simulation.home.isCrying).toBe(false);
         expect(elementById('rain').hidden).toBe(true);
         expect(tears.some(object => object.visible)).toBe(false);
-        expect(top()).toBe(0xFF6B4A);
+        expect(countOf(player.g, 'coat')).toBe(1);
         expect(g.player.g.arms[0].rotation.z).toBe(-g.player.g.arms[1].rotation.z); // hanging again, like the other
         expect(rain.rainIntensity()).toBeGreaterThan(0.5);
         g.run(3);

@@ -1,6 +1,6 @@
 import {
-    CanvasTexture, CircleGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-    PlaneGeometry, RepeatWrapping, SphereGeometry, Vector3,
+    CircleGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+    type Object3D, PlaneGeometry, SphereGeometry, Vector3,
 } from 'three';
 import { leaveSeat, losses, speaker, takeSeat } from './casinoKit';
 import { decal, drawPad } from './decals';
@@ -8,10 +8,12 @@ import { drawIcon } from './icons';
 import { dice, quietly } from './kit';
 import { easeInOut, easeOut, within } from './ecs/ease';
 import { CRY, startCry } from './ecs/restroom';
-import { CRY_PAD, DOOR, DOOR_Z, SEAT, SIT, STALL } from './ecs/yachtPlan';
+import { CRY_PAD, DOOR, DOOR_Z, SIT, STALL } from './ecs/yachtPlan';
 import { SHIP, UPPER } from './layout';
+import { placed } from './models/places';
+import { copyOf, joined, partOf } from './models';
 import { drawPlayer, player } from './player';
-import { bake, canvasTex, G, mesh, scene, type Part } from './render';
+import { canvasTex, mesh, scene } from './render';
 import { lose } from './sfx';
 import { panel as kitPanel } from './uiKit';
 import { money, V } from './util';
@@ -20,20 +22,22 @@ import { simulation } from './simulation';
 const PUDDLE_OPACITY_THRESHOLD = 0.01;
 const WAILING_WIDTH_THRESHOLD  = 0.5;
 
-const GOLD      = 0xE3B23C;
-const PANEL     = 0xF4EFE6;
-const PORCELAIN = 0xFBFBF8;
-
 const OPEN    = 1.5;
 const OPENING = 0.35;
-const SINK    = { x: 2.6 };
+
+// How far the toilet and the washbasin stand from their walls.
+const TOILET_OUT = 0.355;
+const BASIN_OUT  = 0.2;
+const BASIN_X    = 2.6;
 
 const SOB = { secs: 1.6, hide: 0.65 };
 
 const SOBS      = ['*sniff*', 'Waaah!', 'My $…', '*sob*', 'Why, Lady Luck?', 'Waaah!'];
 const SAY_EVERY = 1.1;
 
-const PUDDLE = { r: 0.62, seepAt: 2.5, dry: 25 };
+// The pool stays between the walls, and what seeps out is no wider than the door.
+export const PUDDLE = { x: SIT.x - 0.27, r: 0.62, seepAt: 2.5, dry: 25 };
+const SEEP          = { x: 0.3, z: 0.33 };
 // Tears in flight at most, and how often they come while wailing and while the hands are over the face.
 const DROPS      = 32;
 const GRAVITY    = 9.8;
@@ -42,118 +46,67 @@ const DRIP_EVERY = 0.22;
 
 function build(group: Group)
 {
-    const { x0, x1, z0, z1, h } = STALL;
-    // the partitions: cream panels capped in gold, the west one with a gap for the door and a header over it
-    drawAcross();
-
-    const white: Part[] = [
-        { geo: G.box, at: [x1 - 0.14, UPPER + 0.66, SIT.z], scale: [0.2, 0.46, 0.44] },
-        { geo: G.box, at: [x1 - 0.14, UPPER + 0.9, SIT.z], scale: [0.24, 0.04, 0.48] },
-        { geo: G.cyl, at: [x1 - 0.45, UPPER + 0.19, SIT.z], scale: [0.17, 0.38, 0.15] },
-        { geo: G.cyl, at: [x1 - 0.46, UPPER + SEAT - 0.02, SIT.z], scale: [0.23, 0.04, 0.2] },
-        { geo: G.cyl, at: [SINK.x, UPPER + 0.36, z0 + 0.2], scale: [0.06, 0.72, 0.06] },
-        { geo: G.cyl, at: [SINK.x, UPPER + 0.76, z0 + 0.22], scale: [0.2, 0.1, 0.17] },
-        { geo: G.cyl, at: [x1 - 0.07, UPPER + 0.62, SIT.z - 0.5], rot: [Math.PI / 2, 0, 0], scale: [0.06, 0.11, 0.06] },
-    ];
-    const gold: Part[] = [
-        { geo: G.box, at: [x1 - 0.25, UPPER + 0.82, SIT.z - 0.14], scale: [0.03, 0.03, 0.08] },
-        { geo: G.cyl, at: [SINK.x, UPPER + 0.88, z0 + 0.1], scale: [0.018, 0.14, 0.018] },
-        { geo: G.box, at: [SINK.x, UPPER + 0.94, z0 + 0.16], scale: [0.03, 0.03, 0.12] },
-        { geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.035], rot: [Math.PI / 2, 0, 0], scale: [0.21, 0.01, 0.21] },
-        { geo: G.box, at: [x1 - 0.03, UPPER + 0.7, SIT.z - 0.5], scale: [0.04, 0.03, 0.16] },
-    ];
-    group.add(mesh({ geo: bake(white), material: PORCELAIN, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(gold), material: GOLD }));
-    group.add(mesh({ geo: bake([{ geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.042], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.01, 0.18] }]), material: 0xBFD4DC }));
-    // the door, on its hinge, with a gold knob each side and the 😢 on the outside
-    const door = new Group();
-    door.position.set(x0, UPPER, DOOR.z1);
-    group.add(door);
-    const width = DOOR.z1 - DOOR.z0 - 0.02;
-    door.add(mesh({ geo: bake([{ geo: G.box, at: [0, 0.04 + DOOR.h / 2, -width / 2 - 0.01], scale: [0.04, DOOR.h - 0.04, width] }]), material: PANEL, x: 0, y: 0, z: 0, cast: true }));
-    door.add(mesh({ geo: bake([-1, 1].map(scale2 => ({ geo: G.sphere, at: [scale2 * 0.04, 0.85, -width + 0.08] as Part['at'], scale: [0.03, 0.03, 0.03] as Part['scale'] }))), material: GOLD }));
-    const sign = new Mesh(new PlaneGeometry(0.22, 0.22), new MeshBasicMaterial({ map: badge(), transparent: true }));
-    sign.position.set(-0.025, 1.25, -width / 2 - 0.01);
-    sign.rotation.y = -Math.PI / 2;
-    door.add(sign);
-    // the pad in front of the door
+    const stall = placed(copyOf('cryingStall'), { x: (STALL.x0 + STALL.x1) / 2, y: UPPER, z: (STALL.z0 + STALL.z1) / 2 });
+    const door  = partOf(stall, 'door');
+    door.removeFromParent();
+    group.add(furnished(stall), door);
+    door.position.set(STALL.x0, UPPER, DOOR.z1);
+    door.add(badge());
     const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '😢' }));
+    pad.mesh.position.set(CRY_PAD.x, UPPER + 0.01, CRY_PAD.z);
+    group.add(pad.mesh);
 
-    return finishTears();
-
-    function drawAcross()
-    {
-        const panels: Part[] = [];
-        const trim: Part[]   = [];
-        const along          = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
-            panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
-        const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
-            panels.push({ geo: G.box, at: [x, UPPER + (y0 + y1) / 2, (za + zb) / 2], scale: [0.06, y1 - y0, zb - za] });
-        along({ xa: x0 - 0.03, xb: x1, z: z0, y0: 0, y1: h });
-        across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h });
-        across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h });
-        across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
-        trim.push({ geo: G.box, at: [(x0 + x1) / 2 - 0.02, UPPER + h + 0.02, z0], scale: [x1 - x0 + 0.05, 0.04, 0.09] });
-        trim.push({ geo: G.box, at: [x0, UPPER + h + 0.02, (z0 + z1) / 2], scale: [0.09, 0.04, z1 - z0 + 0.05] });
-        group.add(mesh({ geo: bake(panels), material: PANEL, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(trim), material: GOLD }));
-        // the tiled floor inside
-        const { tex: tex2 } = canvasTex(64, 64, (context, scale2) =>
-        {
-            context.fillStyle = '#F4F7F8';
-            context.fillRect(0, 0, scale2, scale2);
-            context.fillStyle = '#C9D9DF';
-            context.fillRect(0, 0, scale2 / 2, scale2 / 2);
-            context.fillRect(scale2 / 2, scale2 / 2, scale2 / 2, scale2 / 2);
-        });
-        tex2.wrapS = tex2.wrapT = RepeatWrapping;
-        tex2.repeat.set((x1 - x0) / 0.5, (z1 - z0) / 0.5);
-        const floor = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: tex2 }));
-        floor.rotation.x = -Math.PI / 2;
-        floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2);
-        floor.receiveShadow = true;
-        group.add(floor);
-    }
-
-    function finishTears()
-    {
-        pad.mesh.position.set(CRY_PAD.x, UPPER + 0.01, CRY_PAD.z);
-        group.add(pad.mesh);
-        // the puddle: on the floor in front of the toilet, and the bit that seeps out under the door
-        const wet  = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
-        const disc = new CircleGeometry(1, 20);
-        const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: SIT.z });
-        const seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
-
-        for (const mesh2 of [pool, seep])
-        {
-            mesh2.rotation.x = -Math.PI / 2;
-            mesh2.visible = false;
-            mesh2.receiveShadow = false;
-            group.add(mesh2);
-        }
-
-        // the tears: one mesh for them all, drawn where each is
-        const tears = new InstancedMesh(new SphereGeometry(0.038, 6, 4), new MeshBasicMaterial({ color: 0x6FD0FF }), DROPS);
-        tears.count = 0;
-        tears.frustumCulled = false;
-        tears.userData.noBatch = true;
-        scene.add(tears);
-
-        return { door, pad, wet, pool, seep, tears, sobs: speaker(player.g, 1.75) };
-    }
+    return { door, pad, ...puddles(group), tears: tearDrops(), sobs: speaker(player.g, 1.75) };
 }
 
-function badge(): CanvasTexture
+function furnished(stall: Object3D)
 {
-    const { tex } = canvasTex(64, 64, (context, width) =>
-    {
-        context.fillStyle = '#E3B23C';
-        context.beginPath();
-        context.arc(width / 2, width / 2, width / 2 - 1, 0, Math.PI * 2);
-        context.fill();
-        drawIcon({ context, icon: '😢', x: width / 2, y: width / 2, size: 50 });
-    });
+    const toilet = placed(copyOf('yachtToilet'), { x: STALL.x1 - TOILET_OUT, y: UPPER, z: SIT.z, turn: -Math.PI / 2 });
+    const basin  = placed(copyOf('washbasin'), { x: BASIN_X, y: UPPER, z: STALL.z0 + BASIN_OUT });
 
-    return tex;
+    return joined(new Group().add(stall, toilet, basin));
+}
+
+// The 😢 on the door's brass plate, outside.
+function badge()
+{
+    const { tex } = canvasTex(128, 128, (context, width) => drawIcon({ context, icon: '😢', x: width / 2, y: width / 2, size: 100 }));
+    const face    = new Mesh(new PlaneGeometry(0.22, 0.22), new MeshBasicMaterial({ map: tex, transparent: true }));
+    face.position.set(-0.032, 1.25, -0.36);
+    face.rotation.y = -Math.PI / 2;
+
+    return face;
+}
+
+// On the floor in front of the toilet, and the bit that seeps out under the door.
+function puddles(group: Group)
+{
+    const wet  = new MeshLambertMaterial({ color: 0x3FA4E6, transparent: true, opacity: 0, depthWrite: false });
+    const disc = new CircleGeometry(1, 20);
+    const pool = mesh({ geo: disc, material: wet, x: PUDDLE.x, y: UPPER + 0.012, z: SIT.z });
+    const seep = mesh({ geo: disc, material: wet, x: STALL.x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
+
+    for (const puddle of [pool, seep])
+    {
+        puddle.rotation.x = -Math.PI / 2;
+        puddle.visible = false;
+        puddle.receiveShadow = false;
+        group.add(puddle);
+    }
+
+    return { wet, pool, seep };
+}
+
+// One mesh for them all, drawn where each is.
+function tearDrops()
+{
+    const tears = new InstancedMesh(new SphereGeometry(0.038, 6, 4), new MeshBasicMaterial({ color: 0x6FD0FF }), DROPS);
+    tears.count = 0;
+    tears.frustumCulled = false;
+    tears.userData.noBatch = true;
+    scene.add(tears);
+
+    return tears;
 }
 
 interface Drop { at: Vector3; v: Vector3 }
@@ -279,7 +232,7 @@ function puddle(factor: number, seep: number, opacity: number)
     radius.pool.visible = factor > 0 && opacity > PUDDLE_OPACITY_THRESHOLD;
     radius.seep.visible = seep > 0 && opacity > PUDDLE_OPACITY_THRESHOLD;
     radius.pool.scale.set(PUDDLE.r * factor, PUDDLE.r * factor * 0.8, 1);
-    radius.seep.scale.set(0.3 * seep, 0.42 * seep, 1);
+    radius.seep.scale.set(SEEP.x * seep, SEEP.z * seep, 1);
 }
 
 const smooth = (first: number, second: number, x: number) =>

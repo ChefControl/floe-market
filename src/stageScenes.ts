@@ -8,8 +8,9 @@ import { farmPieces, showFarm } from './farm';
 import { hallPieces, showHall } from './hall';
 import { korkiStatue, moveKorki } from './korki';
 import { marketLooks } from './looks';
+import { isStallLit } from './shine/stallLight';
 import { player } from './player';
-import { houseStage2 } from './rain';
+import { houseStage2 } from './ground/herPath';
 import { fitRenderer, shadowSize, sun } from './render';
 import { furniture, showOpening } from './restaurant';
 import { showNewRice } from './rice';
@@ -204,6 +205,7 @@ function leaveMarket()
         object.visible = false;
     }
 
+    isStallLit.value = 0;
     swapMap();
     setMood(1);
     view.zoom = STAGE2_ZOOM;

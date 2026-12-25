@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnlockId } from '../src/unlocks';
 import { bought, loadGame, MARKET } from './helpers';
+import { withPeople } from './peopleShapes';
 
 const STAGE2: UnlockId[] = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
 const elementById        = (id: string) => document.getElementById(id)!;
@@ -107,6 +108,8 @@ describe('the spotlight on a new upgrade', () =>
         const game                      = await loadGame({ tiles: bought('pack', 'turret', 'roulette', 'runner') });
         const point                     = game.standing;
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
+        await withPeople();
+        game.player.g.redress();
         game.unlocks.applyUnlock({ id: 'boots' });
         game.run(SPOT_WAIT2 + 0.8);
         expect(game.stage.view.close).toBeLessThan(1);

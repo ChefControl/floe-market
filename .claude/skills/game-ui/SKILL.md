@@ -21,8 +21,8 @@ and holding Shift shows the keys.
 ## The rules
 
 **Places.** A panel sits in one of three places:
-- **Card** along the bottom, for anything you walk up to (casino tables, vendors, the shop, the gong). It docks on the
-  right on a phone held sideways. It never pauses the game.
+- **Card** along the bottom, for anything you walk up to (casino tables, vendors, the shop, the gong). It never pauses
+  the game.
   - A game's pad asks first: stepping on it shows a card with the game's name and a **Play** main button (casinoKit's
     `gamePad`, its `ask`; `#rouletteAsk` in index.html). Only Play (or E) sits the player down at the table and brings
     the camera in. Coming back to a round they walked off from skips the question.
@@ -50,7 +50,8 @@ element. Never use `::before`, which belongs to the key badge.
   own colour (class `k-own`, colour in `--c`, like chips and red/black) lifts with a ring instead.
 
 Every button presses down onto its shadow when tapped and shows the skin's focus ring. With a mouse it lifts a little
-on hover. On touch every button is at least 44px.
+on hover. For the Steam Deck's touch screen every button is at least 44px. Phones aren't supported (AGENTS.md), so no
+panel needs a phone layout.
 
 **States** (`state(button, …)` in uiKit.ts):
 - `ok`: works.
@@ -171,10 +172,10 @@ onto it, with what the 2026-10-18 survey found wrong:
 - [ ] Dims the screen? It pauses. Card? It doesn't.
 - [ ] The main action makes a game sound (besides the tick every button already plays).
 - [ ] Words: numbers on buttons, one caption ≤8 words, no "bout", no slang.
-- [ ] 44px targets on touch. Docks right on a phone held sideways (`max-height: 500px`).
+- [ ] 44px targets, for the Steam Deck's touch screen.
 - [ ] Tests for the panel's keys and states, like test/uiKit.test.ts. Run only the related test files locally; the
       full suite runs on CI.
-- [ ] Looked at in the demo build (below), mouse and phone sizes, Shift held for the keys.
+- [ ] Looked at in the demo build (below), with the mouse, and Shift held for the keys.
 
 ## Checking the whole game
 
@@ -191,8 +192,7 @@ file.
 3. **For each surface** (the lists above):
    - Reach it from page JS: move the player with `placePlayer({ x, y, z })` from player.ts, to the spot from layout.ts or
      ecs/cellarPlan.ts (imported as below).
-   - Check every rule: the place and skin, Esc/E/1–9/Shift, states, the ✕, pausing, sound, words, 44px on touch
-     (`resize_window` mobile).
+   - Check every rule: the place and skin, Esc/E/1–9/Shift, states, the ✕, pausing, sound, words, 44px buttons.
    - Import the game's modules by the URL the page loaded them from, so you reach the running game and not a second
      copy (a second copy throws three.js errors and leaves the cash unchanged):
      `const url = n => performance.getEntriesByType('resource').map(e => e.name).find(u => new URL(u).pathname === '/src/' + n);`

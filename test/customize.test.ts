@@ -1,14 +1,11 @@
 // Your look: the player picks how they look from the crowd's wardrobe, in a panel from the settings.
 import { describe, expect, it, vi } from 'vitest';
-import type { Person } from '../src/characters';
 import { loadGame } from './helpers';
+import { colourOf, countOf } from './peopleShapes';
 
 const elementById = (id: string) => document.getElementById(id)!;
+const lifted      = async () => (await import('../src/characterMeshes')).lifted;
 const customize   = () => import('../src/customize');
-
-const colourOf = (person: Person, geo: unknown) => person.worn().find(piece => piece.geo === geo)?.c;
-
-const shapes = async () => (await import('../src/render')).G;
 
 const row = (label: string) =>
 {
@@ -27,7 +24,6 @@ describe('your look', () =>
         const game = await loadGame();
         await import('../src/settings');
         const { OPTIONS, choice } = await customize();
-        const geometries          = await shapes();
         const person              = game.player.g;
         elementById('gear').click();
         elementById('lookOpen').click();
@@ -35,16 +31,15 @@ describe('your look', () =>
         expect(elementById('settings').hidden).toBe(true);
         expect(checked('Build')).toBe(0);
         row('Skin')[5].click();
-        expect(colourOf(person, geometries.head)).toBe(OPTIONS.skin[5]);
+        expect(colourOf(person, 'headRosy') ?? colourOf(person, 'head')).toBe(OPTIONS.skin[5]);
         expect(checked('Skin')).toBe(5);
         row('Build')[1].click();
         expect(person.style.woman).toBe(true);
-        expect(Math.abs(person.arms[0].position.x)).toBeCloseTo(0.28);
         tab('Clothes');
         row('Top')[3].click();
         row('Trousers')[2].click();
-        expect(colourOf(person, geometries.body)).toBe(OPTIONS.top[3]);
-        expect(colourOf(person, (await import('../src/characters')).LIMBS.trouser)).toBe(OPTIONS.legs[2]);
+        expect(colourOf(person, 'jacket')).toBe(OPTIONS.top[3]);
+        expect(colourOf(person, 'trouser')).toBe((await lifted())(OPTIONS.legs[2]));
         expect(choice).toMatchObject({ woman: true, skin: OPTIONS.skin[5], top: OPTIONS.top[3] });
         elementById('lookDone').click();
         expect(elementById('look').hidden).toBe(true);
@@ -54,15 +49,13 @@ describe('your look', () =>
     {
         const game                  = await loadGame({ season: 0 });
         const { openLook, setLook } = await customize();
-        const geometries            = await shapes();
         const person                = game.player.g;
         setLook({ glasses: 0x1F1F1F, cut: 'bun' });
-        const hood = () => person.worn().some(piece => piece.geo === geometries.hood);
+        const hood = () => countOf(person, 'hood') === 1;
         expect(hood()).toBe(true); // winter: the hood's up
         openLook({ open: true });
         expect(hood()).toBe(false);
-        expect(person.worn().filter(piece => piece.c === 0x1F1F1F).length).toBeGreaterThan(0); // glasses on show
-        expect(person.worn().some(piece => piece.geo === geometries.sphere && piece.o.position.z < -0.1)).toBe(true);
+        expect([countOf(person, 'glasses'), countOf(person, 'hairBun')]).toEqual([1, 1]);
         openLook({ open: false });
         expect(hood()).toBe(true);
     });
@@ -85,28 +78,11 @@ describe('your look', () =>
     {
         const game                 = await loadGame();
         const { OPTIONS, setLook } = await customize();
-        const geometries           = await shapes();
         const person               = game.player.g;
 
-        const face = () =>
-        {
-            const collectMap = () =>
-            {
-                const result = [];
-
-                for (const piece of person.worn().filter(piece => piece.o.position.y > 0.93 && piece.o.position.y < 1.12 && piece.o.position.z > 0.22))
-                {
-                    result.push([piece.geo.id, piece.c, piece.o.position.toArray(), piece.o.scale.toArray()]);
-                }
-
-                return result;
-            };
-
-            return JSON.stringify(collectMap());
-        };
-
-        const dots = () => person.worn().filter(piece => piece.geo === geometries.eye).length;
-        expect(dots()).toBe(2);
+        const face = () => person.worn().map(piece => piece.part).join();
+        const dots = () => countOf(person, 'eyesDot');
+        expect(dots()).toBe(1);
         const seen = new Set<string>();
 
         for (const eyes of OPTIONS.eyes)
@@ -121,12 +97,12 @@ describe('your look', () =>
         expect(seen.size).toBe(OPTIONS.eyes.length * OPTIONS.mouth.length); // every pair looks different
         setLook({ eyes: 'round', mouth: 'grin' });
         expect(dots()).toBe(0);
-        expect(person.worn().some(piece => piece.c === 0xFFFFFF && piece.o.position.y < 1)).toBe(true); // the grin's teeth
+        expect(countOf(person, 'mouthGrin')).toBe(1);
         const { singerLook } = await import('../src/singer');
         const dress          = singerLook(person);
         dress(true);
-        expect(dots()).toBe(2);
-        expect(person.worn().some(piece => piece.c === 0xFFFFFF && piece.o.position.y < 1)).toBe(false); // no grin
+        expect(dots()).toBe(1);
+        expect(countOf(person, 'mouthGrin')).toBe(0);
         dress(false);
         expect(dots()).toBe(0);
     });
@@ -135,21 +111,19 @@ describe('your look', () =>
     {
         const game                  = await loadGame({ season: 0 });
         const { OPTIONS, openLook } = await customize();
-        const { LIMBS }             = await import('../src/characters');
         const person                = game.player.g;
         openLook({ open: true });
         tab('Face');
-        const face = () => person.worn().filter(piece => piece.seasons && piece.o.position.y > 0.95 && piece.o.position.y < 1.02 && piece.o.position.z > 0.18).length;
-        expect(face()).toBe(0);
+        expect(countOf(person, 'headRosy')).toBe(0);
         row('Cheeks')[1].click();
-        expect(face()).toBe(2);
+        expect(countOf(person, 'headRosy')).toBe(1);
         row('Cheeks')[2].click();
-        expect(face()).toBe(8);
+        expect(countOf(person, 'headFreckles')).toBe(1);
         tab('Clothes');
         row('Shoes')[3].click();
-        expect(person.worn().filter(piece => piece.geo === LIMBS.shoe).every(piece => piece.c === OPTIONS.shoes[3])).toBe(true);
+        expect(colourOf(person, 'shoe')).toBe((await lifted())(OPTIONS.shoes[3]));
         openLook({ open: false });
-        expect(person.worn().filter(piece => piece.geo === LIMBS.boot).every(piece => piece.c === OPTIONS.shoes[3])).toBe(true);
+        expect(colourOf(person, 'boot')).toBe((await lifted())(OPTIONS.shoes[3]));
     });
 
     it('gives the crowd faces too, from their own wardrobes', async () =>
@@ -283,13 +257,16 @@ describe('your look', () =>
     {
         const game        = await loadGame();
         const { setLook } = await customize();
+        const arm         = game.player.g.arms[1];
+        const wide        = arm.position.x;
         setLook({ woman: true });
-        const arm            = game.player.g.arms[1];
+        const slim = arm.position.x;
+        expect(slim).toBeLessThan(wide);
         const { singerLook } = await import('../src/singer');
         const dress          = singerLook(game.player.g);
         dress(true);
-        expect(arm.position.x).toBeGreaterThan(0.28);
+        expect(arm.position.x).toBe(slim);
         dress(false);
-        expect(arm.position.x).toBeCloseTo(0.28);
+        expect(arm.position.x).toBe(slim);
     });
 });

@@ -1,28 +1,25 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, Object3D } from 'three';
-import { highBuilt, onQuality } from './graphics';
-import { pack, type Piece as KitPiece } from './kit';
-import { detailMarked, sledParts, sledQuietly } from './propsMachines';
-import { mesh, painted, scene } from './render';
+import { Group, Object3D } from 'three';
+import { onQuality } from './graphics';
+import { sledOf } from './dock/pieces';
+import { leaveSteps } from './ground/footprints';
+import { scene } from './render';
 import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';
-import { type Stride } from './ecs/walk';
-import { NOTHING, bakes, characterMeshesState, type Look } from './characterMeshes';
+import { characterMeshesState, quietly, type Look } from './characterMeshes';
+import { copyOf } from './models';
+import { seaStyle } from './seaCustomer';
 
-export { PARKAS, SUITS, type Look, shade, LIMBS, type Piece, updBakes, bakesKept } from './characterMeshes';
-import './characterDetail';
-import './characterClothes';
-import './characterFeatures';
+export { PARKAS } from './parkas';
+export { SUITS, type Look, shade, type Piece, updBakes, bakesKept } from './characterMeshes';
 import { Person } from './person';
 
 export { Person } from './person';
 
-// Shows a vehicle part only in `seasons` (skis in winter, wheels the rest of the year).
-function onlyIn(object: Object3D, seasons: Season[])
+// A vehicle's part with seasons of its own (skis in winter, wheels the rest of the year) shows only in those.
+function inSeason(part: Object3D)
 {
-    object.userData.seasons = seasons;
-    object.visible = seasons.includes(current());
-
-    return object;
+    const seasons = part.userData.seasons as Season[] | undefined;
+    part.visible = seasons?.includes(current()) ?? part.visible;
 }
 
 // Everyone changes clothes when the season does, and the snowmobiles swap their skis for wheels and back.
@@ -32,13 +29,9 @@ onSeason(() => scene.traverse(object =>
     {
         object.wear();
     }
-    else if (object.userData.bySeason)
+    else
     {
-        (object.userData.bySeason as () => void)();
-    }
-    else if (object.userData.seasons)
-    {
-        object.visible = (object.userData.seasons as Season[]).includes(current());
+        inSeason(object);
     }
 }));
 // Everyone on the scene redrawn in the new graphics' detail; anyone off it is when they're next walked (animPerson).
@@ -73,9 +66,7 @@ export const SHIRT       = 0xFF00FF;
 export function crowdModel(style: Style, look: Look)
 {
     const count3 = characterMeshesState.dressed;
-    characterMeshesState.coarsening = true;
-    const person = new Person(SHIRT, look, style);
-    characterMeshesState.coarsening = false;
+    const person = new Person(SHIRT, look, style).inCrowd();
     characterMeshesState.dressed = count3;
 
     return person;
@@ -123,6 +114,7 @@ export function animPerson({ person, moving, dt, carrying }: { person: Person; m
         if (moving)
         {
             person.phase += dt * 11;
+            leaveSteps(person);
         }
         else
         {
@@ -131,143 +123,26 @@ export function animPerson({ person, moving, dt, carrying }: { person: Person; m
     }
 }
 
-const glass = new MeshLambertMaterial({ color: 0xBDEBFA, transparent: true, opacity: .65 });
-const SKI   = new BoxGeometry(0.1, 0.06, 2.1);
-const TYRE  = new CylinderGeometry(0.17, 0.17, 0.12, 14);
-const HUB   = new CylinderGeometry(0.08, 0.08, 0.13, 10);
-// shared by every sled: one built per sled stayed on the GPU after it drove off
-const HULL                    = new BoxGeometry(0.9, 0.38, 1.5);
-const NOSE                    = new BoxGeometry(0.86, 0.24, 0.5);
-const SCREEN                  = new BoxGeometry(0.78, 0.36, 0.05);
-const SEAT                    = new BoxGeometry(0.82, 0.08, 0.62);
-const OUT_OF_WINTER: Season[] = ['spring', 'summer', 'fall'];
-
-const tinted = (color2: number, factor: number) =>
+// `color` is the coat they'd have had as a person, which whoever comes next mustn't have.
+export function newSeaCustomer(color: number, style: Style)
 {
-    const ch = (scale2: number) => Math.round(((color2 >> scale2) & 255) * ((factor >> scale2) & 255) / 255);
+    const customer = new Person(color, 'sea', seaStyle(style));
+    customer.body.add(quietly(() => copyOf('seaCustomer')));
 
-    return ch(16) << 16 | ch(8) << 8 | ch(0);
-};
-
-function solidsOf(low: Object3D, winter: boolean)
-{
-    low.updateMatrixWorld(true);
-    const out: { cast: KitPiece[]; off: KitPiece[] } = { cast: [], off: [] };
-    low.traverse(object =>
-    {
-        if (!(object instanceof Mesh) || object.material === glass)
-        {
-            return;
-        }
-
-        for (let point: Object3D | null = object; point && point !== low; point = point.parent)
-        {
-            if ((point.userData.seasons as Season[] | undefined)?.includes(winter ? 'winter' : 'summer') === false)
-            {
-                return;
-            }
-        }
-
-        (object.castShadow ? out.cast : out.off).push({ geo: (object as Mesh).geometry, c: (object.material as MeshLambertMaterial).color.getHex(), m: object.matrixWorld.clone() });
-    });
-
-    return out;
-}
-
-function sledBake({ key, pieces, copy }: { key: string; pieces: KitPiece[] | { cast: KitPiece[]; off: KitPiece[] }; copy: boolean })
-{
-    let geometry2 = bakes.get(key);
-
-    if (geometry2)
-    {
-        return geometry2;
-    }
-
-    if (Array.isArray(pieces))
-    {
-        geometry2 = pack(pieces);
-    }
-    else
-    {
-        const all = [...pieces.cast, ...pieces.off];
-        const own = pack.count(all);
-        geometry2 = pack(copy ? [...all, ...pieces.cast] : all);
-
-        if (copy)
-        {
-            geometry2.userData.own = own;
-            geometry2.setDrawRange(0, own);
-        }
-    }
-
-    bakes.set(key, geometry2);
-
-    return geometry2;
-}
-
-function sledBody(bake: (winter: boolean) => BufferGeometry)
-{
-    const mesh2 = new Mesh(NOTHING, painted);
-    mesh2.castShadow = mesh2.receiveShadow = true;
-
-    const bySeason = () =>
-    {
-    // (baked on the sleds' own dice: a season changing never draws on the luck)
-        const geometry2 = mesh2.geometry = sledQuietly(() => bake(current() === 'winter'));
-        const own       = geometry2.userData.own as number | undefined;
-
-        if (own === undefined)
-        {
-            return;
-        }
-
-        mesh2.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
-        mesh2.onBeforeShadow = () => geometry2.setDrawRange(own, Infinity);
-        mesh2.onAfterShadow = () => geometry2.setDrawRange(0, own);
-    };
-
-    mesh2.userData.bySeason = bySeason;
-    bySeason();
-
-    return mesh2;
+    return customer;
 }
 
 export function makeSled(color: number, driverColor: number, style?: Style)
 {
     const group = new Group();
-    const low   = sledQuietly(() => new Group());
-    group.add(low);
-    low.add(mesh({ geo: HULL, material: color, x: 0, y: 0.34, z: 0, cast: true }));
-    low.add(mesh({ geo: NOSE, material: color, x: 0, y: 0.28, z: 0.95, cast: true }));
+    const sled  = sledOf(color);
+    group.add(sled);
 
-    addWinter();
-
-    const ws = mesh({ geo: SCREEN, material: glass, x: 0, y: 0.68, z: 0.62 });
-    ws.rotation.x = -0.45;
-    low.add(ws);
-    low.add(mesh({ geo: SEAT, material: 0x5B4636, x: 0, y: 0.56, z: -0.52 }));
-    sledQuietly(() =>
+    for (const part of sled.children)
     {
+        inSeason(part);
+    }
 
-        const [winter, rest] = [true, false].map(enabled => solidsOf(low, enabled));
-        low.clear();
-        low.add(ws, sledBody(enabled => sledBake({ key: `sled low ${color} ${enabled}`, pieces: enabled ? winter : rest, copy: true })));
-        // High's: the bodywork painted the sled's colour, the trim, and the skis or the wheels (not made on Potato, kit.ts letGo)
-        const parts  = sledParts();
-        const high   = new Group();
-        const screen = mesh({ geo: parts.screen, material: glass, x: 0, y: 0.68, z: 0.62 });
-        screen.rotation.x = -0.45;
-        high.add(screen);
-        const paint = parts.paint.map(point => ({ ...point, c: tinted(point.c, color) }));
-
-        if (highBuilt)
-        {
-            high.add(sledBody(enabled => sledBake({ key: `sled high ${color} ${enabled}`, pieces: [...paint, ...parts.trim, ...(enabled ? parts.skis : parts.wheels)], copy: false })));
-        }
-
-        group.add(high);
-        detailMarked(low, high);
-    });
     const person = new Person(driverColor, 'parka', style);
     person.scale.setScalar(0.85 * person.style.height);
     person.position.set(0, 0.28, 0.1);
@@ -275,28 +150,4 @@ export function makeSled(color: number, driverColor: number, style?: Style)
     group.add(person);
 
     return group;
-
-    function addWinter()
-    {
-        for (const scale2 of [-1, 1])
-        {
-            low.add(onlyIn(mesh({ geo: SKI, material: 0x2C3A47, x: scale2 * 0.38, y: 0.05, z: 0.15 }), ['winter']));
-        }
-
-        for (const scale3 of [-1, 1])
-        {
-            for (const z of [-0.5, 0.85])
-            {
-                const group2 = new Group();
-                group2.position.set(scale3 * 0.46, 0.17, z);
-                group2.rotation.z = Math.PI / 2;
-                group2.add(mesh({ geo: TYRE, material: 0x1F262E, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: HUB, material: 0xC9D1D8 }));
-                low.add(onlyIn(group2, OUT_OF_WINTER));
-            }
-        }
-    }
-}
-
-export interface Walker extends Stride {
-    g: Object3D;
 }

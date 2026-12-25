@@ -4,7 +4,7 @@ import { EAST_DOOR, FARM_DOOR, GATE_W, HALL_BOX, KIOSK_BOOTH, KIOSK_Z } from './
 import { beam, bracket, chochin, floorBoards, HALL, kerb as kerbRun, post as hallPost, roofSlope, roofTip, shoji as shojiPanels, upturn } from './propsHall';
 import { bake, canvasTex, FONT, G, mat, mesh, painted, rr, scene, type Part } from './render';
 import { FY, type XZ } from './util';
-import type { Swatch } from './season';
+import { capLight } from './season';
 import { planks } from './world';
 
 const SHOJI_STEP_COUNT                          = 4;
@@ -72,7 +72,6 @@ export function hiLo({ group, build, keep = [], wrap = true }: { group: Group; b
     }
 }
 
-export const SNOWY: Swatch = [1, 0, 0, 0];
 // ---------- textures ----------
 const shoji = canvasTex(128, 128, (context, width, height) =>
 {
@@ -385,6 +384,7 @@ export function slopeHigh({ to, slab, len, depth, ry, ridge, lift }: { to: Group
     const material = painted.clone();
     const sm       = painted.clone();
     material.transparent = sm.transparent = true;
+    sm.color = capLight;
     const mesh2 = tiles.mesh({ cast: true, material });
     const mesh3 = snow.mesh({ cast: false, material: sm });
 

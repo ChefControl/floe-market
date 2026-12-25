@@ -162,7 +162,7 @@ const puff   = (factor: number) => Math.min(1, factor * 4) * (1 - factor * 0.35)
 
 const billow = (factor: number) => (0.45 + 1.3 * factor) * Math.min(1, factor * 6) * (factor > BILLOW_FACTOR_THRESHOLD ? (1 - factor) / 0.2 : 1);
 
-interface Ripple { m: Mesh; mat: MeshBasicMaterial; t: number; max: number; r: number }
+interface Ripple { m: Mesh; mat: MeshLambertMaterial; t: number; max: number; r: number }
 
 const position2 = quietly(() =>
 {
@@ -170,7 +170,7 @@ const position2 = quietly(() =>
     const lit      = new MeshLambertMaterial({ color: 0xFFFFFF });
     const smokeMat = new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.55, depthWrite: false });
     const steamMat = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.35, depthWrite: false });
-    const ringMat  = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide });
+    const ringMat  = new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide });
     const ringGeo  = new RingGeometry(0.8, 1, 24);
 
     return {

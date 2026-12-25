@@ -3,7 +3,7 @@ import {
 } from 'three';
 import * as rules from './ecs/season';
 import { currentSeason, SEASON_LEN, SEASONS, type Season } from './ecs/season';
-import { camera, canvasTex, scene } from './render';
+import { camera, canvasTex, hemi, scene, sun, sunOff } from './render';
 import { simulation } from './simulation';
 import { FY, type XZ } from './util';
 
@@ -21,7 +21,7 @@ export const setSeason  = (how: Parameters<typeof rules.setSeason>[1]) => rules.
 // What each season is called, its icon, and the message when it comes round.
 export const SEASON_INFO: Record<Season, { name: string; icon: string; news: string }> = {
     winter: { name: 'Winter', icon: '❄️', news: '❄️ Winter: snow on the ground, parkas on' },
-    spring: { name: 'Spring', icon: '🌸', news: '🌸 Spring: the snow melts and the blossoms are out' },
+    spring: { name: 'Spring', icon: '🌸', news: '🌸 Spring: the snow melts and the pines get fresh green tips' },
     summer: { name: 'Summer', icon: '☀️', news: '☀️ Summer: T-shirts, shorts and sunglasses' },
     fall:   { name: 'Autumn', icon: '🍂', news: '🍂 Autumn: the leaves turn, out come the woolly hats' },
 };
@@ -30,35 +30,63 @@ export type Swatch = [winter: number, spring: number, summer: number, fall: numb
 
 export const PAL = {
 
-    ground: [0xF3F8FB, 0xA9D88B, 0x93C96E, 0xB3AE6E],
+    ground: [0xF3F8FB, 0x92BC78, 0x7EAA61, 0xB3AE6E],
 
-    lawn: [0xEEF3F6, 0x9CD07E, 0x86C262, 0xA9A564],
+    lawn: [0xEEF3F6, 0x88B46E, 0x74A158, 0xA9A564],
 
-    path: [0xE2EAF0, 0xD9CBA6, 0xD6C7A0, 0xC8B288],
+    path: [0xDAE4EC, 0xBCAE8E, 0xBAAB88, 0xB3A27F],
 
-    drift: [0xFFFFFF, 0xFFB7D3, 0x7CC45A, 0xF2B640],
+    drift: [0xFFFFFF, 0xBCE67A, 0x7CC45A, 0x4A8352],
 
     bush: [0xFFFFFF, 0x6DBA55, 0x579E45, 0xB8642C],
 
-    pine:  [0x2E6E5E, 0x3C8E50, 0x2F7D3A, 0xC2562B],
-    pine2: [0x3B8270, 0x5AAA62, 0x46A04A, 0xE08A2E],
+    pine: [0x2E6E5E, 0x3C8E50, 0x2F7D3A, 0x2F6B45],
 } satisfies Record<string, Swatch>;
 
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];
+export const SNOWY: Swatch     = [1, 0, 0, 0];
+// Undoes the light on snow painted as it should look, so that it isn't washed out by day and stays cool in the evening.
+export const winterLight = new Color(1, 1, 1);
+const COOLED             = 1.08;
+// The hills' own pictures against the grass below them, out of winter.
+const HILLS: Swatch = [0xFFFFFF, 0xC6CAC6, 0xBAC0C0, 0xFFFFFF];
+// What the hills' pictures are drawn in: that, and as far as it's winter, winterLight.
+export const hillLight = new Color(1, 1, 1);
+// Only the colour of winterLight, and only as far as it's winter, for things with snow on them.
+export const snowHue = new Color(1, 1, 1);
+// For snow lying on something, whose sides get less light than the ground does: winterLight, but not as dark.
+export const capLight = new Color(1, 1, 1);
+const CAP_DIM         = 0.4;
+
+// How warm the sun is that falls on the snow: above 0 in the evening, and next to nothing when it rains.
+export const sunWarmth = { value: 0 };
+const FULL_SUN         = 0.6 * Math.PI;
 
 const ease = (factor: number) => factor < EASE_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
 
 export const blendK = () => ease(season.k);
 
 // ---------- what changes with the season ----------
-const looks: { m: MeshLambertMaterial; c: Swatch }[] = [];
-const hooks: (() => void)[]                          = [];
-const swaps: (() => void)[]                          = [];
+interface Look { m: MeshLambertMaterial; c: Swatch }
+
+const looks: Look[]         = [];
+const snowyLooks: Look[]    = [];
+const hooks: (() => void)[] = [];
+const swaps: (() => void)[] = [];
 
 export function seasonal(swatch: Swatch)
 {
     const material = new MeshLambertMaterial({ color: swatch[season.i] });
     looks.push({ m: material, c: swatch });
+
+    return material;
+}
+
+// The same for what's white with snow in winter: as cool in the evening as the snow on the ground.
+export function seasonalSnow(swatch: Swatch)
+{
+    const material = new MeshLambertMaterial({ color: swatch[season.i] });
+    snowyLooks.push({ m: material, c: swatch });
 
     return material;
 }
@@ -93,15 +121,50 @@ function paint()
     hooks.forEach(callback => callback());
 }
 
+const WHITE   = new Color(1, 1, 1);
+const fallsOn = new Color();
+
+function matchLight()
+{
+    const upward = sunOff.y / sunOff.length();
+    fallsOn.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI);
+    first.copy(sun.color).multiplyScalar(sun.intensity / Math.PI * upward);
+    fallsOn.add(first);
+    sunWarmth.value = (sun.color.r - sun.color.b) * Math.min(1, Math.max(0, sun.intensity / FULL_SUN * 1.25 - 0.25));
+    const grey = (fallsOn.r + fallsOn.g + fallsOn.b) / 3;
+    const dim  = 1 / Math.max(1, grey);
+    snowHue.copy(WHITE);
+
+    // (moonlight may stay as blue as it is)
+    if (fallsOn.r > fallsOn.b)
+    {
+        snowHue.setRGB(cooled(grey, fallsOn.r), cooled(grey, fallsOn.g), cooled(grey, fallsOn.b));
+    }
+
+    winterLight.copy(snowHue).multiplyScalar(dim);
+    capLight.copy(snowHue).multiplyScalar(1 + (dim - 1) * CAP_DIM);
+    snowHue.lerpColors(WHITE, snowHue, amount(SNOWY));
+    mix(HILLS, hillLight).lerp(winterLight, amount(SNOWY));
+
+    for (const look of snowyLooks)
+    {
+        mix(look.c, look.m.color).multiply(snowHue);
+    }
+}
+
+const cooled = (grey: number, part: number) => 1 + (grey / part - 1) * COOLED;
+
+matchLight();
+
 const SPREAD = 16;
 const TOP    = 10;
 const FLAKES = 900;
 
-const SKY: Record<Season, { n: number; c: number; size: number; fall: number; sway: number }> = {
+const SKY: Record<Season, { n: number; c: number; size: number; fall: number; sway: number; few?: number }> = {
     winter: { n: 900, c: 0xFFFFFF, size: 0.16, fall: 1.4, sway: 0.5 },
-    spring: { n: 160, c: 0xFFB7D3, size: 0.17, fall: 0.9, sway: 1.2 },
+    spring: { n: 160, c: 0xE2F2A6, size: 0.12, fall: 0.7, sway: 1.4 },
     summer: { n: 0, c: 0xFFFFFF, size: 0.1, fall: 1, sway: 0 },
-    fall:   { n: 180, c: 0xE0812E, size: 0.2, fall: 1.1, sway: 1.4 },
+    fall:   { n: 90, c: 0xF2B640, size: 0.2, fall: 1.1, sway: 1.4, few: 0xB8642C },
 };
 const flakes = new Float32Array(FLAKES * 3);
 
@@ -116,6 +179,8 @@ for (let i = 0; i < FLAKES; i++)
 const flakePos = new Float32Array(FLAKES * 3);
 const flakeGeo = new BufferGeometry();
 flakeGeo.setAttribute('position', new BufferAttribute(flakePos, 3));
+const tints = new BufferAttribute(new Float32Array(FLAKES * 3).fill(1), 3);
+flakeGeo.setAttribute('color', tints);
 const dot = canvasTex(32, 32, (context, width2, height) =>
 {
     const canvasGradient = context.createRadialGradient(16, 16, 1, 16, 16, 15);
@@ -125,7 +190,7 @@ const dot = canvasTex(32, 32, (context, width2, height) =>
     context.fillStyle = canvasGradient;
     context.fillRect(0, 0, width2, height);
 });
-const flakeMat       = new PointsMaterial({ map: dot.tex, transparent: true, depthWrite: false, opacity: 0, blending: NormalBlending });
+const flakeMat       = new PointsMaterial({ map: dot.tex, transparent: true, depthWrite: false, opacity: 0, blending: NormalBlending, vertexColors: true });
 export const weather = new Points(flakeGeo, flakeMat);
 weather.frustumCulled = false;
 scene.add(weather);
@@ -143,6 +208,27 @@ export const shelter = (shelter2: Shelter) =>
 
 const over = (shelter2: Shelter, x: number, z: number) => x > shelter2.x0 && x < shelter2.x1 && z > shelter2.z0 && z < shelter2.z1;
 
+const ONE_IN = 6;
+
+// All in one colour, and one in so many in the other.
+function dye(most: number, few = most)
+{
+    if (flakeMat.color.getHex() === most)
+    {
+        return;
+    }
+
+    flakeMat.color.setHex(most);
+    first.setHex(few);
+
+    for (let i = 0; i < FLAKES; i += ONE_IN)
+    {
+        tints.setXYZ(i, first.r / flakeMat.color.r, first.g / flakeMat.color.g, first.b / flakeMat.color.b);
+    }
+
+    tints.needsUpdate = true;
+}
+
 function updWeather(dt: number, at: XZ, clear: number)
 {
     time += dt;
@@ -157,7 +243,7 @@ function updWeather(dt: number, at: XZ, clear: number)
         return;
     }
 
-    flakeMat.color.setHex(scale.c);
+    dye(scale.c, scale.few);
     flakeMat.size = scale.size;
     flakeMat.blending = scale.c === UPD_WEATHER_SCALE_C_VALUE ? AdditiveBlending : NormalBlending;
     const roofs = shelters.filter(shelter2 => shelter2.on());
@@ -236,6 +322,7 @@ export function drawSeason(dt: number, at: XZ, clear: number)
         paintedK = season.k;
     }
 
+    matchLight();
     const pct = Math.floor(season.t / SEASON_LEN * 100);
 
     if (pct !== shownPct)

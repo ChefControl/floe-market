@@ -1,5 +1,6 @@
 import { currentFight } from './fight';
 import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, type MeshLambertMaterial, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellarBoxes } from './cellar';
 import { BAR, FLOOR, fromBar, GONG_PAD } from './ecs/cellarPlan';
 import { pushOutOfBox } from './ecs/obstacles';
@@ -7,7 +8,8 @@ import { crowdModel, SHIRT } from './characters';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
 import { ARENA } from './layout';
-import { painted, scene } from './render';
+import { peoplePaint } from './models/people';
+import { scene } from './render';
 import { crowdStyle } from './wardrobe';
 import type { XZ } from './util';
 
@@ -44,6 +46,7 @@ export const LOOKS                        = 12;
 export const PER                          = Math.ceil(MAX_FANS / LOOKS * 1.5);
 type Part = 'body' | 'arm' | 'leg';
 interface Piece { im: InstancedMesh; shirt: boolean }
+// (the arms: the left one, then the right one)
 interface Look { parts: Record<Part, Piece[]>; armAt: Vector3[]; legAt: Vector3[]; height: number }
 let looks: Look[] | null = null;
 
@@ -59,14 +62,20 @@ const allMeshes = () =>
     return result;
 };
 
+interface Half { position: number[]; color: number[]; normal: number[]; uv: number[] }
+
+const emptyHalf = (): Half => ({ position: [], color: [], normal: [], uv: [] });
+
 function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometry | null]
 {
-    const flat                        = geometry2.index ? geometry2.toNonIndexed() : geometry2;
-    const pos                         = flat.attributes.position;
-    const col                         = flat.attributes.color;
-    const out: [number[], number[]][] = [[[], []], [[], []]];
-    const shirt                       = new Color(SHIRT);
-    const near                        = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
+    const flat        = geometry2.index ? geometry2.toNonIndexed() : geometry2;
+    const pos         = flat.attributes.position;
+    const col         = flat.attributes.color;
+    const nor         = flat.attributes.normal;
+    const map         = flat.attributes.uv;
+    const out: Half[] = [emptyHalf(), emptyHalf()];
+    const shirt       = new Color(SHIRT);
+    const near        = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
 
     for (let time = 0; time < pos.count; time += 3)
     {
@@ -75,33 +84,42 @@ function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometr
 
         for (let index2 = time; index2 < time + 3; index2++)
         {
-            object[0].push(pos.getX(index2), pos.getY(index2), pos.getZ(index2));
+            object.position.push(pos.getX(index2), pos.getY(index2), pos.getZ(index2));
+            object.normal.push(nor.getX(index2), nor.getY(index2), nor.getZ(index2));
+            object.uv.push(map.getX(index2), map.getY(index2));
 
             if (isShirt)
             {
-                object[1].push(1, 1, 1);
+                object.color.push(1, 1, 1);
             }
             else
             {
-                object[1].push(col.getX(index2), col.getY(index2), col.getZ(index2));
+                object.color.push(col.getX(index2), col.getY(index2), col.getZ(index2));
             }
         }
     }
 
-    return out.map(([point, color2]) =>
+    return out.map(({ position, color, normal, uv }) =>
     {
-        if (!point.length)
+        if (!position.length)
         {
             return null;
         }
 
         const geo = new BufferGeometry();
-        geo.setAttribute('position', new Float32BufferAttribute(point, 3));
-        geo.setAttribute('color', new Float32BufferAttribute(color2, 3));
-        geo.computeVertexNormals();
+        geo.setAttribute('position', new Float32BufferAttribute(position, 3));
+        geo.setAttribute('color', new Float32BufferAttribute(color, 3));
+        geo.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
 
         return geo;
     }) as [BufferGeometry | null, BufferGeometry | null];
+}
+
+// One shape of both halves, so an arm is one draw: its white takes the fan's colour (whiteInColour).
+function together(shape: BufferGeometry)
+{
+    return mergeGeometries(split(shape).filter(half => half !== null));
 }
 
 const SNAP = 0.04;
@@ -122,9 +140,9 @@ function withShadow(geometry2: BufferGeometry)
 
     const all = (first2: { array: ArrayLike<number> }, extra: number[]) =>
     {
-        const values2 = new Float32Array(count2 * 3 + model * 3);
+        const values2 = new Float32Array(first2.array.length + extra.length);
         values2.set(first2.array);
-        values2.set(extra, count2 * 3);
+        values2.set(extra, first2.array.length);
 
         return values2;
     };
@@ -132,6 +150,7 @@ function withShadow(geometry2: BufferGeometry)
     out.setAttribute('position', new Float32BufferAttribute(all(pos, point), 3));
     out.setAttribute('color', new Float32BufferAttribute(all(col, new Array<number>(model * 3).fill(0)), 3));
     out.setAttribute('normal', new Float32BufferAttribute(all(nor, new Array<number>(model * 3).fill(0)), 3));
+    out.setAttribute('uv', new Float32BufferAttribute(all(geometry2.attributes.uv, new Array<number>(model * 2).fill(0)), 2));
     out.setDrawRange(0, count2);
     geometry2.dispose();
 
@@ -154,11 +173,34 @@ function withShadow(geometry2: BufferGeometry)
     }
 }
 
+const WHITE_IN_COLOUR = `
+vColor = vec4(color, 1.0);
+#ifdef USE_INSTANCING_COLOR
+    if (min(color.r, min(color.g, color.b)) > 0.999)
+    {
+        vColor.rgb = instanceColor.rgb;
+    }
+#endif
+`;
+
+// Each fan's own colour goes on what's white, and leaves a hand or a stripe as it is.
+function whiteInColour(material: MeshLambertMaterial)
+{
+    material.onBeforeCompile = shader =>
+    {
+        shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', WHITE_IN_COLOUR);
+    };
+
+    material.customProgramCacheKey = () => 'whiteInColour';
+
+    return material;
+}
+
 let fanPaint: { plain: MeshLambertMaterial; shirts: MeshLambertMaterial } | null = null;
 
 export function makeLooks()
 {
-    fanPaint ??= quietly(() => ({ plain: painted.clone(), shirts: painted.clone() }), dice(0xFA45));
+    fanPaint ??= quietly(() => ({ plain: peoplePaint.clone(), shirts: whiteInColour(peoplePaint.clone()) }), dice(0xFA45));
     looks = Array.from({ length: LOOKS }, (_, factor) =>
     {
         const person = crowdModel(crowdStyle(100_000 + factor), factor % 2 ? 'hooligan' : 'yakuza');
@@ -183,41 +225,45 @@ export function makeLooks()
         {
             const mapped = geos.flatMap(geometry2 => halves(geometry2).map(height2 => [...height2, !second.body.includes(geometry2) || geometry2 === second.casts] as const));
 
-            return mapped.map(([geometry2, shirt, casts]) =>
-            {
-                const im = new InstancedMesh(casts ? withShadow(geometry2) : geometry2, shirt ? fanPaint!.shirts : fanPaint!.plain, PER * per);
-                // (on Low, none of them casts a shadow: hundreds of fans drawn again, for a few pixels each)
-                im.count = 0;
-                im.castShadow = casts && shadows && isHigh();
-                im.receiveShadow = false;
-                im.frustumCulled = false;
-                im.userData.casts = casts;
-                im.userData.below = true; // (only ever in the cellar: hidden while the player's upstairs, levelCull.ts)
-
-                if (casts)
-                {
-                    const own = im.geometry.drawRange.count;
-                    im.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
-                    im.onBeforeShadow = () => im.geometry.setDrawRange(own, Infinity);
-                    im.onAfterShadow = () => im.geometry.setDrawRange(0, own);
-                }
-
-                if (shirt)
-                {
-                    im.setColorAt(0, OURS);
-                }
-
-                scene.add(im);
-
-                return { im, shirt };
-            });
+            return mapped.map(([geometry2, shirt, casts]) => pieceOf({ shape: geometry2, shirt, casts, room: PER * per }));
         };
 
+        const arms = second.arms.map(arm => pieceOf({ shape: together(arm), shirt: true, casts: true, room: PER }));
+
         return {
-            parts:  { body: pieces(second.body, 1), arm: pieces([second.arm], 2), leg: pieces([second.leg], 2) },
+            parts:  { body: pieces(second.body, 1), arm: arms, leg: pieces([second.leg], 2) },
             armAt:  person.arms.map(group => group.position.clone()), legAt:  person.legs.map(group => group.position.clone()), height: person.style.height,
         };
     });
+}
+
+function pieceOf({ shape, shirt, casts, room }: { shape: BufferGeometry; shirt: boolean; casts: boolean; room: number }): Piece
+{
+    const im = new InstancedMesh(casts ? withShadow(shape) : shape, shirt ? fanPaint!.shirts : fanPaint!.plain, room);
+    // (on Low, none of them casts a shadow: hundreds of fans drawn again, for a few pixels each)
+    im.count = 0;
+    im.castShadow = casts && shadows && isHigh();
+    im.receiveShadow = false;
+    im.frustumCulled = false;
+    im.userData.casts = casts;
+    im.userData.below = true; // (only ever in the cellar: hidden while the player's upstairs, levelCull.ts)
+
+    if (casts)
+    {
+        const own = im.geometry.drawRange.count;
+        im.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
+        im.onBeforeShadow = () => im.geometry.setDrawRange(own, Infinity);
+        im.onAfterShadow = () => im.geometry.setDrawRange(0, own);
+    }
+
+    if (shirt)
+    {
+        im.setColorAt(0, OURS);
+    }
+
+    scene.add(im);
+
+    return { im, shirt };
 }
 
 let madeHigh = isHigh();

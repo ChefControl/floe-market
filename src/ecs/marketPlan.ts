@@ -24,6 +24,7 @@ export const PILE       = { x: 2.1, z: -5.0 };
 export const CHOP       = { x: 0.5, z: -5.6 };
 export const PILE_STAND = { x: PILE.x, z: PILE.z + 1.35 };
 
+export const FRONT_STALL  = { x: 3, z: 7.95 };
 export const COUNTER_DROP = { x: 3, z: 6.65 };
 export const SLED_DROP    = { x: 6.55, z: -1 };
 export const FISH_DROP    = { x: 2.6, z: 1.05 };

@@ -1,5 +1,5 @@
 import {
-    type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, INK, NIGHT, RED, TAU,
+    type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, INK, NIGHT, RED, STEEL, TAU,
     bar, box, dot, drum, flat, heartPath, inside, line, oval, poly, solid,
 } from './kit';
 
@@ -115,6 +115,43 @@ function rouletteWheel(context: Ctx)
     solid(context, GOLD, () => dot({ context, x: 0, y: y - 28, radius: 7 }));
     flat(context, 'rgba(255,255,255,.5)', () => dot({ context, x: -2.5, y: y - 30.5, radius: 2.5 }));
     solid(context, '#fff', () => dot({ context, x: 27, y: y + 16, radius: 6 }));
+}
+
+function slotMachine(context: Ctx)
+{
+    bar({ context, color: STEEL, width: 5, path:  () =>
+    {
+        context.moveTo(26, 8);
+        context.lineTo(38, 8);
+        context.lineTo(38, -18);
+    } });
+    solid(context, RED, () => dot({ context, x: 38, y: -25, radius: 8 }));
+    solid(context, GOLD, () => box({ context, x: -44, y: -44, width: 70, height: 86, radius: 16 }));
+    flat(context, 'rgba(255,255,255,.45)', () => box({ context, x: -33, y: -37, width: 30, height: 7, radius: 3.5 }));
+    solid(context, CREAM, () => box({ context, x: -40, y: -23, width: 62, height: 34, radius: 5 }));
+    line({ context, color: INK, width: 3.5, path:  () =>
+    {
+        for (const x of [-19.5, 1.5])
+        {
+            context.moveTo(x, -21);
+            context.lineTo(x, 9);
+        }
+    } });
+
+    for (const x of [-30, -9, 12])
+    {
+        line({ context, color: RED, width: 5, path: () => seven(context, x, -6) });
+    }
+
+    solid(context, DEEP_GOLD, () => box({ context, x: -46, y: 30, width: 74, height: 14, radius: 6 }));
+    flat(context, NIGHT, () => box({ context, x: -24, y: 18, width: 30, height: 6, radius: 3 }));
+}
+
+function seven(context: Ctx, x: number, y: number)
+{
+    context.moveTo(x - 5, y - 9);
+    context.lineTo(x + 5, y - 9);
+    context.lineTo(x - 2, y + 9);
 }
 
 function ticket(context: Ctx)
@@ -464,6 +501,6 @@ function unlocked(context: Ctx)
 }
 
 export const CASINO: Record<string, Drawing> = {
-    '🃏': cards, '🎡': rouletteWheel, '🎟': ticket, '💎': gem, '💰': moneyBag, '🦈': shark, '🔔': bell,
+    '🃏': cards, '🎡': rouletteWheel, '🎰': slotMachine, '🎟': ticket, '💎': gem, '💰': moneyBag, '🦈': shark, '🔔': bell,
     '🥁': taiko, '⛩': shrineGate, '🏁': chequered, '🔓': unlocked,
 };

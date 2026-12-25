@@ -3,7 +3,10 @@ import {
     Matrix4, Mesh, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, TorusGeometry,
     TubeGeometry, type Object3D,
 } from 'three';
-import { apart, at, Build, detail, dice, mix, quietly, seasonLayer, shade, tube } from './kit';
+import { showCulvert } from './casino/quay';
+import { darkAtNight } from './farmWater';
+import { groundPaint } from './ground/paint';
+import { apart, at, Build, detail, dice, mix, quietly, shade, snowLayer, tube } from './kit';
 import { C } from './palette';
 import { casinoBoat, CHANNEL_X, FARM_DOOR, HALL_BOX, PATH_X, QUAY, TERRACE_Z, TERRACES } from './layout';
 import {
@@ -12,7 +15,7 @@ import {
 } from './propsFarm';
 import { dryWall, foam, hillHeight, hillside, poolDamp, poolRocks, poolWater, rocks, shore, stoneLantern, tuft, wallSlab } from './propsSpring';
 import { bake, canvasTex, G, mesh, scene, sky, type Part } from './render';
-import { amount, PAL, seasonal, shelter, type Swatch } from './season';
+import { amount, PAL, seasonalSnow, shelter, type Swatch } from './season';
 import { FY, rand, V } from './util';
 import { treeGroup } from './world';
 
@@ -66,18 +69,16 @@ function high(to: Object3D, build: () => Object3D, low: Object3D | null)
     return object;
 }
 
-const SNOWY: Swatch = [1, 0, 0, 0];
-
 const STEAMY: Swatch = [1.5, 1, 0.75, 1.1];
 const WHITE          = new Color(0xFFFFFF);
 
-const pondMat   = new MeshPhongMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 });
-const fallMat   = new MeshLambertMaterial({ color: 0xBFEFFF, transparent: true, opacity: .7, emissive: 0x204050 });
-const streamMat = new MeshLambertMaterial({ color: 0x8FD3E8, emissive: 0x204050 });
+const pondMat   = darkAtNight(new MeshPhongMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 }));
+const fallMat   = darkAtNight(new MeshLambertMaterial({ color: 0xBFEFFF, transparent: true, opacity: .7, emissive: 0x204050 }));
+const streamMat = darkAtNight(new MeshLambertMaterial({ color: 0x8FD3E8, emissive: 0x204050 }));
 // High: the same water, rippling (propsFarm.ts)
 const [pondRipple, streamRipple] = quietly(() => [
-    rippleMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 }),
-    rippleMaterial({ color: 0x8FD3E8, emissive: 0x204050, specular: 0x203038, shininess: 30 }, 0.008),
+    darkAtNight(rippleMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 })),
+    darkAtNight(rippleMaterial({ color: 0x8FD3E8, emissive: 0x204050, specular: 0x203038, shininess: 30 }, 0.008)),
 ]);
 
 function sheet({ width, distance, meshPhongMaterial, cell = 0.4 }: { width: number; distance: number; meshPhongMaterial: MeshPhongMaterial; cell?: number })
@@ -161,7 +162,7 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     const callback = dice(0x5912);
 
     // the hillside itself: banks that slope and wander, a top that's never quite flat or one colour
-    const lawn = seasonal(PAL.lawn);
+    const lawn = groundPaint(PAL.lawn);
     lawn.vertexColors = true;
     hill.add(mesh({ geo: hillside({ hill: height, cx, cz, flat: { x: SPRING.x, z: SPRING.z, r: 2.6 } }), material: lawn }));
     // Low: a plain wall as high as the hill, running down with its banks at both ends
@@ -183,7 +184,7 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     // the pool: an uneven shore, deep in the middle and pale in the shallows
     const WY    = height.y + 0.04;
     const water = poolWater({ rx: RX, rz: RZ, deep: mix(0x5FB1B4, C.sea, 0.4), mid: 0x5FB1B4, rim: mix(0x7FD6D2, 0xFFFFFF, 0.3), callback: dice(0x591B) });
-    const still = mesh({ geo: water, material: new MeshPhongMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }) });
+    const still = mesh({ geo: water, material: darkAtNight(new MeshPhongMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 })) });
     still.rotation.x = -Math.PI / 2;
     still.position.set(sx, WY, sz);
     hillLo.add(still);
@@ -306,7 +307,7 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
             }
 
             // the water rippling
-            const rippling = new Mesh(water, rippleMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }, 0.008));
+            const rippling = new Mesh(water, darkAtNight(rippleMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }, 0.008)));
             rippling.rotation.x = -Math.PI / 2;
             rippling.position.set(sx, WY, sz);
             rippling.receiveShadow = true;
@@ -324,8 +325,8 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
             // the lantern, its paper panes lit by the glow
             stoneLantern({ build: second, glow, matrix: lamp, snow });
             // (the grass is the lawn's colour through the year, a little darker out of winter)
-            const grass = seasonal([PAL.lawn[0], shade(PAL.lawn[1], 0.9), shade(PAL.lawn[2], 0.9), shade(PAL.lawn[3], 0.9)]);
-            hi.add(wet, rippling, second.mesh(), glow.mesh({ cast: false, material: lanternGlow }), seasonLayer(snow.mesh({ cast: false }), SNOWY), green.mesh({ cast: false, material: grass }));
+            const grass = seasonalSnow([PAL.lawn[0], shade(PAL.lawn[1], 0.9), shade(PAL.lawn[2], 0.9), shade(PAL.lawn[3], 0.9)]);
+            hi.add(wet, rippling, second.mesh(), glow.mesh({ cast: false, material: lanternGlow }), snowLayer(snow.mesh({ cast: false })), green.mesh({ cast: false, material: grass }));
             hill.add(hi);
             detail(hillLo, hi);
         }
@@ -355,7 +356,7 @@ let wheel: Group;
     thatch.rotation.y = Math.PI / 4;
     thatch.scale.set(1.05, 1, 0.8);
     houseLo.add(thatch);
-    const cap = mesh({ geo: new CylinderGeometry(0, 1.5, 0.95, 4), material: seasonal([0xFFFFFF, 0xB8894A, 0xB8894A, 0xB8894A]), x: 0, y: 3.33, z: 0 });
+    const cap = mesh({ geo: new CylinderGeometry(0, 1.5, 0.95, 4), material: seasonalSnow([0xFFFFFF, 0xB8894A, 0xB8894A, 0xB8894A]), x: 0, y: 3.33, z: 0 });
     cap.rotation.y = Math.PI / 4;
     cap.scale.set(1.05, 1, 0.8);
     houseLo.add(cap);
@@ -401,7 +402,7 @@ let wheel: Group;
         const hi    = new Group();
         const stand = wheelStand(1.05).mesh();
         stand.position.set(3.3, 0, -0.4);
-        hi.add(farmhouse().mesh(), seasonLayer(farmhouseSnow().mesh({ cast: false }), SNOWY), stand);
+        hi.add(farmhouse().mesh(), snowLayer(farmhouseSnow().mesh({ cast: false })), stand);
 
         return hi;
     }, houseLo);
@@ -458,8 +459,6 @@ const waysLo   = lowOf(ways);
 const SHORE_Z = QUAY.z0;
 
 const KERB_H = FY - 0.01;
-// The dark openings in the casino's quay, where the channel runs under it: only while the quay's there.
-let culvert: Group;
 
 const MOUTH    = { len: 1.5, w0: 0.6, w1: 1.9 };
 const mouthMat = quietly(() => new MeshLambertMaterial({
@@ -532,12 +531,14 @@ function mouth()
     const len = z1 - z0;
     const zc  = (z0 + z1) / 2;
 
+    const inland = { len: z1 - QUAY.z1, middle: (z1 + QUAY.z1) / 2 - DOOR_Z };
+
     put({ group: ways, object: mesh({ geo: new BoxGeometry(0.6, 0.06, len), material: streamMat }), x: CHANNEL_X, y: 0.03, z: zc, into: waysLo });
     const edges: Part[] = [];
 
     for (const scale3 of [-1, 1])
     {
-        edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, zc - DOOR_Z], scale: [0.14, KERB_H, len] });
+        edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, inland.middle], scale: [0.14, KERB_H, inland.len] });
     }
 
     waysLo.add(mesh({ geo: bake(edges), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true }));
@@ -592,7 +593,7 @@ function mouth()
 
         for (const scale6 of [-1, 1])
         {
-            second.addAll(kerb({ len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: scale6 * 0.37, y: 0, z: zc - DOOR_Z }));
+            second.addAll(kerb({ len: inland.len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: scale6 * 0.37, y: 0, z: inland.middle }));
         }
 
         small.addAll(pebbles(sx1 - sx0 - 0.4, 0.5), at({ x: (sx0 + sx1) / 2 - CHANNEL_X, y: 0, z: STREAM_Z - DOOR_Z }));
@@ -608,20 +609,31 @@ function mouth()
 
         return hi;
     }, waysLo);
-
-    culvert = quietly(() =>
-    {
-        const group = new Group();
-        const dark  = new MeshLambertMaterial({ color: 0x1B2A31 });
-        group.add(new Mesh(new BoxGeometry(0.6, 0.075, 0.01), dark), new Mesh(new BoxGeometry(0.6, 0.1, 0.01), dark));
-        group.children[0].position.set(0, 0.1, QUAY.z1 + 0.005 - DOOR_Z);
-        group.children[1].position.set(0, 0.085, QUAY.z0 - 0.005 - DOOR_Z);
-
-        return group;
-    }, dice(7));
-    culvert.visible = false;
-    ways.add(culvert);
 }
+
+// The channel's edge from the quay's wall to the sea. They'd show between the quay's boards, so it's there only until the quay is.
+const seaEdges = apart(() =>
+{
+    const edges       = new Group();
+    const len         = QUAY.z1 - SHORE_Z;
+    const low: Part[] = [];
+    const stones      = new Build();
+    edges.position.z = (SHORE_Z + QUAY.z1) / 2 - DOOR_Z;
+
+    for (const side of [-1, 1])
+    {
+        low.push({ geo: G.box, at: [side * 0.37, KERB_H / 2, 0], scale: [0.14, KERB_H, len] });
+        stones.addAll(kerb({ len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: side * 0.37, y: 0, z: 0 }));
+    }
+
+    const plain = mesh({ geo: bake(low), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true });
+    const fine  = stones.mesh();
+    detail(plain, fine);
+    edges.add(plain, fine);
+
+    return edges;
+}, dice(7));
+ways.add(seaEdges);
 
 export const farmPieces = [ways, ...terracePieces, hill, house, racks];
 
@@ -641,7 +653,8 @@ export function updFarm(dt: number)
         return;
     }
 
-    culvert.visible = casinoBoat.open;
+    seaEdges.visible = !casinoBoat.open;
+    showCulvert();
     updRipples(dt);
     wheel.rotation.z += dt * 0.8;
 

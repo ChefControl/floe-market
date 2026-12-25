@@ -1,18 +1,19 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three';
+import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
 import { C1 } from './counters';
+import { showing } from './models/places';
 import { mods } from './economy';
 import { stage } from './layout';
 import { player } from './player';
 import { drawIcon } from './icons';
-import { Build, detail, K, quietly, rbox, seasonLayer, shade, tube } from './kit';
+import { Build, detail, K, quietly, rbox, shade, tube } from './kit';
 import { popIn } from './pop';
-import { signFrame, signSnow } from './props';
 import { chefs, cooks } from './chefs';
 import { KITCHEN } from './restaurant';
 import { sacks } from './shed';
 import { spotlight } from './spotlight';
+import { lightStall } from './shine/stall';
 import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
 import { FY } from './util';
 
@@ -34,35 +35,19 @@ function board({ width: width2, height: height2, depth: distance, px, draw }: { 
 }
 
 // ---------- Fine fillets: the price board ----------
-export const priceBoard = board({ width:  2.3, height: 0.58, depth:  0.06, px:     512, draw:   () =>
-{} });
+const prices = canvasTex(512, 129, () =>
+{
+    // drawn once the prices are known
+});
+
+export const priceBoard = { mesh: new Mesh(new PlaneGeometry(2.3, 0.58), new MeshLambertMaterial({ map: prices.tex })), t: prices };
 
 {
     const group = new Group();
     group.position.set(3, 0, 8.4);
     marketLooks.add(group);
-    priceBoard.mesh.position.y = FY + 2.05;
-    group.add(priceBoard.mesh);
-    // Low: two posts. High: a framed sign on rounded posts under a little red roof, with snow on it in winter.
-    const posts = quietly(() => new Group());
-    group.add(posts);
-
-    for (const scale2 of [-1, 1])
-    {
-        const post = mesh({ geo: G.cyl, material: 0x6B4A35, x: scale2 * 1.12, y: FY + 1.1, z: 0, cast: true });
-        post.scale.set(0.05, 2.2, 0.05);
-        posts.add(post);
-    }
-
-    const sign = quietly(() =>
-    {
-        const hi = new Group();
-        hi.add(signFrame({ width: 2.3, height: 0.58, y: FY + 2.05, post: 2.24 }).mesh(), seasonLayer(signSnow(2.3, 0.58, FY + 2.05).mesh({ cast: false }), [1, 0, 0, 0]));
-
-        return hi;
-    });
-    group.add(sign);
-    detail(posts, sign);
+    group.add(showing('priceBoard', priceBoard.mesh));
+    lightStall(group);
 }
 
 function drawPrice(price: number, level: number)

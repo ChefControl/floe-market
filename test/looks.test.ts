@@ -2,12 +2,14 @@
 import { buyMod } from './atTheShop';
 import { Box3, Mesh, MeshBasicMaterial, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { PUFF } from '../src/characterMeshes';
 import { bought, loadGame, MARKET } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
 const shown     = (os: { visible: boolean }[]) => os.filter(object => object.visible).length;
 const beltColor = (game: Game) => game.player.g.bandOn;
 const hatTop    = (game: Game) => new Box3().setFromObject(game.chefs.chefs[0].g).max.y;
+const hatPuff   = (game: Game) => game.chefs.chefs[0].g.bones[PUFF]!.position.clone();
 
 const offFrom = (game: Game, os: Object3D[]) =>
 {
@@ -37,7 +39,7 @@ describe('upgrade looks', () =>
     {
         const game     = await loadGame({ money: 1e9 });
         const tv       = game.looks.marketAds[7].g;
-        const screen   = tv.children.find((object): object is Mesh => object instanceof Mesh && object.material instanceof MeshBasicMaterial)!;
+        const screen   = tv.getObjectByProperty('type', 'Mesh') as Mesh;
         const { map }  = screen.material as MeshBasicMaterial;
         const version2 = map!.version;
         game.run(1);
@@ -131,6 +133,7 @@ describe('upgrade looks', () =>
         const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
         game.run(0.05);
         const before = hatTop(game);
+        const puff   = hatPuff(game);
         buyMod(game, 'crew');
         buyMod(game, 'crew');
         game.run(0.3);
@@ -138,7 +141,7 @@ describe('upgrade looks', () =>
         game.run(1);
         expect(growing).toBeGreaterThan(before);
         expect(growing).toBeLessThan(hatTop(game));
-        expect(hatTop(game) - before).toBeCloseTo(2 * 0.06);
+        expect(hatPuff(game).distanceTo(puff)).toBeCloseTo(2 * 0.06); // along its lean
     });
 
     it('puts a new marketing campaign in the spotlight: the camera goes over and in close, then back', async () =>

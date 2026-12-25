@@ -1,7 +1,7 @@
 import { Mesh, type MeshLambertMaterial } from 'three';
-import type { Person } from '../src/characters';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
+import { colourOf, countOf } from './peopleShapes';
 
 const elementById = (id: string) => document.getElementById(id)!;
 type Game = Awaited<ReturnType<typeof loadGame>>;
@@ -15,8 +15,7 @@ const groundHex = (game2: Game) =>
     return (ground.material as MeshLambertMaterial).color.getHex();
 };
 
-const worn        = (person: Person) => person.worn().filter(piece => piece.seasons);
-const hoodShowing = (game2: Game) => game2.player.g.worn().some(piece => piece.geo === game2.render.G.hood);
+const hoodShowing = (game2: Game) => countOf(game2.player.g, 'hood') === 1;
 
 describe('seasons', () =>
 {
@@ -45,27 +44,23 @@ describe('seasons', () =>
         expect(hoodShowing(game2)).toBe(true);
     });
 
-    it('melts the ice floes by summer and stops the snow; petals fall in spring and leaves in autumn', async () =>
+    it('stops the snow by spring; seeds fall in spring and leaves in autumn', async () =>
     {
         const game2 = await loadGame();
         const scale = await seasonMod();
         game2.run(0.1);
-        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xFFB7D3: 'petals', 0xE0812E: 'leaves' };
+        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xE2F2A6: 'seeds', 0xF2B640: 'leaves' };
         const falling                         = () => (scale.weather.visible ? FALLING[scale.weather.material.color.getHex()] : 'nothing');
         expect(falling()).toBe('snow');
         scale.setSeason({ index: 1 });
         game2.run(scale.BLEND);
-        expect(falling()).toBe('petals');
+        expect(falling()).toBe('seeds');
         scale.setSeason({ index: 2 });
         game2.run(scale.BLEND);
         expect(scale.weather.visible).toBe(false);
-        const floes = game2.render.scene.children.filter(object => object instanceof Mesh && object.geometry === game2.render.G.cyl && object.position.z < -15);
-        expect(floes.length).toBeGreaterThan(0);
-        expect(floes.every(object => !object.visible)).toBe(true);
         scale.setSeason({ index: 3 });
         game2.run(scale.BLEND);
         expect(falling()).toBe('leaves');
-        expect(floes.every(object => object.visible)).toBe(true);
 
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
         game2.run(4);
@@ -74,47 +69,57 @@ describe('seasons', () =>
 
     it('dresses people for the season: caps, short sleeves and sunglasses, woolly hats and scarves', async () =>
     {
-        const game2             = await loadGame();
-        const scale             = await seasonMod();
-        const { Person, LIMBS } = await import('../src/characters');
-        const { G }             = game2.render;
-        const person            = new Person(0x5B8DEF);
-        const diner             = new Person(0x22303C, 'fancy');
-        const chef              = new Person(0xF4F6F8, 'chef');
+        const game2      = await loadGame();
+        const scale      = await seasonMod();
+        const { Person } = await import('../src/characters');
+        const person     = new Person(0x5B8DEF);
+        const diner      = new Person(0x22303C, 'fancy');
+        const chef       = new Person(0xF4F6F8, 'chef');
         game2.render.scene.add(person, diner, chef);
+        const whites = chef.worn().length;
 
-        const on    = (person2: InstanceType<typeof Person>, geo: unknown) => worn(person2).filter(piece => piece.geo === geo).length;
-        const hands = () => worn(person).filter(piece => piece.geo === LIMBS.hand);
-        // winter: the hood up, long sleeves, mittens in a knit and snow boots
-        expect([on(person, G.hood), on(person, LIMBS.sleeve), on(person, LIMBS.boot)]).toEqual([1, 2, 2]);
-        expect(hands().every(piece => piece.c !== person.style.skin)).toBe(true);
-        expect(worn(diner)).toHaveLength(2); // a scarf, in winter
+        const counts = (...parts: string[]) =>
+        {
+            const result = [];
+
+            for (const part of parts)
+            {
+                result.push(countOf(person, part));
+            }
+
+            return result;
+        };
+
+        // winter: the hood up, long sleeves, mittens and snow boots
+        expect(counts('hood', 'sleeve', 'mitt', 'hand', 'boot')).toEqual([1, 2, 2, 0, 2]);
+        expect(countOf(diner, 'ruff')).toBe(1);
         scale.setSeason({ index: 1 });
-        // spring: hair and a cap, a jacket, bare hands, shoes
-        expect([on(person, G.hood), on(person, LIMBS.sleeve), on(person, LIMBS.boot), on(person, LIMBS.shin)]).toEqual([0, 2, 0, 0]);
-        expect(hands().every(piece => piece.c === person.style.skin)).toBe(true);
-        expect(worn(diner)).toHaveLength(0);
+        // spring: a jacket, bare hands, shoes
+        expect(counts('hood', 'jacket', 'sleeve', 'boot', 'shoe', 'shin')).toEqual([0, 1, 2, 0, 2, 0]);
+        expect(colourOf(person, 'hand')).toBe(person.style.skin);
+        expect(countOf(diner, 'ruff')).toBe(0);
         scale.setSeason({ index: 2 });
         // summer: short sleeves over bare arms, shorts, sunglasses
-        expect([on(person, LIMBS.sleeve), on(person, LIMBS.shortSleeve), on(person, LIMBS.bareArm), on(person, LIMBS.shin)]).toEqual([0, 2, 2, 2]);
+        expect(counts('sleeve', 'shortSleeve', 'bareArm', 'shorts', 'shin', 'shades')).toEqual([0, 2, 2, 2, 2, 1]);
         scale.setSeason({ index: 3 });
-        expect([on(person, LIMBS.sleeve), on(person, LIMBS.shin)]).toEqual([2, 0]);
-        expect(worn(diner)).toHaveLength(2);
-        expect(worn(chef)).toHaveLength(0);
+        expect(counts('coat', 'scarf', 'sleeve', 'shin')).toEqual([1, 1, 2, 0]);
+        expect(countOf(diner, 'ruff')).toBe(1);
+        expect(chef.worn()).toHaveLength(whites);
 
-        expect(worn(new Person(0xF2B33D))).toHaveLength(worn(person).length);
+        // someone new is dressed for the season already
+        expect(countOf(new Person(0xF2B33D), 'coat')).toBe(1);
     });
 
     it('takes the season off the player while they are the singer, and puts it back after', async () =>
     {
         const game2 = await loadGame({ season: 2 });
-        expect(worn(game2.player.g).length).toBeGreaterThan(0);
+        expect(countOf(game2.player.g, 'tee')).toBe(1);
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect(worn(game2.player.g)).toHaveLength(0);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([0, 1]);
         game2.placePlayer(15, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect(worn(game2.player.g).length).toBeGreaterThan(0);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([1, 0]);
         expect(hoodShowing(game2)).toBe(false);
     });
 
@@ -198,6 +203,26 @@ describe('seasons', () =>
         const summer = game2.render.sky.bg.getHex();
         expect(summer).not.toBe(winter);
         expect(game2.render.fog.color.getHex()).toBe(summer);
+    });
+
+    it('tones the painted snow down by day, when the light would wash it out, and keeps it cool at dusk', async () =>
+    {
+        const market          = await loadGame();
+        const { winterLight } = await seasonMod();
+        market.run(0.1);
+        expect(winterLight.r).toBeCloseTo(0.78, 1);
+        expect(winterLight.r).toBeLessThan(0.85);
+
+        const restaurant = await loadGame({ tiles: bought(...MARKET, 'sushi') });
+        const atDusk     = await seasonMod();
+        restaurant.run(0.1);
+        expect(Math.max(atDusk.winterLight.r, atDusk.winterLight.g)).toBeCloseTo(1, 1);
+        expect(atDusk.winterLight.b).toBeGreaterThan(1.1);
+
+        // (moonlight may stay blue)
+        (await import('../src/stage')).setNight(1);
+        restaurant.run(0.1);
+        expect(atDusk.snowHue.getHex()).toBe(0xFFFFFF);
     });
 
     it('saves the season and how far into it, and old saves start in winter', async () =>

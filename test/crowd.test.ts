@@ -1,18 +1,13 @@
 // The crowd: walk-up customers, drivers and diners each mix a man's or a woman's wardrobe, so no two look alike.
-import type { SphereGeometry } from 'three';
-import type { Person, Piece } from '../src/characters';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
+import { colourOf, countOf } from './peopleShapes';
 
 const wardrobe   = () => import('../src/wardrobe');
 const characters = () => import('../src/characters');
-// What a person's showing of their seasonal clothes, hair and the like (baked into them, so read from what they wear).
-const worn = (person: Person) => person.worn().filter(piece => piece.seasons);
-const hex  = (piece: Piece) => piece.c;
+const look       = (style2: import('../src/wardrobe').Style) => [style2.woman, style2.skin, style2.hair, style2.cut, style2.face, style2.glasses, style2.legs, style2.skirt].join();
 
-const colourOf = (person: Person, geo: unknown) => person.worn().find(piece => piece.geo === geo)!.c;
-
-const look = (style2: import('../src/wardrobe').Style) => [style2.woman, style2.skin, style2.hair, style2.cut, style2.face, style2.glasses, style2.legs, style2.skirt].join();
+const HEADS = { plain: 'head', rosy: 'headRosy', freckles: 'headFreckles' };
 
 describe('the crowd', () =>
 {
@@ -69,23 +64,23 @@ describe('the crowd', () =>
 
         const person = new Person(0x5B8DEF, 'parka', st);
         game.render.scene.add(person);
-        expect(colourOf(person, game.render.G.head)).toBe(st.skin);
-        expect(colourOf(person, (await characters()).LIMBS.trouser)).toBe(st.legs);
+        expect(colourOf(person, HEADS[st.cheeks])).toBe(st.skin);
+        expect(colourOf(person, 'trouser')).toBe(st.legs);
         expect(person.scale.x).toBeCloseTo(st.height);
-        const skirt = () => worn(person).filter(piece => hex(piece) === st.skirt && piece.geo.type === 'CylinderGeometry');
-        const hair  = () => worn(person).filter(piece => hex(piece) === st.hair);
         // winter: no hood, a woolly hat, and her long hair hanging down below it
-        expect(person.worn().some(piece => piece.geo === game.render.G.hood)).toBe(false);
-        expect(hair()).toHaveLength(1);
-        expect(skirt()).toHaveLength(0);
+        expect(countOf(person, 'hood')).toBe(0);
+        expect(countOf(person, 'beanie')).toBe(1);
+        expect(countOf(person, 'hairLong')).toBe(1);
+        expect(countOf(person, 'skirt')).toBe(0);
         setSeason({ index: 1 });
-        expect(skirt()).toHaveLength(1);
-        expect(hair()).toHaveLength(2); // all of it showing
+        expect(countOf(person, 'skirt')).toBe(1);
+        expect(colourOf(person, 'skirt')).toBe(st.skirt);
+        expect(countOf(person, 'hairLong')).toBe(1);
         setSeason({ index: 2 });
-        expect(skirt()).toHaveLength(1);
+        expect(countOf(person, 'skirt')).toBe(1);
         setSeason({ index: 3 });
-        expect(skirt()).toHaveLength(0);
-        expect(hair()).toHaveLength(1);
+        expect(countOf(person, 'skirt')).toBe(0);
+        expect(countOf(person, 'hairLong')).toBe(1);
     });
 
     it('gives a man his beard all year, and swaps his glasses for sunglasses in summer', async () =>
@@ -103,20 +98,17 @@ describe('the crowd', () =>
 
         const person = new Person(0xF2B33D, 'parka', st);
         game.render.scene.add(person);
-        const frames = () => worn(person).filter(piece => hex(piece) === st.glasses);
-        const beard  = () => worn(person).filter(piece => hex(piece) === st.hair
-      && (piece.geo === game.render.G.box || (piece.geo as SphereGeometry).parameters.phiLength === 2.6));
 
         for (const season of [0, 1, 3])
         {
             setSeason({ index: season });
-            expect(frames()).toHaveLength(3);
-            expect(beard()).toHaveLength(2); // the beard and the moustache
+            expect([countOf(person, 'glasses'), countOf(person, 'shades')]).toEqual([1, 0]);
+            expect([countOf(person, 'beard'), countOf(person, 'moustache')]).toEqual([1, 1]);
         }
 
         setSeason({ index: 2 });
-        expect(frames()).toHaveLength(0);
-        expect(beard()).toHaveLength(2);
+        expect([countOf(person, 'glasses'), countOf(person, 'shades')]).toEqual([0, 1]);
+        expect([countOf(person, 'beard'), countOf(person, 'moustache')]).toEqual([1, 1]);
     });
 
     it('dresses the women at the bar in evening dresses and pearls, and the men in suits and ties', async () =>
@@ -128,10 +120,8 @@ describe('the crowd', () =>
         const man                = people.find(point => !point.woman)!;
         const her                = new Person(DRESSES[0], 'fancy', woman);
         const him                = new Person(SUITS[0], 'fancy', man);
-        const pearls             = (person: Person) => person.worn().some(piece => piece.geo.type === 'TorusGeometry' && hex(piece) === 0xF8F4EC);
-        const shirt              = (person: Person) => person.worn().some(piece => piece.geo.type === 'BoxGeometry' && hex(piece) === 0xFFFFFF);
-        expect(pearls(her) && !shirt(her)).toBe(true);
-        expect(shirt(him) && !pearls(him)).toBe(true);
+        expect([countOf(her, 'dress'), countOf(her, 'pearls'), countOf(her, 'shirtFront')]).toEqual([1, 1, 0]);
+        expect([countOf(him, 'suit'), countOf(him, 'pearls'), countOf(him, 'shirtFront')]).toEqual([1, 0, 1]);
     });
 
     it('sends a mixed crowd to the counter, the road and the sushi bar', async () =>
@@ -151,7 +141,9 @@ describe('the crowd', () =>
 
         for (const diner of floor.diners)
         {
-            expect(game.diners.viewOf(diner).g.style.woman ? DRESSES : SUITS).toContain(colourOf(game.diners.viewOf(diner).g, game.render.G.body));
+            const { g: person } = game.diners.viewOf(diner);
+            expect(person.style.woman ? DRESSES : SUITS).toContain(person.color);
+            expect(countOf(person, person.style.woman ? 'dress' : 'suit')).toBe(1);
         }
 
         const { TAKEOUT } = game.counters;

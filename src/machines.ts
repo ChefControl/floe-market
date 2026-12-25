@@ -1,24 +1,18 @@
-import {
-    CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial, PlaneGeometry,
-    Quaternion, TorusGeometry, TubeGeometry, BoxGeometry, type Vector3,
-} from 'three';
+import { Group, Quaternion, type Vector3 } from 'three';
 import { REACH } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
 import { type Line, lineFloor } from './fishing';
-import { apart, baked, detail, dice, quietly, seasonLayer, shadowsOf } from './kit';
-import { netRig, netSnow, turretBase, turretHead } from './propsMachines';
-import { canvasTex, G, mesh, painted, scene } from './render';
+import { apart, dice, quietly } from './kit';
+import { gunHead } from './dock/fishing';
+import { pieceOf } from './models';
+import { standing } from './models/places';
+import { painted, scene } from './render';
 import { lay, ropeGeometry, sagOf } from './rope';
 import { FY, V } from './util';
 
-const AIM_FLAT_THRESHOLD  = 0.3;
-const BUILD_NET_LOW_COUNT = 7;
+const AIM_FLAT_THRESHOLD = 0.3;
 
-const STEEL = 0x5B6B78;
-const DARK  = 0x3C4C58;
-const CORAL = 0xFF6B4A;
-const WOOD  = 0x8A5A3B;
-const ROPE  = 0xE3C26B;
+const ROPE = 0xE3C26B;
 
 const SEAT = V(0, 0.04, 0.77);
 
@@ -57,112 +51,22 @@ export function buildTurret(): Turret
 {
     const group = new Group();
     group.position.set(HARPOON.x, FY, HARPOON.z);
-    const [low, lowHead] = quietly(() => [new Group(), new Group()]);
-    // (what's new is built on dice of its own, so neither the game's luck nor the scenery's dice move for it)
-    const [lowDart, dart] = apart(() => [new Group(), new Group()], dice(0x4A28));
-    group.add(low);
-    low.add(mesh({ geo: new CylinderGeometry(0.5, 0.55, 0.12, 18), material: WOOD, x: 0, y: 0.06, z: 0, cast: true }));
-    low.add(mesh({ geo: new CylinderGeometry(0.16, 0.22, 0.42, 12), material: DARK, x: 0, y: 0.33, z: 0, cast: true }));
-    low.add(mesh({ geo: new CylinderGeometry(0.24, 0.24, 0.06, 16), material: CORAL, x: 0, y: 0.56, z: 0, cast: true }));
+    // (built on dice of its own, so neither the game's luck nor the scenery's dice move for it)
+    const dart = apart(() => new Group(), dice(0x4A28));
+    group.add(quietly(() => pieceOf('harpoonTurret', 'body')));
     const head = new Group();
     head.position.y = HEAD_Y;
     group.add(head);
     head.rotation.order = 'YXZ';
-    head.add(lowHead);
-
-    // the yoke, and the barrel between its arms
-    assembleMachine();
+    head.add(gunHead());
 
     return finishPose();
 
-    function assembleMachine()
-    {
-        addBarrel();
-
-        // a reel of rope on the side, for reeling the catch in
-        const reel = mesh({ geo: new CylinderGeometry(0.13, 0.13, 0.1, 16), material: DARK, x: 0.22, y: 0.02, z: -0.05, cast: true });
-        reel.rotation.z = Math.PI / 2;
-        lowHead.add(reel);
-        const coil = mesh({ geo: new TorusGeometry(0.1, 0.035, 8, 18), material: ROPE, x: 0.22, y: 0.02, z: -0.05 });
-        coil.rotation.y = Math.PI / 2;
-        lowHead.add(coil);
-
-        // handles at the back
-        for (const scale4 of [-1, 1])
-        {
-            const grip = mesh({ geo: new CylinderGeometry(0.025, 0.025, 0.22, 8), material: DARK, x: scale4 * 0.09, y: 0.04, z: -0.38 });
-            grip.rotation.x = 0.5;
-            lowHead.add(grip);
-        }
-
-        function addBarrel()
-        {
-            for (const scale2 of [-1, 1])
-            {
-                lowHead.add(mesh({ geo: new BoxGeometry(0.05, 0.28, 0.22), material: DARK, x: scale2 * 0.13, y: -0.04, z: 0, cast: true }));
-            }
-
-            const barrel = mesh({ geo: new CylinderGeometry(0.075, 0.085, 1.1, 14), material: STEEL, x: 0, y: 0.04, z: 0.25, cast: true });
-            barrel.rotation.x = Math.PI / 2;
-            lowHead.add(barrel);
-
-            for (const z of [0.78, -0.22])
-            {
-                const band = mesh({ geo: new CylinderGeometry(0.095, 0.095, 0.07, 14), material: CORAL, x: 0, y: 0.04, z, cast: true });
-                band.rotation.x = Math.PI / 2;
-                lowHead.add(band);
-            }
-
-            const shaft = mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: WOOD, x: 0, y: 0.04, z: 0.98 });
-            shaft.rotation.x = Math.PI / 2;
-            lowDart.add(shaft);
-            const tip = mesh({ geo: new ConeGeometry(0.05, 0.18, 10), material: 0xD9E2E8, x: 0, y: 0.04, z: 1.27, cast: true });
-            tip.rotation.x = Math.PI / 2;
-            lowDart.add(tip);
-
-            for (const scale3 of [-1, 1])
-            {
-                const barb = mesh({ geo: new ConeGeometry(0.02, 0.1, 6), material: 0xD9E2E8, x: scale3 * 0.05, y: 0.04, z: 1.17 });
-                barb.rotation.set(-Math.PI / 2, 0, scale3 * 0.6);
-                lowDart.add(barb);
-            }
-        }
-    }
-
     function finishPose(): Turret
     {
-        const parts = quietly(() =>
-        {
-            const high  = turretBase().mesh();
-            const point = turretHead();
-
-            shadowsOf(point.dart.pieces[0].geo, point.dart.pieces[2].geo);
-            const highHead = point.head.mesh();
-            group.add(high);
-            head.add(highHead);
-            detail(low, high);
-            detail(lowHead, highHead);
-
-            return point;
-        });
-
         const rope = apart(() =>
         {
-            // (it casts its shadow as itself: it's a handful of triangles, and the kit's plainer copy of a cone is no cone)
-            const highDart = baked({ pieces: parts.dart.pieces, cast: false });
-            highDart.castShadow = true;
-
-            for (const group2 of [lowDart, highDart])
-            {
-                group2.position.copy(SEAT).negate();
-            }
-
-            const lo = new Group();
-            const hi = new Group();
-            lo.add(lowDart);
-            hi.add(highDart);
-            dart.add(lo, hi);
-            detail(lo, hi);
+            dart.add(pieceOf('harpoonDart', 'dart'));
             dart.userData.noBatch = true;
             group.add(dart);
 
@@ -369,96 +273,8 @@ export function buildNet()
 {
     const group = new Group();
     group.position.set(NET.x, 0, NET.z);
-    const winner = 3.5;
-    const TOP    = 1.45;
-    const BOTTOM = 0.12;
-    const SAG    = 0.16;
-
-    const low = quietly(() => new Group());
-    group.add(low);
-
-    addLow();
-
-    // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
-    drawPos();
-
-    quietly(() =>
-    {
-        const high = new Group();
-        high.add(netRig({ winner, top: TOP, bottom: BOTTOM, sag: SAG }).mesh(), seasonLayer(netSnow(winner).mesh({ cast: false }), [1, 0, 0, 0]));
-        group.add(high);
-        detail(low, high);
-    });
+    group.add(standing('fishNet'));
     scene.add(group);
 
     return group;
-
-    function addLow()
-    {
-        for (const scale2 of [-1, 1])
-        {
-            const pole = mesh({ geo: G.cyl, material: 0x7A5236, x: scale2 * (winner / 2 + 0.05), y: 0.55, z: 0, cast: true });
-            pole.scale.set(0.09, 2.1, 0.09);
-            low.add(pole);
-            low.add(mesh({ geo: new CylinderGeometry(0.1, 0.1, 0.12, 10), material: ROPE, x: scale2 * (winner / 2 + 0.05), y: TOP - 0.02, z: 0 }));
-            low.add(mesh({ geo: new CylinderGeometry(0.11, 0.09, 0.06, 10), material: 0xE9D9C0, x: scale2 * (winner / 2 + 0.05), y: 1.62, z: 0, cast: true }));
-            const buoy = mesh({ geo: G.sphere, material: CORAL, x: scale2 * (winner / 2 + 0.45), y: 0.06, z: 0.2, cast: true });
-            buoy.scale.setScalar(0.16);
-            low.add(buoy);
-        }
-    }
-
-    function drawPos()
-    {
-        const netTex = canvasTex(256, 96, (context, width, height) =>
-        {
-            context.clearRect(0, 0, width, height);
-            context.strokeStyle = '#F4F6F8';
-            context.lineWidth = 2.5;
-
-            for (let x = -height; x < width + height; x += 16)
-            {
-                context.beginPath();
-                context.moveTo(x, 0);
-                context.lineTo(x + height, height);
-                context.stroke();
-                context.beginPath();
-                context.moveTo(x, height);
-                context.lineTo(x + height, 0);
-                context.stroke();
-            }
-        });
-        const sheet = new PlaneGeometry(winner, TOP - BOTTOM, 16, 6);
-        const pos   = sheet.attributes.position;
-
-        for (let i = 0; i < pos.count; i++)
-        {
-            const progress = pos.getX(i) / winner + 0.5;
-            const value    = pos.getY(i) / (TOP - BOTTOM) + 0.5; // 0..1 across, 0..1 up
-            const dip      = Math.sin(progress * Math.PI) * SAG * value;
-            pos.setY(i, pos.getY(i) - dip);
-            pos.setZ(i, Math.sin(progress * Math.PI) * 0.18 * (1 - value * 0.5));
-        }
-
-        sheet.computeVertexNormals();
-        const net = new Mesh(sheet, new MeshLambertMaterial({ map: netTex.tex, transparent: true, alphaTest: 0.35, side: DoubleSide }));
-        net.position.y = (TOP + BOTTOM) / 2;
-        group.add(net);
-        // the top rope, sagging like the net, with cork floats along it
-        const top = new CatmullRomCurve3(Array.from({ length: 9 }, (_, i) =>
-        {
-            const progress2 = i / 8;
-
-            return V((progress2 - 0.5) * (winner + 0.1), TOP - Math.sin(progress2 * Math.PI) * SAG, Math.sin(progress2 * Math.PI) * 0.05);
-        }));
-        low.add(new Mesh(new TubeGeometry(top, 24, 0.025, 6), new MeshLambertMaterial({ color: ROPE })));
-
-        for (let i = 1; i < BUILD_NET_LOW_COUNT; i++)
-        {
-            const point = top.getPoint(i / 7);
-            const cork  = mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.14, 10), material: 0xD9A441, x: point.x, y: point.y, z: point.z, cast: true });
-            cork.rotation.z = Math.PI / 2;
-            low.add(cork);
-        }
-    }
 }

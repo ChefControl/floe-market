@@ -7,7 +7,6 @@ import { BAR, BAR_H, CHEF_SPOTS } from './ecs/restaurantPlan';
 import { Holder } from './holder';
 import { newBox, newPlate } from './items';
 import { detail, quietly } from './kit';
-import { pleatToque } from './propsKitchen';
 import { mesh, painted, scene } from './render';
 import { simulation } from './simulation';
 import { FISH_DROP, KITCHEN, RICE_DROP, ROUND } from './sushiBar';
@@ -77,7 +76,6 @@ export function showChef()
         person.add(high);
         detail(board, high);
     });
-    pleatToque(person);
     scene.add(person);
     const middle = V(x, FY + BAR_H + 0.07, BAR.z + side * 0.86);
     chefs.push({ chef, g: person, board: new Holder(() => middle, chef.board) });
@@ -92,7 +90,6 @@ export function addCooks()
         const person = new Person(0xF4F6F8, 'chef');
         person.position.set(at.x, FY, KITCHEN.z + KITCHEN.d / 2 + 0.65);
         person.rotation.y = Math.PI;
-        pleatToque(person);
         scene.add(person);
         cooks.push({ g: person, t: 0 });
 

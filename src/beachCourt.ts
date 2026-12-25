@@ -3,13 +3,14 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, type Mesh, MeshBasi
 import { crowdModel, type Person } from './characters';
 import { sandEdge } from './beachEdge';
 import { decal, drawPad } from './decals';
-import { apart, Build, detail, dice, jitter, K, rbox, seasonLayer } from './kit';
+import { apart, Build, detail, dice, fadeWithSeasons, jitter, K, rbox } from './kit';
 import { HIM, PAD } from './ecs/rally';
+import { groundPaint } from './ground/paint';
 import { BEACH } from './layout';
 import { C } from './palette';
 import { player } from './player';
 import { bakePainted, canvasTex, mesh, painted, scene } from './render';
-import { type Swatch } from './season';
+import { PAL, SNOWY } from './season';
 import { bubble } from './speech';
 import { V } from './util';
 import { crowdStyle } from './wardrobe';
@@ -21,10 +22,9 @@ const SMALL_TIME_THRESHOLD  = 0.02;
 const BUILD_ROW_LIMIT       = 5;
 const BLUE                  = 0x0038B8;
 // The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front).
-export const READY  = -0.9;
-const SNOWY: Swatch = [1, 0, 0, 0];
-export const SWING  = 0.25;
-export const DROP   = 0.6;
+export const READY = -0.9;
+export const SWING = 0.25;
+export const DROP  = 0.6;
 
 // ---------- the beach ----------
 export interface Built {
@@ -172,7 +172,8 @@ export function build(): Built
         wet.rotation.x = -Math.PI / 2;
         wet.position.set(BEACH.x0 + 0.3, 0.006, (BEACH.z0 + BEACH.shore) / 2);
         group.add(wet);
-        const snow = seasonLayer(mesh({ geo: new PlaneGeometry(width, distance), material: C.snow }), SNOWY);
+        const drifts = groundPaint(PAL.ground);
+        const snow   = fadeWithSeasons(mesh({ geo: new PlaneGeometry(width, distance), material: drifts }), drifts, SNOWY);
         snow.rotation.x = -Math.PI / 2;
         snow.position.set(BEACH.x0 + width / 2, 0.008, BEACH.z0 + distance / 2);
         group.add(snow);
@@ -280,10 +281,10 @@ export function build(): Built
             function finishBall()
             {
                 const his = paddle(C.endGrain, 0.7);
-                him.arms[0].add(his);
+                him.grips[0].add(his);
                 const yours = paddle(C.endGrain, -0.7);
                 yours.visible = false;
-                player.g.arms[0].add(yours);
+                player.g.grips[0].add(yours);
                 const ball = mesh({ geo: K.ball, material: C.tomato, x: HIM.x, y: 1.4, z: HIM.z + 0.5, cast: true });
                 ball.scale.setScalar(0.07);
                 ball.userData.noBatch = true;

@@ -1,21 +1,19 @@
-import {
-    AdditiveBlending, BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
-    MeshLambertMaterial, Points, PointsMaterial, Sprite, SpriteMaterial,
-} from 'three';
-import { backdropNight, RIPPLE_TILE, seaRipples, updBackdrop } from './backdrop';
-import { quietly } from './kit';
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, type Object3D, Points, PointsMaterial, Sprite, SpriteMaterial } from 'three';
+import { RIPPLE_TILE, seaRipples } from './backdrop';
+import { skyNight, updGulls } from './backdrop/sky';
+import { apart, dice, quietly } from './kit';
 import { BAY } from './layout';
+import { placed } from './models/places';
+import { copyOf, joined, meshesOf } from './models';
 import { canvasTex, scene } from './render';
+import { PAINT } from './sea/look';
+import { moonlight } from './sea/shores';
 import { rng } from './wardrobe';
 
-const HORIZON_SCALE_COUNT = 4;
-const HORIZON_TOWER_COUNT = 4;
-const STARS_POS_COUNT     = 420;
+const STARS_POS_COUNT = 420;
 
 // How far out the open sea goes: past the fog's far end (render.ts), so it fades into the sky rather than stopping.
 const OUT = 160;
-
-const DEEP = 0x1E8FC0;
 
 const group = quietly(() => new Group());
 group.name = 'horizon';
@@ -24,7 +22,7 @@ scene.add(group);
 quietly(() =>
 {
 
-    const sea = new MeshLambertMaterial({ color: DEEP });
+    const sea = new MeshLambertMaterial({ color: PAINT.deep });
     // (faint ripples on it, backdrop.ts, so it isn't one flat colour out to the haze)
     sea.map = seaRipples;
 
@@ -39,27 +37,6 @@ quietly(() =>
     sheet({ x0: BAY.x0, x1: BAY.x1, z0: BAY.z0 - OUT, z1: BAY.z0 });
     // (the bay's own sea, world.ts, runs to layout.ts' BAY: west of it, and north of it, the open sea takes over)
     sheet({ x0: BAY.x0 - OUT, x1: BAY.x0, z0: BAY.z0 - OUT, z1: BAY.shore - 0.12 });
-
-    const ROCK                                        = 0x3F5A58;
-    const PINE                                        = 0x2F4A40;
-    const islands: [number, number, number, number][] = [
-
-        [-26, -62, 11, 2.0], [-14, -66, 6, 1.2], [-44, -58, 8, 1.6], [-3.5, -68, 13, 2.6], [-60, -50, 9, 1.8],
-    ];
-    const callback = rng(0xB1A5);
-
-    for (const [x, z, width, height] of islands)
-    {
-        for (let i = 0; i < HORIZON_SCALE_COUNT; i++)
-        {
-            const hill   = new Mesh(new ConeGeometry(1, 1, 6, 1), new MeshLambertMaterial({ color: i % 2 ? PINE : ROCK }));
-            const factor = 1 - i * 0.2;
-            hill.scale.set(width * 0.5 * factor, height * (0.7 + callback() * 0.5) * factor, width * 0.28 * factor);
-            hill.position.set(x + (callback() - 0.5) * width * 0.6, hill.scale.y / 2, z + (callback() - 0.5) * 2);
-            hill.rotation.y = callback() * Math.PI;
-            group.add(hill);
-        }
-    }
 });
 
 function flatPlane(width: number, distance: number)
@@ -76,7 +53,8 @@ function flatPlane(width: number, distance: number)
     return geo;
 }
 
-const LIGHTHOUSE = { x: -3, z: -63.8, y: 0.9 };
+const LIGHTHOUSE = { x: -3, y: 0, z: -63.8 };
+const LAMP_Y     = 4.65;
 const glowTex    = canvasTex(64, 64, (context, width, height) =>
 {
     const gr = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width / 2);
@@ -87,29 +65,48 @@ const glowTex    = canvasTex(64, 64, (context, width, height) =>
     context.fillRect(0, 0, width, height);
 });
 const lamp = quietly(() => new Sprite(new SpriteMaterial({ map: glowTex.tex, blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })));
-quietly(() =>
-{
-    const rock = new Mesh(new ConeGeometry(2.4, 1.6, 7), new MeshLambertMaterial({ color: 0x3F5A58 }));
-    rock.position.set(LIGHTHOUSE.x, 0.5, LIGHTHOUSE.z);
-    group.add(rock);
-    const tower = new Group();
-    tower.position.set(LIGHTHOUSE.x, LIGHTHOUSE.y, LIGHTHOUSE.z);
+lamp.position.set(LIGHTHOUSE.x, LAMP_Y, LIGHTHOUSE.z);
+lamp.scale.setScalar(2.4);
+group.add(lamp);
 
-    for (let i = 0; i < HORIZON_TOWER_COUNT; i++)
+const ISLANDS = [
+    { x: -26, z: -62, width: 11, height: 2.0 }, { x: -14, z: -66, width: 6, height: 1.2 }, { x: -44, z: -58, width: 8, height: 1.6 },
+    { x: -3.5, z: -68, width: 13, height: 2.6 }, { x: -60, z: -50, width: 9, height: 1.8 },
+];
+const ISLAND_SIZE = { width: 11, height: 2 };
+
+const COAST_LUCK = 0xC0A57;
+
+group.add(...apart(() => [farOff('islands', islands()), farOff('lighthouse', placed(copyOf('lighthouse'), LIGHTHOUSE))], dice(COAST_LUCK)));
+
+// Every other one is turned round, so that no two in a row look alike.
+function islands()
+{
+    const all = new Group();
+
+    for (const [i, { x, z, width, height }] of ISLANDS.entries())
     {
-        const band = new Mesh(new CylinderGeometry(0.62 - i * 0.07, 0.68 - i * 0.07, 0.9, 8), new MeshLambertMaterial({ color: i % 2 ? 0xC0392B : 0xF4F1EA }));
-        band.position.y = 0.45 + i * 0.9;
-        tower.add(band);
+        const island = placed(copyOf('farIsland'), { x, y: 0, z, turn: i % 2 * Math.PI });
+        island.scale.set(width / ISLAND_SIZE.width, height / ISLAND_SIZE.height, width / ISLAND_SIZE.width);
+        all.add(island);
     }
 
-    const cap = new Mesh(new ConeGeometry(0.5, 0.6, 8), new MeshLambertMaterial({ color: 0x2B2F36 }));
-    cap.position.y = 4.15;
-    tower.add(cap);
-    lamp.position.set(0, 3.75, 0);
-    lamp.scale.setScalar(2.4);
-    tower.add(lamp);
-    group.add(tower);
-});
+    return all;
+}
+
+function farOff(name: string, models: Object3D)
+{
+    const whole = joined(new Group().add(models));
+    whole.name = name;
+
+    for (const mesh of meshesOf(whole))
+    {
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+    }
+
+    return whole;
+}
 
 const moonTex = canvasTex(128, 128, (context, width, height) =>
 {
@@ -163,15 +160,16 @@ let nightAt = 0;
 export function nightSky(factor: number)
 {
     nightAt = factor;
+    moonlight.value = factor;
     (moon.material).opacity = factor;
     (stars.material).opacity = 0.85 * factor;
-    backdropNight(factor);
+    skyNight(factor);
 }
 
 export function updHorizon(dt: number)
 {
     clock += dt;
-    updBackdrop(clock);
+    updGulls(clock);
     // a beam sweeping round once every six seconds: bright as it faces this way, faint the rest of the turn
     const turn = (clock / 6) % 1;
     const face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);

@@ -51,9 +51,9 @@ const pectoralGeo = flat([[0, 0], [-0.2, 0.05], [-0.16, -0.03]]);
 const eyeGeo      = new SphereGeometry(0.035, 10, 8);
 const pupilGeo    = new SphereGeometry(0.02, 8, 6);
 
-export const bodyMat = new MeshLambertMaterial({ vertexColors: true });
-const finMat         = new MeshLambertMaterial({ color: FIN, side: DoubleSide });
-const goldMat        = new MeshLambertMaterial({ color: GOLD, side: DoubleSide });
+const bodyMat = new MeshLambertMaterial({ vertexColors: true });
+const finMat  = new MeshLambertMaterial({ color: FIN, side: DoubleSide });
+const goldMat = new MeshLambertMaterial({ color: GOLD, side: DoubleSide });
 
 export const FISH_LEN = 0.63 + 0.62 + 0.22;
 

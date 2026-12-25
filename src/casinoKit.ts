@@ -1,13 +1,15 @@
-import { CylinderGeometry, Group, MeshLambertMaterial, Sprite, SpriteMaterial, Vector3, type Object3D } from 'three';
-import { quietly } from './kit';
+import { Group, Sprite, SpriteMaterial, Vector3, type Object3D } from 'three';
+import { apart, dice } from './kit';
 import { stage } from './layout';
-import { camera, canvasTex, FONT, mesh, rr } from './render';
+import { placed } from './models/places';
+import { copyIn, copyOf, joined, meshesOf } from './models';
+import { camera, canvasTex, FONT, rr } from './render';
 import { besideView, tableRoom, topOfView } from './ui';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 import { easeOut } from './ecs/ease';
 import { CHIPS } from './ecs/yachtPlan';
-import { CHIP_STACK_KINDS_LENGTH, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
+import { CHIP_STACK_KINDS_LENGTH, SETTLE_TWEENS_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
 
 export { visits, losses, type TableView, gamePad, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
 
@@ -238,50 +240,13 @@ export function settleTweens()
 }
 
 // ---------- chips on the felt ----------
-const CHIP_COLORS = [0xC8323F, 0x22874A, 0x1F2A33, 0x6A3FA0];
-const CHIP_R      = 0.055;
+const CHIP_PAINTS = ['', 'green', 'black', 'purple'];
 const CHIP_H      = 0.013;
-const chipGeo     = new CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 20);
-const chipMats    = new Map<number, MeshLambertMaterial[]>();
+const CHIP_TWIST  = 0.7;
+const CHIP_ASIDE  = 0.004;
+const chipLuck    = dice(0xC41B5);
 
-function chipMat(color: number)
-{
-    let material = chipMats.get(color);
-
-    if (material)
-    {
-        return material;
-    }
-
-    const css  = '#' + color.toString(16).padStart(6, '0');
-    const side = canvasTex(64, 8, (context, width2, height2) =>
-    {
-        context.fillStyle = css;
-        context.fillRect(0, 0, width2, height2);
-        context.fillStyle = '#FFF8EC';
-
-        for (let i = 0; i < SIDE_STEP_COUNT; i++)
-        {
-            context.fillRect(i * width2 / 6 + 2, 0, 5, height2);
-        }
-    });
-    const top = canvasTex(64, 64, (context, width2) =>
-    {
-        context.fillStyle = css;
-        context.fillRect(0, 0, width2, width2);
-        context.strokeStyle = '#FFF8EC';
-        context.lineWidth = 5;
-        context.setLineDash([7, 6]);
-        context.beginPath();
-        context.arc(width2 / 2, width2 / 2, width2 * 0.36, 0, Math.PI * 2);
-        context.stroke();
-    });
-    const face = new MeshLambertMaterial({ map: top.tex });
-    material = [new MeshLambertMaterial({ map: side.tex }), face, face];
-    chipMats.set(color, material);
-
-    return material;
-}
+const chipOf = (kind: number) => CHIP_PAINTS[kind] ? copyIn('casinoChip', CHIP_PAINTS[kind]) : copyOf('casinoChip');
 
 export function chipStack(amount: number)
 {
@@ -303,18 +268,30 @@ export function chipStack(amount: number)
         kinds.push(0);
     }
 
-    return quietly(() =>
-    {
-        const group = new Group();
-        kinds.forEach((i, j) =>
-        {
-            const mesh2 = mesh({ geo: chipGeo, material: chipMat(CHIP_COLORS[i]), x: (j % 2) * 0.004, y: CHIP_H / 2 + j * CHIP_H, z: 0, cast: true });
-            mesh2.rotation.y = j * 0.7;
-            group.add(mesh2);
-        });
+    return apart(() => piledUp(kinds), chipLuck);
+}
 
-        return group;
-    });
+function piledUp(kinds: number[])
+{
+    const pile = new Group();
+
+    for (const [i, kind] of kinds.entries())
+    {
+        pile.add(placed(chipOf(kind), { x: (i % 2) * CHIP_ASIDE, y: i * CHIP_H, z: 0, turn: i * CHIP_TWIST }));
+    }
+
+    const stack = joined(pile);
+    stack.addEventListener('removed', () => dropShapes(stack));
+
+    return stack;
+}
+
+function dropShapes(stack: Group)
+{
+    for (const { geometry } of meshesOf(stack))
+    {
+        geometry.dispose();
+    }
 }
 
 export function badge(on: Object3D)

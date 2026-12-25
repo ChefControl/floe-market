@@ -1,10 +1,10 @@
 // How the presents at her door pile up: against the wall first, highest in the middle. The same pile every time.
 import { FY, HOUSE_PATH_Z } from './floorPlan';
+import { HER_WALL } from './home';
 import type { Box } from './obstacles';
 
-const WALL = 24.4;
 const CELL = 0.3;
-const COLS = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL);
+const COLS = [0, 1, 2, 3, 4].map(i => HER_WALL - 0.2 - i * CELL);
 const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL);
 
 // Where the pile's highest, and how tall it may get.
@@ -25,7 +25,7 @@ export interface GiftPile {
     covers:  { x0: number; z0: number; z1: number };
 }
 
-export const newPile = (): GiftPile => ({ gifts: [], heights: COLS.map(() => ROWS.map(() => 0)), seen: 0, covers: { x0: WALL, z0: Infinity, z1: -Infinity } });
+export const newPile = (): GiftPile => ({ gifts: [], heights: COLS.map(() => ROWS.map(() => 0)), seen: 0, covers: { x0: HER_WALL, z0: Infinity, z1: -Infinity } });
 
 // Up to the eaves there's no room for another, and the rest only count.
 export function pileUp(pile: GiftPile, given: number)
@@ -85,5 +85,5 @@ function putDown({ gifts, heights, seen, covers }: GiftPile, { col, row }: { col
 
 export function pileBoxes({ gifts, covers: { x0, z0, z1 } }: GiftPile): Box[]
 {
-    return gifts.length ? [{ x: (x0 + WALL) / 2, z: (z0 + z1) / 2, hx: (WALL - x0) / 2 + ROOM, hz: (z1 - z0) / 2 + ROOM }] : [];
+    return gifts.length ? [{ x: (x0 + HER_WALL) / 2, z: (z0 + z1) / 2, hx: (HER_WALL - x0) / 2 + ROOM, hz: (z1 - z0) / 2 + ROOM }] : [];
 }

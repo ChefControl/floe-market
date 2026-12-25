@@ -1,13 +1,14 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
 import type { Goods } from './ecs/goods';
-import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
+import { type FishLook, newTuna } from './dock/fishing';
+import { type BufferGeometry, Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
-import { bodyMat, newFish } from './fishModel';
+import { clearMarks, fishMarks, markFish, showMarks } from './sea/fishMarks';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
-import { PIER } from './layout';
+import { casinoBoat, PIER, SHIP } from './layout';
 import type { Turret } from './machines';
 import { player } from './player';
 import { G, mat, mesh, scene } from './render';
@@ -16,6 +17,7 @@ import { cast, chop, flop, splash } from './sfx';
 import { simulation } from './simulation';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
 import { FY, type XZ } from './util';
+import { gapToYacht, placeYacht, smooth } from './casino/yachtWay';
 
 const LINE_FLOOR_X_THRESHOLD = 7.6;
 const DRAW_OTHER_THRESHOLD   = 0.7;
@@ -25,6 +27,11 @@ const SWIM_BOB = 0.03;
 const DIP_Y    = -0.16;
 const DIP_NEAR = 1.0;
 
+// How far fish dive to pass under the yacht, back fin and all, and how far from her they're down there and start to dive.
+const HULL_DIVE = -0.54;
+const HULL_NEAR = 1.2;
+const HULL_FAR  = 2.2;
+
 const DRIPS_UNTIL = 0.55;
 const DRIP_EVERY  = 0.045;
 const SETTLES_IN  = 0.26;
@@ -33,9 +40,11 @@ const SETTLES_IN  = 0.26;
 const WIND = 0.2;
 
 interface FishView {
+    look: FishLook;
     fish: Fish;
     g:    Group;
-    body: Mesh;
+    // All of it, within `g`: it sinks to pass under the yacht, while lines and the harpoon keep to `g`.
+    body: Group;
     tail: Group;
     // How deep it has dived, from 0 to 1, to swim under the pier.
     dive: number;
@@ -71,12 +80,17 @@ export const filletsInProgress = () => filletsComing(fishing);
 export const pileHasRoom       = () => pileTakesAFish(fishing);
 
 const views = new Map<Fish, FishView>();
+const marks = fishMarks(fishing.fish.length);
 
 export const viewOf = (fish: Fish) => views.get(fish)!;
 
+const yacht = { x: SHIP.x, z: SHIP.z, turn: 0 };
+
 for (const fish of fishing.fish)
 {
-    const view: FishView = { ...newFish(), fish, dive: 0, away: false };
+    const tuna           = newTuna();
+    const view: FishView = { ...tuna, body: apart(() => new Group().add(...tuna.g.children), dice(0xD1FE)), fish, dive: 0, away: false };
+    view.g.add(view.body);
     scene.add(view.g);
     swimUp(view);
     views.set(fish, view);
@@ -84,19 +98,16 @@ for (const fish of fishing.fish)
 
 function swimUp(view: FishView)
 {
-    const { fish, g: group, body } = view;
+    const { fish, g: group } = view;
     group.position.set(fish.x, SWIM_Y, fish.z);
     group.scale.setScalar(1);
     group.rotation.set(0, 0, 0);
     group.visible = true;
+    view.body.position.y = depthUnderYacht(fish);
     view.dive = underDeck(fish) ? 1 : 0;
     view.away = false;
     // whole again, after being chopped
-    body.material = bodyMat;
-    group.children.forEach(object =>
-    {
-        object.visible = true;
-    });
+    view.look.whole();
 }
 
 function underDeck(at: XZ)
@@ -108,8 +119,28 @@ function underDeck(at: XZ)
     return near({ x0, x1, z0: arm.z0, z1: edge }) || near({ x0: arm.x0, x1, z0: arm.z0, z1: arm.z1 });
 }
 
+// How far down a fish goes to pass under the yacht, wherever she is on her way in.
+function depthUnderYacht(fish: XZ)
+{
+    if (!casinoBoat.open)
+    {
+        return 0;
+    }
+
+    const near = (HULL_FAR - gapToYacht(yacht, fish)) / (HULL_FAR - HULL_NEAR);
+
+    return HULL_DIVE * smooth(Math.max(0, Math.min(1, near)));
+}
+
 export function drawFish(dt: number)
 {
+    if (casinoBoat.open)
+    {
+        placeYacht(yacht, casinoBoat.docked ? Infinity : simulation.casino.sailed);
+    }
+
+    clearMarks(marks);
+
     for (const view of views.values())
     {
         if (view.fish.state !== 'swim')
@@ -124,8 +155,11 @@ export function drawFish(dt: number)
         else
         {
             drawSwimming(view, simulation.clock.time, dt);
+            markFish(marks, view.fish, 1 - Math.max(view.dive, view.body.position.y / HULL_DIVE));
         }
     }
+
+    showMarks(marks);
 }
 
 function drawSwimming(view: FishView, time: number, dt: number)
@@ -134,6 +168,7 @@ function drawSwimming(view: FishView, time: number, dt: number)
     view.dive += ((underDeck(fish) ? 1 : 0) - view.dive) * Math.min(1, dt * 5);
     group.position.set(fish.x, SWIM_Y + (DIP_Y - SWIM_Y) * view.dive + Math.sin(time * 3 + fish.speed * 7) * SWIM_BOB, fish.z);
     group.rotation.y = -fish.h;
+    view.body.position.y = depthUnderYacht(fish);
     tail.rotation.y = Math.sin(time * 12 + fish.speed * 5) * 0.45;
 }
 
@@ -314,6 +349,7 @@ function fly(view: CatchView, flown: number, dt: number)
     const turn = flown * flown * (3 - 2 * flown);
     group.rotation.set(0, view.yaw * (1 - turn), turn * Math.PI * 2);
     tail.rotation.y = Math.sin(hooked.t * 38) * 0.6 * (1 - flown * 0.6);
+    view.f.look.turn(turn);
     view.drip -= dt;
 
     if (flown < DRIPS_UNTIL && view.drip <= 0)
@@ -329,6 +365,7 @@ function leaveWater(view: CatchView)
 {
     const { position, rotation } = view.f.g;
     view.airborne = true;
+    view.f.body.position.y = 0;
     view.start.copy(position);
     view.yaw = wrap(rotation.y);
     splash(position);
@@ -342,6 +379,7 @@ function land({ f: fish, rope, line }: CatchView)
     line?.done();
     fish.g.rotation.set(0, 0, 0);
     fish.tail.rotation.y = 0;
+    fish.look.turn(1);
     flop(chopTop);
     dripFx(chopTop);
     landed.push({ f: fish, t: 0 });
@@ -379,34 +417,25 @@ export function drawHarpoon(dt: number)
 
 // ---------- the chopping block ----------
 const cutPlane   = new Plane(new Vector3(1, 0, 0), Infinity);
-const choppedMat = bodyMat.clone();
-choppedMat.clippingPlanes = [cutPlane];
-
 const chipOrigin = new Vector3();
 
 function layOnBlock(fish: Fish)
 {
-    const { g: group, body } = viewOf(fish);
+    const { g: group, look } = viewOf(fish);
     group.position.copy(chopTop);
     group.rotation.set(0, 0, 0);
     cutPlane.constant = Infinity;
-    body.material = choppedMat;
+    look.turn(1);
+    look.slice(cutPlane);
 }
 
 function drawCut(cut: number, fillet: Goods)
 {
-    const x                  = chopTop.x + CUTS[cut];
-    const { g: group, body } = viewOf(fishing.block.fish!);
+    const x = chopTop.x + CUTS[cut];
     chop(CHOP, cut);
     chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
     cutPlane.constant = -x;
-    group.children.forEach(object =>
-    {
-        if (object !== body)
-        {
-            object.visible = object.position.x > CUTS[cut];
-        }
-    });
+    viewOf(fishing.block.fish!).look.cutTo(CUTS[cut]);
     const model = newFillet();
     model.position.set(x - 0.15, chopTop.y, CHOP.z);
     pile.show(fillet, model);

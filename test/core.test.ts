@@ -6,7 +6,8 @@ import { animPerson, makeSled, Person } from '../src/characters';
 import { labelCargo } from '../src/cargo';
 import { moveFlights } from '../src/ecs/goods';
 import { carrySlot, drawGoods, fly, Holder, updArcs } from '../src/holder';
-import { painted, scene } from '../src/render';
+import { peoplePaint } from '../src/models/people';
+import { scene } from '../src/render';
 import { addStock, simulation } from '../src/simulation';
 import { amount, d2xz, fwd, money, pick, price, rand, randi, V } from '../src/util';
 
@@ -159,12 +160,12 @@ describe('characters', () =>
         expect(person.arms[0].rotation.x).toBe(-1.25);
     });
 
-    const drawn = (object: Object3D, skip: (object2: Object3D) => boolean = () => false) =>
+    const drawn = (object: Object3D) =>
     {
         const out: Mesh[] = [];
         object.traverseVisible(object2 =>
         {
-            if (object2 instanceof Mesh && !skip(object2))
+            if (object2 instanceof Mesh)
             {
                 out.push(object2);
             }
@@ -183,7 +184,7 @@ describe('characters', () =>
         const [one] = drawn(person);
         expect(one).toBeInstanceOf(SkinnedMesh);
         expect(one.parent).toBe(person.body);
-        expect([one.material, one.castShadow]).toEqual([painted, true]);
+        expect([one.material, one.castShadow]).toEqual([peoplePaint, true]);
         const twin = () => drawn(new Person(0x123456, 'parka', person.style))[0].geometry;
         expect(twin()).toBe(twin());
         const winter = one.geometry;
@@ -200,7 +201,7 @@ describe('characters', () =>
     {
         const person = new Person(0x123456, 'fancy').standStill();
         expect(drawn(person)).toHaveLength(6);
-        expect(drawn(person).every(mesh => !(mesh instanceof SkinnedMesh) && mesh.material === painted)).toBe(true);
+        expect(drawn(person).every(mesh => !(mesh instanceof SkinnedMesh) && mesh.material === peoplePaint)).toBe(true);
         // the body casts a shadow; the head and eyes never have
         const [shell, trim] = drawn(person).filter(mesh => mesh.parent === person.body);
         expect([shell.castShadow, trim.castShadow]).toEqual([true, false]);
@@ -218,131 +219,11 @@ describe('characters', () =>
         }
     });
 
-    const ofSled = (object: Object3D) => drawn(object, object2 =>
-    {
-        for (let point: Object3D | null = object2; point; point = point.parent)
-        {
-            if (point instanceof Person)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    });
-
-    it('draws a sled in one mesh and its windscreen, shared with every sled of its colour, on either setting', async () =>
-    {
-        const { choose } = await import('../src/graphics');
-
-        for (const other2 of ['high', 'low'] as const)
-        {
-            choose(other2);
-            const one   = makeSled(1, 2);
-            const two   = makeSled(1, 4);
-            const other = makeSled(3, 4);
-            expect(ofSled(one)).toHaveLength(2);
-            expect(ofSled(two).map(mesh => mesh.geometry)).toEqual(ofSled(one).map(mesh => mesh.geometry));
-
-            // (another colour's body is its own; the windscreen's shared by all)
-            const collectFilter = () =>
-            {
-                const result = [];
-
-                for (const geometry2 of ofSled(other).map(mesh => mesh.geometry))
-                {
-                    if (ofSled(one).some(mesh => mesh.geometry === geometry2))
-                    {
-                        result.push(geometry2);
-                    }
-                }
-
-                return result;
-            };
-
-            expect(collectFilter()).toHaveLength(1);
-        }
-
-        choose('high');
-    });
-
-    it('casts a sled\'s shadow as it did: on Low its hull, nose and tyres, after the rest; on High all of it', async () =>
-    {
-        const { choose }    = await import('../src/graphics');
-        const { setSeason } = await import('../src/season');
-        const body          = (object: Object3D) => ofSled(object).find(mesh => mesh.material === painted)!;
-        choose('low');
-        let low = body(makeSled(0xff0000, 0x00ff00));
-        // winter: the hull and the nose cast, the skis and the seat don't
-        const own = low.geometry.drawRange.count;
-        expect(low.userData.shadowFrom).toBe(own);
-        expect(low.geometry.index!.count).toBe(own + 2 * 36);
-        low.onBeforeShadow(null!, null!, null!, null!, low.geometry, null!, null!);
-        expect([low.geometry.drawRange.start, low.geometry.drawRange.count]).toEqual([own, Infinity]);
-        low.onAfterShadow(null!, null!, null!, null!, low.geometry, null!, null!);
-        expect([low.geometry.drawRange.start, low.geometry.drawRange.count]).toEqual([0, own]);
-        setSeason({ index: 2 });
-        low = body(makeSled(0xff0000, 0x00ff00));
-        // the rest of the year: the four tyres cast too
-        expect(low.geometry.index!.count - low.userData.shadowFrom).toBeGreaterThan(2 * 36 + 4 * 100);
-        setSeason({ index: 0 });
-        choose('high');
-        const high = body(makeSled(0xff0000, 0x00ff00));
-        expect([high.castShadow, high.userData.shadowFrom, high.geometry.drawRange.count]).toEqual([true, undefined, Infinity]);
-        // its bodywork painted the sled's colour (white paint, in red)
-        const col = high.geometry.attributes.color.array;
-        let red   = 0;
-
-        for (let i = 0; i < col.length; i += 3)
-        {
-            if (col[i] === 255 && col[i + 1] === 0 && col[i + 2] === 0)
-            {
-                red++;
-            }
-        }
-
-        expect(red).toBeGreaterThan(50);
-    });
-
     it('builds a sled with a driver', () =>
     {
         const sled   = makeSled(0xff0000, 0x00ff00);
         const driver = sled.children.find(object => object instanceof Person) as Person;
         expect(driver.arms[0].rotation.x).toBe(-1.1);
-    });
-
-    it('runs a sled on skis in winter and on wheels the rest of the year', async () =>
-    {
-        const { scene }     = await import('../src/render');
-        const { setSeason } = await import('../src/season');
-        const sled          = makeSled(0xff0000, 0x00ff00);
-        scene.add(sled);
-
-        const bodies = () =>
-        {
-            const mesh: Mesh[] = [];
-            sled.traverse(object =>
-            {
-                if (object instanceof Mesh && object.userData.bySeason)
-                {
-                    mesh.push(object);
-                }
-            });
-
-            return mesh;
-        };
-
-        expect(bodies()).toHaveLength(2);
-        const winter = bodies().map(mesh => mesh.geometry);
-        const sizes  = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
-        const onSkis = sizes();
-        setSeason({ index: 2 });
-        expect(bodies().map(mesh => mesh.geometry).some(geometry2 => winter.includes(geometry2))).toBe(false);
-        // four wheels with their hubs are more than two skis
-        expect(sizes().every((count2, i) => count2 > onSkis[i])).toBe(true);
-        setSeason({ index: 0 });
-        expect(bodies().map(mesh => mesh.geometry)).toEqual(winter);
-        scene.remove(sled);
     });
 
     it('stacks carried items in front of the carrier', () =>

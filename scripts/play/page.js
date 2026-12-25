@@ -34,6 +34,7 @@
         const { player, places }   = game;
         const { fight }            = game.cellar;
         const { inCustomersHands } = await load('ecs/marketSave.ts');
+        const { countPrints }      = await load('ground/treads.ts');
 
         return {
             stage:         places.stage.n, down:          places.level.down, money:         game.wallet.money, inFlight:      game.wallet.inFlight, seconds:       round(game.clock.time),
@@ -41,7 +42,7 @@
             arms:          goodsIn(game.hands.arms), stores:        allGoods(game.stores), tills:         cashOf(game.tills), withCustomers: inCustomersHands(game.trade.counters.counter),
             reviews:       game.reviews.length, owned:         ownedUpgrades(game.upgrades),
             fight:         { beaten: fight.beaten, phase: fight.bout.phase, t: round(fight.bout.t), win: fight.bout.win, rush: fight.rush && { boss: fight.rush.boss, turned: fight.rush.turned, done: fight.rush.done, win: fight.rush.win } },
-            showing:       panelsShowing(), errors:        window.floeErrors ?? ['not recording'],
+            prints:        countPrints(), showing:       panelsShowing(), errors:        window.floeErrors ?? ['not recording'],
         };
     }
 

@@ -2,6 +2,7 @@
 import { Box3, type Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGame } from './helpers';
+import { meshes } from './scenery';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const saved       = () => JSON.parse(localStorage.getItem('floe-market-v1')!);
@@ -58,6 +59,17 @@ describe('presents for her', () =>
         expect(top).toBeLessThan(2.7); // the eaves
         expect(await height(5000)).toBe(top);
     }, 30_000); // 10.9 s of 15 on CI under coverage
+
+    it('ties a bow only on the top present of each stack', async () =>
+    {
+        const { g, presents } = await atHerDoor({ presents: 2000 });
+        const pile            = meshes(g.render.scene).find(mesh => mesh.geometry.attributes.color && mesh.geometry.attributes.uv && new Box3().setFromObject(mesh).min.x > 22)!;
+        const stacks          = presents.pile.heights.flat().length;
+        const pieces          = pile.geometry.attributes.position.count / 3; // without the models each piece is one triangle
+        expect(pieces).toBe(presents.pile.gifts.length * 2 + stacks);
+        // and no paper is lighter than white
+        expect(Math.max(...pile.geometry.attributes.color.array)).toBeLessThanOrEqual(1);
+    });
 
     it("doesn't rebuild a full pile for presents that only get counted", async () =>
     {

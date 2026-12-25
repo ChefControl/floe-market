@@ -6,7 +6,7 @@ import {
 } from 'three';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { painted } from './render';
-import { amount, onBlend, type Swatch } from './season';
+import { amount, capLight, onBlend, SNOWY, type Swatch } from './season';
 
 const RBOX_ANGLE_LIMIT                             = 3;
 const RBOX_THRESHOLD                               = 0.5;
@@ -518,15 +518,23 @@ export function baked({ pieces, cast, material = painted }: { pieces: Piece[]; c
 
     const geometry2 = pack([...pieces, ...shadowOf(pieces)]);
     const own       = pack.count(pieces);
-    geometry2.setDrawRange(0, own);
-    const mesh3 = new Mesh(geometry2, material);
-    mesh3.castShadow = mesh3.receiveShadow = true;
+    const mesh3     = new Mesh(geometry2, material);
+    mesh3.receiveShadow = true;
     mesh3.userData.baked = true;
-    mesh3.userData.shadowFrom = own; // where its shadow's copy starts (batch.ts keeps it when it merges this)
-    mesh3.onBeforeShadow = () => geometry2.setDrawRange(own, Infinity);
-    mesh3.onAfterShadow = () => geometry2.setDrawRange(0, own);
+    castFromRest(mesh3, own);
 
     return mesh3;
+}
+
+// Draws the first `own` corners of its shape, and throws its shadow from the plainer shape after them.
+export function castFromRest(mesh2: Mesh, own: number)
+{
+    const { geometry } = mesh2;
+    geometry.setDrawRange(0, own);
+    mesh2.castShadow = true;
+    mesh2.userData.shadowFrom = own; // where its shadow's copy starts (batch.ts keeps it when it merges this)
+    mesh2.onBeforeShadow = () => geometry.setDrawRange(own, Infinity);
+    mesh2.onAfterShadow = () => geometry.setDrawRange(0, own);
 }
 
 type V3 = [x: number, y: number, z: number];
@@ -597,6 +605,16 @@ export function detail(low: Object3D | null, high: Object3D | null)
     onQuality(show);
 }
 
+// Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any).
+export function high(to: Object3D, build: () => Object3D, low?: Object3D | null)
+{
+    const object = quietly(build);
+    to.add(object);
+    detail(low ?? null, object);
+
+    return object;
+}
+
 let nothing: BufferGeometry | undefined;
 
 export function letGo(high: Object3D)
@@ -643,6 +661,12 @@ export function seasonLayer(mesh2: Mesh, swatch: Swatch)
 
     mesh2.material = material;
 
+    return fadeWithSeasons(mesh2, material, swatch);
+}
+
+// Shows a mesh as far as `swatch` says for the season. Its material is its own, or shared with what fades the same way.
+export function fadeWithSeasons(mesh2: Mesh, material: Material, swatch: Swatch)
+{
     const show = () =>
     {
         const first = amount(swatch);
@@ -655,6 +679,15 @@ export function seasonLayer(mesh2: Mesh, swatch: Swatch)
     onBlend(show);
 
     return mesh2;
+}
+
+// Snow on something: there in winter only, and as cool in the evening as the snow on the ground.
+export function snowLayer(snow: Mesh)
+{
+    const layer = seasonLayer(snow, SNOWY);
+    (layer.material as MeshLambertMaterial).color = capLight;
+
+    return layer;
 }
 
 export { kitShapes as K };
