@@ -1,66 +1,22 @@
-import { Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
-import { apart, detail, dice, jitter, quietly, seasonLayer } from './kit';
+import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, type Vector3 } from 'three';
+import { apart, dice, high, quietly, seasonLayer } from './kit';
 import { BAY, PIER } from './layout';
-import { FLOES, scatter } from './props';
-import { canvasTex, G, mesh, scene } from './render';
+import { addFloes, rockFloes } from './floes';
+import { scatter } from './props';
+import { canvasTex, scene } from './render';
 import { floorOf, pilings, type Post } from './dockBoards';
-import { standing } from './dockPlaces';
-import { cloudShadows, foamRing, foamStrip, seaGeometry, seaMaterial, updSea } from './sea';
-import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season';
-import { FY, rand } from './util';
+import { standing } from './modelPlaces';
+import { cloudShadows, foamRing, foamStrip, SEA_Y, seaGeometry, seaMaterial, updSea } from './sea';
+import type { Swatch } from './season';
+import { FY } from './util';
+import './ground';
 
-export { FLOE_SIZE } from './season';
-const CANVAS_TEX_STEP_COUNT         = 8;
-const ANGLE_STEP_COUNT              = 70;
-const ANGLE_STEP_COUNT_2            = 420;
-const WORLD_SCALE_COUNT             = 9;
-const WORLD_FACTOR_THRESHOLD        = 0.01;
-const WORLD_X_THRESHOLD             = 7.5;
-export const WORLD_Z_LIMIT          = 8;
-export const WORLD_Z_THRESHOLD      = 1.3;
-export const WORLD_X_THRESHOLD_2    = 7.9;
-export const WORLD_X_THRESHOLD_3    = 1.7;
-export const WORLD_X_THRESHOLD_4    = 4.3;
-export const WORLD_Z_THRESHOLD_2    = 7.6;
-export const WORLD_THRESHOLD        = 0.5;
-export const GAP_Z_THRESHOLD        = 0.3;
-export const GROUP_Z_THRESHOLD      = 1.3;
-export const ROAD_Z_LIMIT           = 64;
-export const MESH_STEP_COUNT        = 3;
-export const HOUSE_PATH_X_THRESHOLD = 8.2;
-export const TREE_OK_X_THRESHOLD    = 8.8;
-export const TREE_OK_Z_THRESHOLD    = 8.8;
-export const TREE_OK_X_THRESHOLD_2  = 8.2;
-export const TREE_OK_X_THRESHOLD_3  = 11.4;
-export const TREE_OK_X_THRESHOLD_4  = 8.6;
-export const TREE_OK_Z_THRESHOLD_2  = 8.4;
-export const TREE_OK_Z_LIMIT        = 20;
-export const TREE_OK_X_THRESHOLD_5  = 13.2;
-export const TREE_OK_Z_THRESHOLD_3  = 0.5;
-export const TREE_OK_Z_THRESHOLD_4  = 23.4;
-export const TREE_OK_X_THRESHOLD_6  = 12.6;
-export const TREE_OK_X_THRESHOLD_7  = 15.8;
-export const TREE_OK_X_LIMIT        = 3;
-export const TREE_OK_Z_LIMIT_2      = 46;
-export const TREE_OK_Z_THRESHOLD_5  = 13.4;
-export const WORLD_TREE_SPOTS_COUNT = 900;
-export const WORLD_PLACED_LIMIT     = 96;
-export const WORLD_STEP_COUNT       = 40;
-const POST_FOOT                     = -0.3;
-const POST_TALL                     = 0.52;
-export const SNOWY: Swatch          = [1, 0, 0, 0];
-const FALLEN: Swatch                = [0, 0, 0, 1];
-const PETALS: Swatch                = [0, 1, 0, 0];
-
-// Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any).
-export function high(to: Object3D, build: () => Object3D, low?: Object3D | null)
-{
-    const object = quietly(build);
-    to.add(object);
-    detail(low ?? null, object);
-
-    return object;
-}
+const CANVAS_TEX_STEP_COUNT = 8;
+const WORLD_X_THRESHOLD     = 7.5;
+const POST_FOOT             = -0.3;
+const POST_TALL             = 0.52;
+const FALLEN: Swatch        = [0, 0, 0, 1];
+const PETALS: Swatch        = [0, 1, 0, 0];
 
 // ---------- textures ----------
 export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number })
@@ -91,108 +47,6 @@ const waterTex = canvasTex(4, 256, (context, width, height) =>
     context.fillStyle = canvasGradient;
     context.fillRect(0, 0, width, height);
 });
-const ground = mesh({ geo: new PlaneGeometry(220, 220, 55, 55), material: seasonal(PAL.ground) });
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.02;
-scene.add(ground);
-const GROUND_TILE = 11;
-apart(() =>
-{
-    const roll  = dice(0x6A0D);
-    const angle = canvasTex(256, 256, (context, width, height) =>
-    {
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, width, height);
-
-        // (each mark drawn again across the edges it runs over, so the tile meets itself)
-        const wrap = ({ x, y, radius, callback }: { x: number; y: number; radius: number; callback: (x: number, y: number) => void }) =>
-        {
-            for (const dx of [-width, 0, width])
-            {
-                for (const dy of [-height, 0, height])
-                {
-                    if (x + dx > -radius && x + dx < width + radius && y + dy > -radius && y + dy < height + radius)
-                    {
-                        callback(x + dx, y + dy);
-                    }
-                }
-            }
-        };
-
-        for (let i = 0; i < ANGLE_STEP_COUNT; i++)
-        {
-            const x      = roll() * width;
-            const y      = roll() * height;
-            const radius = 8 + roll() * 26;
-            const first  = 0.025 + roll() * 0.04;
-            wrap({ x, y, radius, callback: (px, py) =>
-            {
-                const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
-                canvasGradient.addColorStop(0, `rgba(70,62,40,${first})`);
-                canvasGradient.addColorStop(1, 'rgba(70,62,40,0)');
-                context.fillStyle = canvasGradient;
-                context.beginPath();
-                context.arc(px, py, radius, 0, Math.PI * 2);
-                context.fill();
-            } });
-        }
-
-        // tufts: short strokes leaning this way and that
-        context.lineCap = 'round';
-
-        for (let i = 0; i < ANGLE_STEP_COUNT_2; i++)
-        {
-            const x    = roll() * width;
-            const y    = roll() * height;
-            const left = 2 + roll() * 4;
-            const lean = (roll() - 0.5) * 1.2;
-            context.strokeStyle = `rgba(40,58,30,${0.05 + roll() * 0.08})`;
-            context.lineWidth = 1 + roll();
-            wrap({ x, y, radius:   6, callback: (px, py) =>
-            {
-                context.beginPath();
-                context.moveTo(px, py);
-                context.lineTo(px + Math.sin(lean) * left, py - Math.cos(lean) * left);
-                context.stroke();
-            } });
-        }
-    });
-    angle.tex.wrapS = angle.tex.wrapT = RepeatWrapping;
-    angle.tex.repeat.set(220 / GROUND_TILE, 220 / GROUND_TILE);
-    angle.tex.anisotropy = 4;
-    const material2 = ground.material as MeshLambertMaterial;
-    material2.map = angle.tex;
-    material2.vertexColors = true;
-    // the broad drifts: a coarse grid of heights, smoothed, as how light or dark the ground is at each corner
-    const geo           = ground.geometry;
-    const pos           = geo.attributes.position;
-    const count2        = 12;
-    const grid          = Array.from({ length: (count2 + 1) ** 2 }, () => roll());
-    const at            = (i: number, j: number) => grid[Math.min(count2, i) * (count2 + 1) + Math.min(count2, j)];
-    const col: number[] = [];
-
-    addPos();
-
-    geo.setAttribute('color', new Float32BufferAttribute(col, 3));
-
-    function addPos()
-    {
-        for (let index = 0; index < pos.count; index++)
-        {
-            const progress = (pos.getX(index) / 220 + 0.5) * count2;
-            const width    = (pos.getY(index) / 220 + 0.5) * count2;
-            const i        = Math.floor(progress);
-            const j        = Math.floor(width);
-            const fu       = progress - i;
-            const fw       = width - j;
-            const su       = fu * fu * (3 - 2 * fu);
-            const sw       = fw * fw * (3 - 2 * fw);
-            const factor   = (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sw) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sw;
-            const second   = 0.93 + factor * 0.07;
-            col.push(second, second, second * 0.985);
-        }
-    }
-}, dice(0x6A0E));
 const SEA   = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
 const SHADE = 34;
 
@@ -230,7 +84,6 @@ const sideFoam = new Mesh(new PlaneGeometry(0.35, bayD), foamMat);
 sideFoam.rotation.x = -Math.PI / 2;
 sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 + SEA.z1) / 2);
 flatSea.add(sideFoam);
-const SEA_Y = 0.045;
 
 function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number })
 {
@@ -265,59 +118,11 @@ high(scene, () =>
 
     return group;
 }, flatSea);
-// Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
-const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
-
-for (let i = 0; i < WORLD_SCALE_COUNT; i++)
-{
-    const mesh2 = mesh({ geo: G.cyl, material: 0xFFFFFF, x: rand(-20, 5), y: 0.03, z: rand(-30, -16) });
-    mesh2.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
-    scene.add(mesh2);
-    const item = { m: mesh2, hi: quietly(() => new Group()), ph: rand(0, 6), sx: mesh2.scale.x, sz: mesh2.scale.z };
-    high(scene, () =>
-    {
-    // the outer group shows on High, the inner one melts away with the seasons
-        const group = new Group();
-        group.position.copy(mesh2.position);
-        group.rotation.y = jitter(0, 6);
-        const ice = FLOES[i % FLOES.length].mesh({ cast: false });
-        ice.scale.set(item.sx, 1, item.sz);
-        const ring = foamRing(Math.max(item.sx, item.sz) * 1.05);
-        ring.position.y = 0.03;
-        item.hi.add(ice, ring);
-        group.add(item.hi);
-
-        return group;
-    }, mesh2);
-    floes.push(item);
-}
-
-// the floes melt away by summer and start to form again in autumn (season.ts FLOE_SIZE)
-onBlend(() =>
-{
-    const factor = amount(FLOE_SIZE);
-
-    for (const floe of floes)
-    {
-        floe.m.scale.x = floe.sx * factor;
-        floe.m.scale.z = floe.sz * factor;
-        floe.m.visible = factor > WORLD_FACTOR_THRESHOLD;
-        floe.hi.scale.set(factor, 1, factor);
-        floe.hi.visible = factor > WORLD_FACTOR_THRESHOLD;
-    }
-});
+addFloes();
 
 export function updFloes(time: number, at: Vector3)
 {
-    for (const floe of floes)
-    {
-        const bob = Math.sin(time * 1.3 + floe.ph);
-        floe.m.position.y = 0.03 + bob * 0.03;
-        floe.hi.position.y = SEA_Y + 0.03 + bob * 0.03;
-        floe.hi.rotation.x = Math.sin(time * 0.9 + floe.ph * 2) * 0.05;
-        floe.hi.rotation.z = Math.cos(time * 1.1 + floe.ph) * 0.05;
-    }
-
+    rockFloes(time);
     updSea(time, at);
 }
 

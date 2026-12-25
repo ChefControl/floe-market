@@ -1,5 +1,5 @@
 import { Group, type Material, type Mesh, type Object3D, type Plane } from 'three';
-import { type Finished, copyOf, joined, meshesOf, partOf, pieceOf } from './dockModels';
+import { type Finished, copyOf, joined, meshesOf, partOf, pieceOf } from './models';
 import { quietly } from './kit';
 
 // How a fish is drawn whole, turned onto the block, and sliced.

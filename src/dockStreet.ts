@@ -1,6 +1,6 @@
 import { type Color, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, type Texture } from 'three';
-import { copyOf, type Finished, joined, meshesOf, partOf, pictureOf, pieceOf, tinted, without } from './dockModels';
-import { placed, type Spot, still } from './dockPlaces';
+import { copyIn, copyOf, type Finished, joined, meshesOf, partOf, pieceOf, without } from './models';
+import { placed, type Spot, still } from './modelPlaces';
 import { quietly } from './kit';
 import type { Season } from './season';
 
@@ -9,7 +9,7 @@ export interface Log extends Spot {
     along: 'x' | 'z';
 }
 
-const SLED_PICTURES = new Map([
+const SLED_PAINTS = new Map([
     [0x7A6FF0, 'purple'], [0x3FA37C, 'green'], [0xE85D75, 'pink'], [0x5B8DEF, 'blue'], [0xF08A4B, 'orange'], [0x9B5DE5, 'violet'], [0x2EC4B6, 'teal'],
 ]);
 const WHEELS                  = ['wheelFrontLeft', 'wheelFrontRight', 'wheelBackLeft', 'wheelBackRight'];
@@ -63,13 +63,7 @@ function logAt({ log, i, tied }: { log: Log; i: number; tied: boolean })
 
 export const marketStall = () => quietly(() => copyOf('marketStall'));
 
-export function roadStall()
-{
-    const stall   = marketStall();
-    const picture = pictureOf('marketStall-yellow');
-
-    return picture ? quietly(() => tinted(stall, picture)) : stall;
-}
+export const roadStall = () => quietly(() => copyIn('marketStall', 'yellow'));
 
 export function statueWith(plaque: Texture)
 {
@@ -105,10 +99,10 @@ export function sledOf(colour: number)
 
 function sledIn(colour: number)
 {
-    const picture = pictureOf(`sled-${SLED_PICTURES.get(colour)}`);
-    const model   = picture ? tinted(copyOf('sled'), picture) : copyOf('sled');
-    const sled    = new Group();
-    const wheels  = new Group();
+    const paint  = SLED_PAINTS.get(colour);
+    const model  = paint ? copyIn('sled', paint) : copyOf('sled');
+    const sled   = new Group();
+    const wheels = new Group();
 
     for (const name of WHEELS)
     {

@@ -1,6 +1,6 @@
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
 import { cellar } from './cellar';
-import { copyOf, joined, partOf } from './dockModels';
+import { copyOf, joined, partOf } from './models';
 import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
 import { isTouch } from './hint';

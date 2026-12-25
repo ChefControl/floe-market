@@ -14,7 +14,11 @@ import { bake, bakePainted, canvasTex, G, mesh, scene, type Part } from './rende
 import { drawReels, REELS_PX, slotRow } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
 import { V } from './util';
-import { BAR, BUILD_BAR_PALMS_COUNT, GOLD, HOLD_GLASS_TIP_THRESHOLD, PALMS, ROW, STOOL_X, UPD_POUR_POUR2_T_THRESHOLD, buildRoof, buildSigns, buildWalls, dice, guest, type Fader } from './salonWalls';
+import { BAR, GOLD, PALMS, ROW, STOOL_X, buildRoof, buildSigns, buildWalls, dice, guest, type Fader } from './salonWalls';
+
+const PALM_LEAVES = 7;
+const LEANS_BACK  = 0.5;
+const PICKED_UP   = 0.05;
 
 export const salonGuestsState = {
     get salon()
@@ -85,7 +89,7 @@ function buildBar(group: Group)
             palms.push({ geo: G.cyl, at: [px, UPPER + 0.1, pz], scale: [0.11, 0.2, 0.11], c: GOLD });
             palms.push({ geo: G.cyl, at: [px, UPPER + 0.32, pz], scale: [0.025, 0.44, 0.025], c: 0x7A5634 });
 
-            for (let i = 0; i < BUILD_BAR_PALMS_COUNT; i++)
+            for (let i = 0; i < PALM_LEAVES; i++)
             {
                 const angle = i / 7 * Math.PI * 2;
                 palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
@@ -295,7 +299,7 @@ function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; gl
     const vector2 = arm.parent!.worldToLocal(stem).sub(arm.position).normalize();
     arm.rotation.set(Math.atan2(-vector2.z, -vector2.y), 0, Math.asin(Math.max(-1, Math.min(1, vector2.x))));
 
-    if (tip > HOLD_GLASS_TIP_THRESHOLD)
+    if (tip > LEANS_BACK)
     {
         who.body.rotation.x = -0.1 * Math.min(1, tip - 0.5);
     }
@@ -342,7 +346,7 @@ export function drawGlass(color2: ReturnType<typeof buildCrowd>, time: number)
             player.g.rotation.y = player.h;
         }
 
-        color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = time < UPD_POUR_POUR2_T_THRESHOLD;
+        color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = time < PICKED_UP;
         color2.glass.g.visible = color2.his.g.visible = true;
         me.updateMatrixWorld(true);
         color2.waiter.updateMatrixWorld(true);

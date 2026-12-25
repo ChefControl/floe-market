@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Object3D, Vector3 } from 'three';
 import type { Counter as Trading } from './ecs/customers';
 import { type OrderIcon } from './bubble';
 import { decal, drawPad } from './decals';
-import { standing } from './dockPlaces';
+import { standing } from './modelPlaces';
 import { marketStall, roadStall } from './dockStreet';
 import { COUNTER_DROP, SLED_DROP } from './ecs/marketPlan';
 import { KIOSK } from './hall';

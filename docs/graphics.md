@@ -66,10 +66,13 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 The dock and everything on it are models, made in Blender: they look the same on every setting. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
 
-- The files come from the private repo (`npm run art`). `src/dockModels.ts` lists them and fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. To add one, put its name in that list.
-- `standing(name, spots)` (`src/dockPlaces.ts`) puts down any number that never move, as one mesh for each material. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
-- Words are never part of a model. The game writes them on top (`src/dockSigns.ts`).
-- Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/dockModels.test.ts` makes stand-ins for what does need testing.
+- The files come from the private repo (`npm run art`). `src/models.ts` fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. `src/modelLists/` names them, one list for each part of the game, with their extra paint jobs and repeating ground pictures. A list names only what the game already uses. To add a model, put its name in its list.
+- `standing(name, spots)` (`src/modelPlaces.ts`) puts down any number that never move, as one mesh for each material. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
+- `copyIn(name, paint)` is a copy in another paint job. Copies in the same paint share their materials, so `joined` can make them one mesh.
+- `plainerOnLow(high, low)` is for a model with a plainer version in it: Low and Potato draw that one, and the shadow comes from it on every setting. `many(name, part, count)` is one instanced mesh, for copies that move or shrink by themselves.
+- `followSeasons(material, name)` (`src/modelPaint.ts`) fades a painted model from one season's picture to the next. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
+- Words are never part of a model. The game writes them on top (`src/dockSigns.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
+- Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/madeUpModels.ts` makes stand-ins for what does need testing.
 
 ### Luck
 
@@ -106,7 +109,7 @@ Each scene file has a small helper that builds High off the game's luck and call
 
 | File | Helper | Use |
 |---|---|---|
-| world.ts | `high(to, build, low?)` | Adds `build()`'s High version to `to`, with `low` shown on Low |
+| kit.ts | `high(to, build, low?)` | Adds `build()`'s High version to `to`, with `low` shown on Low |
 | hall.ts | `hiLo(group, build, keep?, wrap?)` | Moves what's already in a piece into a Low group and adds `build()`'s High beside it. `keep` is for things both show |
 | ads.ts | `highIn(to, low, build)`, `lowIn(to)` | The same, for campaigns |
 | items.ts | `looks(mesh, low, high)` | For items that come and go by the hundred: one mesh that swaps its geometry and material when drawn, rather than two meshes each (and drawn pooled, pooled.ts, which does that swap as it fills its pools) |
@@ -140,11 +143,11 @@ For wide shots (the store's screenshots and trailer, the stage-up's overview) th
 
 | Where | What |
 |---|---|
-| `src/backdrop.ts` | A sky that deepens overhead (a dome round the camera, in the game's own sky colour), rolling hills round the land side with pines in groves, two rows of far mountains, icebergs (they melt with the floes), sailboats (summer only), clouds (round the camera, gone at night), four gulls over the bay, the wear on the roads, and the roads carried on: each bends east past its end and joins one road behind the hills |
+| `src/backdrop.ts` | All of it in order, each part from a file of its own (`backdropLand.ts`, `backdropWoods.ts`, `backdropSea.ts`, `backdropSky.ts`): a sky that deepens overhead (a dome round the camera, in the game's own sky colour), rolling hills round the land side with pines in groves, two rows of far mountains, icebergs (they melt with the floes), sailboats (summer only), clouds (round the camera, gone at night), four gulls over the bay, the wear on the roads, and the roads carried on: each bends east past its end and joins one road behind the hills |
 | `src/village.ts` | The village east past her house: houses like hers along a lane, and a chapel |
 | `src/beachEdge.ts` | The beach's edges: its sand cut to a wandering line (an `alphaMap`), soft sand and lapping wet sand over that, sand on up the coast, beach grass |
 | `src/horizon.ts` | The open sea (with ripples), the islands, the lighthouse on the biggest, the moon and stars |
-| `src/world.ts` | The ground's worn patches and tufts (a tile that repeats every 11 m) and its broad light and dark drifts (vertex colours) |
+| `src/ground.ts` | The ground's worn patches and tufts (a tile that repeats every 11 m) and its broad light and dark drifts (vertex colours) |
 
 Rules for adding to it:
 

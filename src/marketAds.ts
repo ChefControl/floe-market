@@ -1,6 +1,6 @@
 import { type BufferGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Sprite, SpriteMaterial } from 'three';
 import { Person } from './characters';
-import { standing, showing } from './dockPlaces';
+import { standing, showing } from './modelPlaces';
 import { billboardModel, posterModels } from './dockSigns';
 import { papers } from './dockStreet';
 import { type Build, detail, quietly, seasonLayer } from './kit';

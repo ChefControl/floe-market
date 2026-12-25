@@ -1,4 +1,4 @@
-import { loadModels } from './dockModels';
+import { loadModels } from './models';
 import { showErr } from './errors';
 import { loadFonts } from './fonts';
 import { loadPeople } from './peopleModels';

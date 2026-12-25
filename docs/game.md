@@ -356,7 +356,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/pooled.ts` | Fewer draw calls for what comes and goes by the hundred (the items carried and stacked, the chips, the fish): each frame, every piece that's showing is drawn in one instanced mesh for its shape and material, while the piece itself isn't drawn; what draws its own way (the fish being chopped) draws itself meanwhile |
 | `src/palette.ts` | The game's colours that come back again and again, by name |
 | `src/boot.ts` | Fetches the fonts and the models, then starts the game |
-| `src/dockModels.ts` / `src/dockPlaces.ts` | The models made in Blender: fetching them, handing out copies and parts / putting them down in the world |
+| `src/models.ts` / `src/modelLists/` / `src/modelPlaces.ts` / `src/modelPaint.ts` | The models made in Blender: fetching them, handing out copies and parts / which ones the game uses / putting them down in the world / fading their pictures with the seasons, and see-through copies |
 | `src/dock*.ts` | What each group of the dock's models needs beyond standing there: the floor, posts and fence, the signs' words, the stalls, cars and hatch, the gun and the fish |
 | `src/props.ts`, `src/props*.ts` | The High shapes drawn in code: some machines', the later campaigns', her house and the trees', the restaurant shell's, the kitchen's and the items', the farm's |
 | `src/sea.ts` | On High: the rolling, glinting sea, foam on the shore and round the floes and posts, cloud shadows |
@@ -366,7 +366,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/fuguDemo.ts` | The Mr. Fugu demo (`VITE_FUGU_DEMO=1`): Floe Sushi built, so he knocks at once; nothing is kept |
 | `src/render.ts` | Renderer, scene, camera, lights, shared materials/geometry, canvas helpers |
 | `src/viewSize.ts` | The window's size, kept as it's resized: read it from here, never from `window.innerWidth`/`innerHeight` (asking the window makes the browser lay the page out) |
-| `src/world.ts` | Static scenery: water, the dock (both stages') and its pier (`PIER` in `src/layout.ts`), fences, roads, trees |
+| `src/world.ts` | Static scenery, in the order it's built: water, the dock (both stages') and its pier (`marketGround.ts`, `PIER` in `src/layout.ts`), the floes (`floes.ts`), the ground (`ground.ts`), fences (`dockFence.ts`), roads (`roads.ts`), trees (`woods.ts`) |
 | `src/layout.ts` | The floor plan in `src/ecs/floorPlan.ts`, for the current game: the stage and level (the world, or the cellar), where people can walk, and how high the ground is |
 | `src/stage.ts` | The ladder between the levels, and the light: each season's sky, by day, at stage 2's dusk and at night (Mr. Fugu's), and the cellar's |
 | `src/stageScenes.ts` | The stage-up shows as the player sees them: banner, camera pull-back, pieces in and out; down the hatch; the buyout |
@@ -397,7 +397,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/offer.ts` / `src/fugu.ts` | Mr. Fugu's offer at the hatch (the peek, nightfall, the encounter, his lines, the answers, his sound; when he knocks and comes up is in `src/ecs/offer.ts`) / his model and the hatch, with the real shaft under it (cut through the deck with the stencil) |
 | `src/hatchFx.ts` | The smoke and light of his entrance: dust from the shoves, the blast's smoke, the shaft of light out of the hole |
 | `src/horizon.ts` | The world past the bay, for the low views out to sea: the open sea out into the haze, islands and a lighthouse, and at night a moon and stars |
-| `src/backdrop.ts` / `src/village.ts` / `src/beachEdge.ts` | The world past the playable area, for the wide shots: a sky that deepens overhead, hills with pines, far mountains, icebergs, summer sailboats, clouds and gulls, the roads carried on behind the hills / the village east past her house / the beach's sand blended into the land and the water (docs/graphics.md, The backdrop) |
+| `src/backdrop.ts` (`backdropLand.ts`, `backdropWoods.ts`, `backdropSea.ts`, `backdropSky.ts`) / `src/village.ts` / `src/beachEdge.ts` | The world past the playable area, for the wide shots: a sky that deepens overhead, hills with pines, far mountains, icebergs, summer sailboats, clouds and gulls, the roads carried on behind the hills / the village east past her house / the beach's sand blended into the land and the water (docs/graphics.md, The backdrop) |
 | `src/fight.ts` | The cellar of the game being played (stage 3), for the parts that draw it. Its rules are in `src/ecs`: `fightRecord.ts` is all that's remembered and saved, `cellar.ts` what can be read off it, `cellarDay.ts` the order of its tick, `cellarKitchen.ts` the machines, the pot and the stall, `cellarCrew.ts` the crew, `bout.ts` the fans and the fights, `rush.ts` the bosses and Eddie's fix, `finish.ts` the push and the slam, `forecast.ts` the gong's forecast, played on a copy |
 | `src/cellar.ts` | The cellar under the dock (stage 3), room by room: the arena (the ring, the stands, the soup bar, the gong, the cashier's window), the landing and its ladder, the hearth room, the prep hall, its stone wall and gate, and the hidden grow room, the office, the hidden Undertow (its tunnel, the club's bar, arches, stage and tables, and the Family's places: Eddie's room through its south wall, and Harry's office and Tommy's card room through its west wall), their walls and doorways, the earth they're dug into, the lights, walking round the furniture, and the still furniture baked into a few meshes |
 | `src/ring.ts` | Fight night in the game: draws it, and answers it (chips, the gong's crash, the card, the grow room found, Mr. Fugu's word about the way south once the second boss's card is away) |
@@ -427,7 +427,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/dohyo.ts` | The fights, the champion and his opponent, the referee, and the drummers |
 | `src/ecs/takings.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
 | `src/ringSound.ts` | The ring's crowd reacting to each moment of a fight (recorded, with a synthesised stand-in) |
-| `src/casino.ts` / `src/casinoSalon.ts` / `src/casinoKit.ts` | The harbor quay and the yacht's hull / its salon, roof and guests / what its games share (and Tommy's monte, down in the Undertow): the pads that open their controls, the camera at the table, the stake chips (buttons and stacks on the felt; a table can have its own chips and a limit), moves for cards, chips and the ball, total badges and speech bubbles |
+| `src/casino.ts` (`casinoQuay.ts`, `casinoShip.ts`) / `src/casinoSalon.ts` / `src/casinoKit.ts` | The harbor quay and the yacht's hull, and how she sails in / its salon, roof and guests / what its games share (and Tommy's monte, down in the Undertow): the pads that open their controls, the camera at the table, the stake chips (buttons and stacks on the felt; a table can have its own chips and a limit), moves for cards, chips and the ball, total badges and speech bubbles |
 | `src/rouletteTable.ts` | The roulette table, its wheel and ball, the board of last numbers, and the controls |
 | `src/blackjackTable.ts` / `src/blackjackDeal.ts` | The blackjack table, its dealer, shoe and tray, and the hand as it's dealt and played on the felt |
 | `src/slotMachine.ts` | The bank of slot machines, the reels on the middle one's screen and the paytable on its glass |
@@ -435,7 +435,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/korkiTune.ts` | Korki's tune at his statue, "5,000 km", in the game's own sound |
 | `src/rainTune.ts` | The song in the rain at her house, "Caesarea", in the game's own sound |
 | `src/score.ts` | Tunes written out as text (notes, octaves and lengths), for the songs at Korki's statue and her house |
-| `src/rain.ts` | Her house, the path to it, and the rain, tears and song in the circle out front (who's crying is in `src/ecs/home.ts`) |
+| `src/herYard.ts` / `src/herPath.ts` / `src/rain.ts` | Her house and yard / the path to it and her lawn / the rain, tears and song in the circle out front (who's crying is in `src/ecs/home.ts`) |
 | `src/beach.ts` | The paddle beach from stage 2 (its game in spring and summer): the sand and what stands on it, the regular, and the rally drawn (its card, its camera, the ball's flight). When the ball can be hit and the best so far (saved as `matkot`) are in `src/ecs/rally.ts`. Its plan is `BEACH` in `src/layout.ts` |
 | `src/singer.ts` | The heartbroken chef's flowers, and putting his look (whites and toque) on the player in the rain |
 | `src/peopleModels.ts` | The parts people are made of, from Blender: fetching them, the picture they share, and the mirrored arms and legs |

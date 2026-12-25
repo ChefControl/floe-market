@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeom
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
 import { C1 } from './counters';
-import { showing } from './dockPlaces';
+import { showing } from './modelPlaces';
 import { mods } from './economy';
 import { stage } from './layout';
 import { player } from './player';

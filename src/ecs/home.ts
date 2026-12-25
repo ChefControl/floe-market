@@ -4,6 +4,8 @@ import { turnBetween, type Player } from './player';
 
 export const RAIN_PAD = { x: 21.6, z: HOUSE_PATH_Z, r: 0.95 };
 export const HER_DOOR = { x: 26.4, z: HOUSE_PATH_Z };
+// The front wall of her house, where the yard ends.
+export const HER_WALL = HER_DOOR.x - 2;
 
 const TURN = 3;
 

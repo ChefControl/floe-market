@@ -1,24 +1,26 @@
 import {
     BufferAttribute, BufferGeometry, type Color, Group, type Material, Mesh, MeshLambertMaterial, MeshPhongMaterial, type MeshStandardMaterial, NoColorSpace,
-    type Object3D, type Texture, TextureLoader,
+    type Object3D, RepeatWrapping, type Texture, TextureLoader,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { note } from './errors';
+import { casinoRoom } from './modelLists/casinoRoom';
+import { dock } from './modelLists/dock';
+import { ground } from './modelLists/ground';
+import { homes } from './modelLists/homes';
+import type { ModelList } from './modelLists/list';
+import { quay } from './modelLists/quay';
+import { sea } from './modelLists/sea';
+import { yacht } from './modelLists/yacht';
 
-const FOLDER   = 'models/dock/';
+const FOLDER   = 'models/';
 const KEPT     = ['position', 'normal', 'uv'];
+const COLOURED = [...KEPT, 'color'];
 const SHARPEST = 4;
 
-const MODELS = [
-    'deckPlanks', 'choppingTable', 'tunaFish', 'cleaver', 'harpoonTurret', 'harpoonDart', 'ropeCoil', 'dockPiling', 'iceTray', 'headBucket',
-    'bollard', 'pedalBin', 'fishFillet', 'fishNet', 'sled', 'billboard', 'giantPhone', 'korkiStatue', 'marketStall', 'radio', 'fuguHatch',
-    'flyerSheet', 'banknote', 'tvAdScreen', 'bloggerCamera', 'shutWindowBoard', 'adPosters', 'priceBoard', 'lifeRing', 'fenceLog', 'newsBox',
-];
-
-const PICTURES = [
-    'marketStall-yellow', 'sled-purple', 'sled-green', 'sled-pink', 'sled-blue', 'sled-orange', 'sled-violet', 'sled-teal',
-];
+// Each names only what the game already uses, so a model is listed by whoever puts it in.
+const LISTS = [dock, ground, homes, sea, quay, yacht, casinoRoom];
 
 interface Finish { shine?: number; sharp?: number; glow?: number; shineColour?: number; noShadow?: boolean }
 
@@ -67,18 +69,27 @@ export async function loadModels(...others: (() => Promise<void>)[])
 {
     try
     {
-        await Promise.all([...MODELS.map(loadModel), ...PICTURES.map(loadPicture), ...others.map(load => load())]);
+        await Promise.all([...LISTS.map(loadList), ...others.map(load => load())]);
         allHere = true;
     }
     catch (cause)
     {
-        note(`The models are missing (npm run art), so the dock is bare and nobody can be seen: ${String(cause)}`);
+        note(`The models are missing (npm run art), so what was made in Blender can't be seen: ${String(cause)}`);
     }
 }
 
-async function loadModel(name: string)
+async function loadList({ folder, models: names, paints, repeating }: ModelList)
 {
-    const { scene } = await loader.loadAsync(`${FOLDER}${name}.glb`);
+    await Promise.all([
+        ...names.map(name => loadModel(folder, name)),
+        ...paints.map(name => loadPicture(folder, name)),
+        ...repeating.map(name => loadRepeating(folder, name)),
+    ]);
+}
+
+async function loadModel(folder: string, name: string)
+{
+    const { scene } = await loader.loadAsync(`${FOLDER}${folder}/${name}.glb`);
 
     for (const mesh of meshesOf(scene))
     {
@@ -134,15 +145,21 @@ export function plainPicture(picture: Texture)
     picture.needsUpdate = true;
 }
 
-async function loadPicture(name: string)
+async function loadPicture(folder: string, name: string)
 {
-    const picture = await new TextureLoader().loadAsync(`${FOLDER}${name}.jpg`);
+    const picture = await new TextureLoader().loadAsync(`${FOLDER}${folder}/${name}.jpg`);
     picture.flipY = false;
     plainPicture(picture);
     pictures.set(name, picture);
+
+    return picture;
 }
 
-export const pictureOf = (name: string) => pictures.get(name);
+async function loadRepeating(folder: string, name: string)
+{
+    const picture = await loadPicture(folder, name);
+    picture.wrapS = picture.wrapT = RepeatWrapping;
+}
 
 // Tests, and copies of the code without the art, have no models at all: the game runs, and draws nothing in their place.
 const bare = () => !allHere;
@@ -188,6 +205,23 @@ export function partOf(model: Object3D, name: string): Object3D
     return part;
 }
 
+export function pictureOf(name: string)
+{
+    if (bare())
+    {
+        return null;
+    }
+
+    const picture = pictures.get(name);
+
+    if (!picture)
+    {
+        throw new Error(`No picture called ${name}`);
+    }
+
+    return picture;
+}
+
 // One part of a model by itself, its own middle at the origin.
 export function pieceOf(name: string, part: string)
 {
@@ -208,9 +242,21 @@ export function without(model: Object3D, ...names: string[])
     return model;
 }
 
-export function tinted(model: Object3D, picture: Texture)
+const repainted = new Map<Texture, Map<Material, Finished>>();
+
+// Copies in the same paint share their materials, so they can be joined.
+export function copyIn(name: string, paint: string)
 {
-    const made = new Map<Material, Finished>();
+    const model   = copyOf(name);
+    const picture = pictureOf(`${name}-${paint}`);
+
+    if (!picture)
+    {
+        return model;
+    }
+
+    const made = repainted.get(picture) ?? new Map<Material, Finished>();
+    repainted.set(picture, made);
 
     for (const mesh of meshesOf(model))
     {
@@ -272,11 +318,11 @@ function solid(geometry: BufferGeometry, material: Material)
     return mesh;
 }
 
-function placedGeometry({ geometry, matrixWorld }: Solid)
+function placedGeometry({ geometry, material, matrixWorld }: Solid)
 {
     const copy = new BufferGeometry();
 
-    for (const name of KEPT)
+    for (const name of material.vertexColors ? COLOURED : KEPT)
     {
         copy.setAttribute(name, geometry.attributes[name].clone());
     }

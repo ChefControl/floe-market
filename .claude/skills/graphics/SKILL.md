@@ -16,7 +16,7 @@ The dock is made of Blender models that look the same on every setting (the guid
 3. **Bake, don't add meshes.** Build props with `Build` (`add`, `addAll`, then `.mesh(cast)`) from the kit's shapes (`rbox`, `tube`, `K.ball`, `K.dot`…). One mesh per prop or area, never one per board or post. `mesh(false)` for flat and thin things.
 4. **Let still things merge** (src/batch.ts): share materials (`mat(colour)`), don't move static things each frame, and use `userData.noBatch` for things that always move. Transparent materials, custom shaders, `onBeforeRender` and `renderOrder` aren't merged.
 5. **Wire both versions with the file's helper:**
-   - world.ts `high`, hall.ts `hiLo`, ads.ts `highIn`;
+   - kit.ts `high`, hall.ts `hiLo`, ads.ts `highIn`;
    - items.ts `looks` for items;
    - otherwise kit.ts `detail(low, high)`.
 

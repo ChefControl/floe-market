@@ -45,6 +45,7 @@ export const PAL = {
 } satisfies Record<string, Swatch>;
 
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];
+export const SNOWY: Swatch     = [1, 0, 0, 0];
 
 const ease = (factor: number) => factor < EASE_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
 

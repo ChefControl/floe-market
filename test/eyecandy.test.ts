@@ -132,9 +132,9 @@ describe('eye candy', () =>
         vi.spyOn(Math, 'random').mockImplementation(seeded(1));
         const lowGame = await loadWith('low');
         const far     = (await import('../src/backdrop')).backdrop;
-        // (Potato leaves these out, backdrop.ts: three meshes, most of the backdrop's triangles)
+        // (Potato leaves these out, backdrop.ts: most of the backdrop's triangles)
         const low = drawn(lowGame.render.scene, [far.pines, far.clouds]);
-        expect(drawn(lowGame.render.scene).length - low.length).toBe(3);
+        expect(drawn(lowGame.render.scene).length - low.length).toBe(far.pines.children.length + far.clouds.children.length);
         vi.spyOn(Math, 'random').mockImplementation(seeded(1));
         const potato = drawn((await loadWith('potato')).render.scene);
         expect(potato.length).toBeGreaterThan(100);

@@ -1,6 +1,6 @@
 import { type BufferAttribute, type BufferGeometry, Group, Mesh } from 'three';
-import { copyOf, joined, partOf } from './dockModels';
-import { placed, type Spot, still } from './dockPlaces';
+import { copyOf, joined, partOf } from './models';
+import { placed, type Spot, still } from './modelPlaces';
 import { quietly } from './kit';
 
 const LONG    = 4;

@@ -9,7 +9,7 @@ import { hallPieces, showHall } from './hall';
 import { korkiStatue, moveKorki } from './korki';
 import { marketLooks } from './looks';
 import { player } from './player';
-import { houseStage2 } from './rain';
+import { houseStage2 } from './herPath';
 import { fitRenderer, shadowSize, sun } from './render';
 import { furniture, showOpening } from './restaurant';
 import { showNewRice } from './rice';

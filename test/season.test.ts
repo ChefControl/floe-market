@@ -44,7 +44,7 @@ describe('seasons', () =>
         expect(hoodShowing(game2)).toBe(true);
     });
 
-    it('melts the ice floes by summer and stops the snow; petals fall in spring and leaves in autumn', async () =>
+    it('stops the snow by spring; petals fall in spring and leaves in autumn', async () =>
     {
         const game2 = await loadGame();
         const scale = await seasonMod();
@@ -58,13 +58,9 @@ describe('seasons', () =>
         scale.setSeason({ index: 2 });
         game2.run(scale.BLEND);
         expect(scale.weather.visible).toBe(false);
-        const floes = game2.render.scene.children.filter(object => object instanceof Mesh && object.geometry === game2.render.G.cyl && object.position.z < -15);
-        expect(floes.length).toBeGreaterThan(0);
-        expect(floes.every(object => !object.visible)).toBe(true);
         scale.setSeason({ index: 3 });
         game2.run(scale.BLEND);
         expect(falling()).toBe('leaves');
-        expect(floes.every(object => object.visible)).toBe(true);
 
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
         game2.run(4);

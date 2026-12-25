@@ -1,8 +1,8 @@
 // Fixed work stations on the deck: fishing pad, chopping block, fish pile.
 import { Group } from 'three';
 import { decal, drawPad } from './decals';
-import { pieceOf } from './dockModels';
-import { standing } from './dockPlaces';
+import { pieceOf } from './models';
+import { standing } from './modelPlaces';
 import { CHOP, PAD, PILE } from './ecs/marketPlan';
 import { Holder } from './holder';
 import { quietly } from './kit';

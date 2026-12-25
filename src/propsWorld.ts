@@ -2,7 +2,7 @@ import { BufferAttribute, type BufferGeometry, CylinderGeometry, Euler, Matrix4,
 import { Build, K, quietly, rbox, shade, tube } from './kit';
 import { FACTOR_DISTANCE_THRESHOLD, IRON, PICKET, SNOW, STREET_LAMP_TRIM_COUNT, lit, turned } from './streetBuildings';
 
-export { partMatrix, pineTier, pineTrunk, bush, road, WALL, TRIM, FASCIA, TILE, DOOR, SHUTTER, type Lit, house } from './streetBuildings';
+export { partMatrix, pineTier, pineTrunk, bush, WALL, TRIM, FASCIA, TILE, DOOR, SHUTTER, type Lit, house } from './streetBuildings';
 
 export function picketFence(runs: { from: [number, number]; to: [number, number]; pickets: [number, number][]; inward: [number, number] }[], posts: [number, number][], y: number)
 {
@@ -125,24 +125,6 @@ export function mailbox(top: number)
     snow.add({ geo: ARCH, color: SNOW, x: 0, y: y + 0.075, z: 0, rot: null, scale: [0.128, 0.13, 0.4] });
 
     return lit2;
-}
-
-export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: number; y: number })
-{
-    const build  = new Build();
-    const count2 = Math.max(1, Math.round((x1 - x0) / 0.55));
-    const left   = (x1 - x0) / count2;
-
-    for (const scale2 of [-1, 1])
-    {
-        for (let i = 0; i < count2; i++)
-        {
-            build.add({ geo:   rbox({ width: +(left - 0.04).toFixed(3), height: y + 0.03, depth: 0.1, radius: 0.03 }), color: (i + (scale2 > 0 ? 1 : 0)) % 2 ? 0xB9B2A8 : 0xA9A298,
-                x:     x0 + (i + 0.5) * left, y:     (y + 0.03) / 2 - 0.02, z:     scale2 * (half + 0.05) });
-        }
-    }
-
-    return build;
 }
 
 export function present({ build, width, height: height2, depth: distance, wrap, ribbon, matrix }: { build: Build; width: number; height: number; depth: number; wrap: number; ribbon: number; matrix: Matrix4 })

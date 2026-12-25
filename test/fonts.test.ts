@@ -214,14 +214,14 @@ describe('boot', () =>
     {
         vi.doUnmock('../src/fonts');
         vi.doUnmock('../src/main');
-        vi.doUnmock('../src/dockModels');
+        vi.doUnmock('../src/models');
         vi.resetModules();
     });
 
     it('starts the game once the fonts and the models are in', async () =>
     {
         const order: string[] = [];
-        vi.doMock('../src/dockModels', () => ({ loadModels: async () =>
+        vi.doMock('../src/models', () => ({ loadModels: async () =>
         {
             order.push('models');
         } }));
@@ -241,7 +241,7 @@ describe('boot', () =>
 
     it("says so when the game can't start", async () =>
     {
-        vi.doMock('../src/dockModels', () => ({ loadModels: async () =>
+        vi.doMock('../src/models', () => ({ loadModels: async () =>
         {} }));
         vi.doMock('../src/fonts', () => ({ loadFonts: async () =>
         {} }));

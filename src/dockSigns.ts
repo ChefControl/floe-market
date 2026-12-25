@@ -1,5 +1,5 @@
 import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { standing } from './dockPlaces';
+import { standing } from './modelPlaces';
 import { quietly } from './kit';
 import { canvasTex, type Draw, FONT, write } from './render';
 

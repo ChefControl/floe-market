@@ -2,7 +2,8 @@ import {
     AdditiveBlending, BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
     MeshLambertMaterial, Points, PointsMaterial, Sprite, SpriteMaterial,
 } from 'three';
-import { backdropNight, RIPPLE_TILE, seaRipples, updBackdrop } from './backdrop';
+import { RIPPLE_TILE, seaRipples } from './backdrop';
+import { skyNight, updGulls } from './backdropSky';
 import { quietly } from './kit';
 import { BAY } from './layout';
 import { canvasTex, scene } from './render';
@@ -165,13 +166,13 @@ export function nightSky(factor: number)
     nightAt = factor;
     (moon.material).opacity = factor;
     (stars.material).opacity = 0.85 * factor;
-    backdropNight(factor);
+    skyNight(factor);
 }
 
 export function updHorizon(dt: number)
 {
     clock += dt;
-    updBackdrop(clock);
+    updGulls(clock);
     // a beam sweeping round once every six seconds: bright as it faces this way, faint the rest of the turn
     const turn = (clock / 6) % 1;
     const face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);

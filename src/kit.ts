@@ -518,15 +518,23 @@ export function baked({ pieces, cast, material = painted }: { pieces: Piece[]; c
 
     const geometry2 = pack([...pieces, ...shadowOf(pieces)]);
     const own       = pack.count(pieces);
-    geometry2.setDrawRange(0, own);
-    const mesh3 = new Mesh(geometry2, material);
-    mesh3.castShadow = mesh3.receiveShadow = true;
+    const mesh3     = new Mesh(geometry2, material);
+    mesh3.receiveShadow = true;
     mesh3.userData.baked = true;
-    mesh3.userData.shadowFrom = own; // where its shadow's copy starts (batch.ts keeps it when it merges this)
-    mesh3.onBeforeShadow = () => geometry2.setDrawRange(own, Infinity);
-    mesh3.onAfterShadow = () => geometry2.setDrawRange(0, own);
+    castFromRest(mesh3, own);
 
     return mesh3;
+}
+
+// Draws the first `own` corners of its shape, and throws its shadow from the plainer shape after them.
+export function castFromRest(mesh2: Mesh, own: number)
+{
+    const { geometry } = mesh2;
+    geometry.setDrawRange(0, own);
+    mesh2.castShadow = true;
+    mesh2.userData.shadowFrom = own; // where its shadow's copy starts (batch.ts keeps it when it merges this)
+    mesh2.onBeforeShadow = () => geometry.setDrawRange(own, Infinity);
+    mesh2.onAfterShadow = () => geometry.setDrawRange(0, own);
 }
 
 type V3 = [x: number, y: number, z: number];
@@ -595,6 +603,16 @@ export function detail(low: Object3D | null, high: Object3D | null)
 
     show();
     onQuality(show);
+}
+
+// Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any).
+export function high(to: Object3D, build: () => Object3D, low?: Object3D | null)
+{
+    const object = quietly(build);
+    to.add(object);
+    detail(low ?? null, object);
+
+    return object;
 }
 
 let nothing: BufferGeometry | undefined;

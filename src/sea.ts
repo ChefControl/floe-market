@@ -14,6 +14,9 @@ const time = { value: 0 };
 
 export const WAVE = 0.06;
 
+// How high the rolling sea lies.
+export const SEA_Y = 0.045;
+
 const SWELL = `
 float swell(vec2 p, float t) {
   return sin(p.x * 0.8 + t * 1.1) * 0.45 + sin(p.y * 1.25 - t * 0.9 + p.x * 0.5) * 0.35

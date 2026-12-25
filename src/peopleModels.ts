@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, MeshLambertMaterial, type MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { meshesOf, plainPicture } from './dockModels';
+import { meshesOf, plainPicture } from './models';
 
 const FOLDER  = 'models/people/';
 const CORNERS = 3;

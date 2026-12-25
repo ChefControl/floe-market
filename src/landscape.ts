@@ -2,35 +2,22 @@ import { ROAD_HALF } from './ecs/marketPlan';
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial } from 'three';
 import { apart, dice, shade } from './kit';
 import { BAY } from './layout';
-import type { Swatch } from './season';
 
-const ROAD_ON_LINE_PTS_COUNT                   = 6;
-const LANE_ROLL_THRESHOLD                      = 0.5;
-const WEAR_FROM_THRESHOLD                      = 2.5;
-const WEAR_FROM_THRESHOLD_2                    = 10.5;
-const WEAR_KIND_THRESHOLD                      = 0.55;
-const WEAR_ROLL_THRESHOLD                      = 0.6;
-const WEAR_STEP_COUNT                          = 4;
-export const BACKDROP_Y_THRESHOLD              = 0.5;
-export const TRI_COL_COUNT                     = 3;
-export const BACKDROP_STEP_COUNT               = 11;
-export const ANGLE_STEP_COUNT                  = 46;
-export const PLACE_BERGS_FACTOR_THRESHOLD      = 0.01;
-export const BACKDROP_NIGHT_FACTOR_THRESHOLD   = 0.5;
-export const BACKDROP_NIGHT_FACTOR_THRESHOLD_2 = 0.99;
-const MID                                      = { x: 0, z: 8 };
-export const FROM                              = -92;
-export const TO                                = 202;
-const ROADS_X                                  = 12;
-const ROAD_GAP                                 = 5;
+const ROAD_ON_LINE_PTS_COUNT = 6;
+const LANE_ROLL_THRESHOLD    = 0.5;
+const WEAR_FROM_THRESHOLD    = 2.5;
+const WEAR_FROM_THRESHOLD_2  = 10.5;
+const WEAR_KIND_THRESHOLD    = 0.55;
+const WEAR_ROLL_THRESHOLD    = 0.6;
+const WEAR_STEP_COUNT        = 4;
+export const TRI_COL_COUNT   = 3;
+const MID                    = { x: 0, z: 8 };
+export const FROM            = -92;
+export const TO              = 202;
+const ROADS_X                = 12;
+const ROAD_GAP               = 5;
 
-export const GULLS = [
-    { x: -10, z: -25, r: 7, y: 9.5, turn: 19, at: 0 }, { x: -25, z: -35, r: 9, y: 11.5, turn: -24, at: 2.1 },
-    { x: 1, z: -37, r: 6, y: 8.5, turn: 16, at: 4.0 }, { x: -41, z: -23, r: 8, y: 10.5, turn: -21, at: 5.2 },
-];
-// The sailboats are out in summer only.
-export const SUMMER: Swatch = [0, 0, 1, 0];
-export const PARKED         = 400;
+export const PARKED = 400;
 
 // Each part in a group of its own, so each can be shown or hidden. (The road behind the hills is in the mountains' mesh.)
 export const backdrop = apart(() => ({
