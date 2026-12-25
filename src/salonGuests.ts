@@ -245,7 +245,9 @@ const WAITER_KEYS: [number, Spot][] = [
     [3.2, 'held'], [4.65, 'held'], [GLASS_S, 'tray'],
 ];
 // When the glasses clink, when each sip is at the lips (and how much of the glass it drinks), and when it's over.
-const DRINK            = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]] };
+const DRINK = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]] };
+// The wine shrinks to this towards the bottom of the bowl, narrower as well as lower, or it would come through the glass.
+const LAST_DROP        = 0.05;
 export const bubbly    = document.getElementById('bubbly')!;
 export const bubblyMsg = document.getElementById('bubblyMsg')!;
 export const sipBtn    = document.getElementById('sip') as HTMLButtonElement;
@@ -374,8 +376,8 @@ export function drawGlass(color2: ReturnType<typeof buildCrowd>, time: number)
         color2.waiter.updateMatrixWorld(true);
         const mine = left(time, 2);
         const his  = left(time, 1);
-        color2.glass.wine.scale.y = Math.max(0.05, mine);
-        color2.his.wine.scale.y = Math.max(0.05, his);
+        color2.glass.wine.scale.setScalar(Math.max(LAST_DROP, mine));
+        color2.his.wine.scale.setScalar(Math.max(LAST_DROP, his));
         const first  = along({ color: color2, keys: PLAYER_KEYS, time, who: me, side: 0, other: color2.waiter, level: mine });
         const second = along({ color: color2, keys: WAITER_KEYS, time, who: color2.waiter, side: 1, other: me, level: his });
         holdGlass({ who: me, side: 0, glass: color2.glass.g, ...first });
@@ -389,7 +391,7 @@ export function putGlassesBack(crowd: ReturnType<typeof buildCrowd>)
     for (const group of [crowd.glass, crowd.his])
     {
         group.g.visible = false;
-        group.wine.scale.y = 1;
+        group.wine.scale.setScalar(1);
     }
 
     crowd.trayGlasses.forEach(group =>

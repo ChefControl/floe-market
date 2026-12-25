@@ -101,6 +101,10 @@ describe('the guests and the champagne', () =>
         game2.run(1.75);
         expect(gap(player.g.grips[0], crowd.glass.g)).toBeLessThan(0.1);
         expect(gap(waiter.grips[1], crowd.his.g)).toBeLessThan(0.1);
+        // the bowl's a cone, so what's left of the wine has shrunk every way
+        const { x, y, z } = crowd.glass.wine.scale;
+        expect(y).toBeLessThan(0.9);
+        expect([x, z]).toEqual([y, y]);
     });
 
     it('makes the player tipsy after one glass too many: they zigzag and the camera sways for a few seconds', async () =>
