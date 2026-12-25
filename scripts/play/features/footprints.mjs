@@ -5,7 +5,7 @@ export const feature = {
     about:  'In winter whoever walks over snow leaves footprints, and the player finds their own in her yard.',
     from:   '?stage=1',
     shows:  [],
-    broken: 'Nobody\'s feet left a print (still to be planted and seen to fail)',
+    broken: 'leaveSteps (footprints.ts) returned at once: "Waited 30 s in the game for footprints in the snow"',
     async play(player, { check })
     {
         await player.walkTo(HER_YARD.x, HER_YARD.z);

@@ -1,7 +1,5 @@
 import { BufferGeometry, Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { isHigh, onQuality } from './graphics';
 import type { Build } from './kit';
-import { scene } from './render';
 
 type V3 = [x: number, y: number, z: number];
 const qq = new Quaternion();
@@ -16,11 +14,3 @@ export function addTurned({ build, geo, color: color2, pos, rot, order, scale = 
 
     return build;
 }
-
-onQuality(() => scene.traverse(object =>
-{
-    if (object.userData.gfx)
-    {
-        object.visible = (object.userData.gfx === 'high') === isHigh();
-    }
-}));

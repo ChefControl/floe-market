@@ -35,7 +35,7 @@ Anything that looks different on Low and High reads `isHigh()` when it's built a
 
 `Quality` has three levels today, Potato, Low and High, but some 40 files ask a yes-or-no question of it (`isHigh()`, `onQuality`, `detail`). Before adding a level:
 
-1. Find every consumer: `grep -rn "isHigh\|onQuality\|detail(\|userData.gfx" src`. Decide for each what the new level shows. A level in between usually means some things take High's look and others Low's, so a yes/no question won't do for everything. Add a small helper in graphics.ts (for example `atLeast('medium')`) rather than comparing strings all over.
+1. Find every consumer: `grep -rn "isHigh\|onQuality\|detail(" src`. Decide for each what the new level shows. A level in between usually means some things take High's look and others Low's, so a yes/no question won't do for everything. Add a small helper in graphics.ts (for example `atLeast('medium')`) rather than comparing strings all over.
 2. Add it to `Quality`, to the line that reads the saved choice, and to `choose`.
 3. Add a `<button data-q="medium">` to the row in index.html, between Low and High. settings.ts picks it up without changes, but `showGfx`'s `#gfxPick` and "Auto is on … now" texts need the new name.
 4. Decide what Auto does with it. Today it drops from High to Low and from Low to Potato (`drop` in `frameDrawn` and `lowAfterLoss`), each with its own bar (`BAR`).
