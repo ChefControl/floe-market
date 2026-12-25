@@ -1,7 +1,7 @@
 import { Group, Object3D } from 'three';
 import { onQuality } from './graphics';
-import { sledOf } from './dockStreet';
-import { leaveSteps } from './footprints';
+import { sledOf } from './dock/pieces';
+import { leaveSteps } from './ground/footprints';
 import { scene } from './render';
 import { current, onSeason, type Season } from './season';
 import type { Style } from './wardrobe';

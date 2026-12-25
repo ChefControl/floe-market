@@ -3,9 +3,9 @@ import {
     Matrix4, Mesh, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, TorusGeometry,
     TubeGeometry, type Object3D,
 } from 'three';
-import { showCulvert } from './casinoQuay';
+import { showCulvert } from './casino/quay';
 import { darkAtNight } from './farmWater';
-import { groundPaint } from './groundPaint';
+import { groundPaint } from './ground/paint';
 import { apart, at, Build, detail, dice, mix, quietly, shade, snowLayer, tube } from './kit';
 import { C } from './palette';
 import { casinoBoat, CHANNEL_X, FARM_DOOR, HALL_BOX, PATH_X, QUAY, TERRACE_Z, TERRACES } from './layout';

@@ -1,7 +1,7 @@
 import { ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Shape, Sprite, SpriteMaterial, TorusGeometry } from 'three';
 import { Person, SUITS } from './characters';
 import { C1 } from './counters';
-import { showing } from './modelPlaces';
+import { showing } from './models/places';
 import { glowMats } from './hall';
 import { HALL_BOX } from './layout';
 import { adIcon, aFrame, aFrameSnow, criticChair, criticTable, guidePedestal, lanternTrim, rack, ringStand, starRow, studioLight, tripod, tvCamera, twoMeshes } from './propsAds';

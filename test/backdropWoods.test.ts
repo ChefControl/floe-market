@@ -86,7 +86,7 @@ describe('the far pines and the village', () =>
     it('paints every pine, near, far and plain, with one material that turns with the seasons', async () =>
     {
         await loadStandIns();
-        const { pineAt } = await import('../src/pines');
+        const { pineAt } = await import('../src/woods/pines');
         const season     = await import('../src/season');
         const spot       = { x: 1, y: 2, z: 3, scale: 0.5, turn: 1 };
         const pines      = [pineAt('tree', spot), pineAt('low', spot), pineAt('far', spot)] as Mesh[];

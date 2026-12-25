@@ -4,7 +4,7 @@ import { mesh } from './render';
 import { current, type Season } from './season';
 import { plain, type Style } from './wardrobe';
 import { ALL, BODY, BONES, Jointed, NOTHING, PUFF, TIED, TOQUE, baked, casts, characterMeshesState, indices, isLimb, lend, lifted, quietly, slight, type Look, type Piece } from './characterMeshes';
-import { type Detail, mirrorOf, peoplePaint, shapeOf } from './peopleModels';
+import { type Detail, mirrorOf, peoplePaint, shapeOf } from './models/people';
 import { chefWhites, dressUp, everyday, farmerClothes, hooligan, seaClothes, serverClothes, singerClothes, yakuza } from './characterClothes';
 import { face, features, ON_FACE } from './characterFeatures';
 

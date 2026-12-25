@@ -1,7 +1,7 @@
 import { Group, Sprite, SpriteMaterial, Vector3, type Object3D } from 'three';
 import { apart, dice } from './kit';
 import { stage } from './layout';
-import { placed } from './modelPlaces';
+import { placed } from './models/places';
 import { copyIn, copyOf, joined, meshesOf } from './models';
 import { camera, canvasTex, FONT, rr } from './render';
 import { besideView, tableRoom, topOfView } from './ui';

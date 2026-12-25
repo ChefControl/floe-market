@@ -34,7 +34,7 @@
         const { player, places }   = game;
         const { fight }            = game.cellar;
         const { inCustomersHands } = await load('ecs/marketSave.ts');
-        const { countPrints }      = await load('treads.ts');
+        const { countPrints }      = await load('ground/treads.ts');
 
         return {
             stage:         places.stage.n, down:          places.level.down, money:         game.wallet.money, inFlight:      game.wallet.inFlight, seconds:       round(game.clock.time),

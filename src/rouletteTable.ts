@@ -5,7 +5,7 @@ import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stak
 import { allYear, Person, SUITS } from './characters';
 import { apart, dice } from './kit';
 import { GAMES } from './layout';
-import { placed, still } from './modelPlaces';
+import { placed, still } from './models/places';
 import { copyOf, pieceOf, without } from './models';
 import { canvasTex, FONT, rr, scene } from './render';
 import { rouletteLine } from './casinoWords';

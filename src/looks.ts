@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeom
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
 import { C1 } from './counters';
-import { showing } from './modelPlaces';
+import { showing } from './models/places';
 import { mods } from './economy';
 import { stage } from './layout';
 import { player } from './player';
@@ -13,7 +13,7 @@ import { chefs, cooks } from './chefs';
 import { KITCHEN } from './restaurant';
 import { sacks } from './shed';
 import { spotlight } from './spotlight';
-import { lightStall } from './stallShine';
+import { lightStall } from './shine/stall';
 import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
 import { FY } from './util';
 

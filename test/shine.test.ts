@@ -46,7 +46,7 @@ describe('painted lamplight (shine.ts)', () =>
     });
 });
 
-describe('the casino in the evening (casinoShine.ts, quayShine.ts)', () =>
+describe('the casino in the evening (shine/casino.ts, shine/quay.ts)', () =>
 {
     it('lights the quay with one mesh, and the yacht with two that sail along with her', async () =>
     {
@@ -57,12 +57,12 @@ describe('the casino in the evening (casinoShine.ts, quayShine.ts)', () =>
     });
 });
 
-describe('the front stall\'s lanterns (stallLight.ts)', () =>
+describe('the front stall\'s lanterns (shine/stallLight.ts)', () =>
 {
     const litWith = async (...tiles: string[]) =>
     {
         await loadGame({ tiles: bought(...tiles) });
-        const { isStallLit } = await import('../src/stallLight');
+        const { isStallLit } = await import('../src/shine/stallLight');
 
         return isStallLit.value;
     };

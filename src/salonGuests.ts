@@ -6,7 +6,7 @@ import { clink } from './sfx';
 import { allYear, Person } from './characters';
 import { easeInOut } from './ecs/ease';
 import { apart, dice as diceOf, rbox } from './kit';
-import { placed, still } from './modelPlaces';
+import { placed, still } from './models/places';
 import { copyIn, copyOf, joined, meshesOf, partOf, without } from './models';
 import { simulation } from './simulation';
 import { SALON, SHIP, UPPER } from './layout';

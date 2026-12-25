@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bushReach, bushSize, clearSpot, isInDrift } from '../src/bushSpots';
-import { HEAPS } from '../src/snowPlaces';
+import { bushReach, bushSize, clearSpot, isInDrift } from '../src/woods/bushSpots';
+import { HEAPS } from '../src/ground/snowPlaces';
 
 const ROAD_EDGE  = 5;
 const MOST_APART = 7 / 6;

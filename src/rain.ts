@@ -6,7 +6,7 @@ import { decal, drawPad } from './decals';
 import './fx';
 import { player } from './player';
 import { singerLook } from './singer';
-import './herPath';
+import './ground/herPath';
 import './herYard';
 import { RAIN_PAD } from './ecs/home';
 import { simulation } from './simulation';

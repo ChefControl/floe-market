@@ -1,12 +1,12 @@
 // The world is built in the order of these lines, and what stands where hangs on it: every random look comes from one row of dice.
 import './backdrop';
 import { deck1, deck2 } from './marketGround';
-import { fence1, gapLogs, quayLogs } from './dockFence';
-import { road1, road2 } from './roads';
+import { fence1, gapLogs, quayLogs } from './dock/fence';
+import { road1, road2 } from './ground/roads';
 import { trees1, trees2 } from './woods';
-import './snowbanks';
+import './ground/drifts';
 
-export { gapLogs, quayLogs } from './dockFence';
+export { gapLogs, quayLogs } from './dock/fence';
 export { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
 export { planks, updFloes } from './marketGround';
 export { treeGroup } from './woods';

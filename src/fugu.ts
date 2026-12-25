@@ -3,7 +3,7 @@ import {
     MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
     SphereGeometry, SpotLight, TorusGeometry, Vector3,
 } from 'three';
-import { hatchParts } from './dockStreet';
+import { hatchParts } from './dock/pieces';
 import { dice, quietly } from './kit';
 import { bakePainted, canvasTex, G, mesh, painted } from './render';
 

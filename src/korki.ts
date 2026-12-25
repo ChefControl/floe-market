@@ -1,4 +1,4 @@
-import { statueWith } from './dockStreet';
+import { statueWith } from './dock/pieces';
 import { KORKI_PAD, KORKI_STATUE } from './ecs/upgradePlan';
 import { Group } from 'three';
 import { decal, drawPad } from './decals';
@@ -6,7 +6,7 @@ import { apart, dice } from './kit';
 import { level } from './layout';
 import { player } from './player';
 import { CAM_YAW, canvasTex, FONT, rr, scene } from './render';
-import { collarShape, snowOf } from './snowShapes';
+import { collarShape, snowOf } from './ground/driftShapes';
 import { d2xz, FY } from './util';
 
 export const STATUE = { ...KORKI_STATUE.market, y: FY, h: CAM_YAW - 0.35 };

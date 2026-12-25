@@ -3,7 +3,7 @@ import { CY, PIT_STEPS, type Place, places, RING, RING_HALF, RING_R } from './ce
 import { BAR, TUNNELS } from './ecs/cellarPlan';
 import { Build, detail, K, rbox, tube } from './kit';
 import { bulbsAt } from './bulbString';
-import type { Spot } from './modelPlaces';
+import type { Spot } from './models/places';
 import { ARENA } from './layout';
 import { canvasTex, FONT, G, MINCHO } from './render';
 import { BANNERS, BUILD_STREET_BUILD4_COUNT, BUILD_STREET_SIDE_LIMIT, COUNTERCLOCKWISE, LANTERNS, PALLET_BUILD_COUNT, TIN, TOP_STEP_COUNT, add, banner, board, clad, compute, flat, glow, hash, look, onBack, panels, planks, right, sag, sawdust, seatGroups, sheet, sheets, stoneTiles, tracks, wire } from './cellarMaterials';

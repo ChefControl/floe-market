@@ -1,15 +1,15 @@
 import { Group } from 'three';
-import { bushReach, bushSize, type Bush, clearSpot, type Clear } from './bushSpots';
+import { bushReach, bushSize, type Bush, clearSpot, type Clear } from './woods/bushSpots';
 import { isHigh, onQuality } from './graphics';
 import { apart, dice } from './kit';
 import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
-import { followSeasons } from './modelPaint';
-import { plainerOnLow } from './modelPlaces';
+import { followSeasons } from './models/paint';
+import { plainerOnLow } from './models/places';
 import { type Finished, joined, meshesOf, pieceOf, type Solid } from './models';
-import { pineAt, type PinePart } from './pines';
+import { pineAt, type PinePart } from './woods/pines';
 import { scene } from './render';
 import { snowHue } from './season';
-import { collarShape, snowOf } from './snowShapes';
+import { collarShape, snowOf } from './ground/driftShapes';
 import { rand } from './util';
 
 const HOUSE_PATH_X_THRESHOLD = 8.2;

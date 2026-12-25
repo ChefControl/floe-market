@@ -1,13 +1,13 @@
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, type Object3D, Points, PointsMaterial, Sprite, SpriteMaterial } from 'three';
 import { RIPPLE_TILE, seaRipples } from './backdrop';
-import { skyNight, updGulls } from './backdropSky';
+import { skyNight, updGulls } from './backdrop/sky';
 import { apart, dice, quietly } from './kit';
 import { BAY } from './layout';
-import { placed } from './modelPlaces';
+import { placed } from './models/places';
 import { copyOf, joined, meshesOf } from './models';
 import { canvasTex, scene } from './render';
-import { PAINT } from './seaLook';
-import { moonlight } from './seaShores';
+import { PAINT } from './sea/look';
+import { moonlight } from './sea/shores';
 import { rng } from './wardrobe';
 
 const STARS_POS_COUNT = 420;

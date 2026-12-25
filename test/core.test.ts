@@ -6,7 +6,7 @@ import { animPerson, makeSled, Person } from '../src/characters';
 import { labelCargo } from '../src/cargo';
 import { moveFlights } from '../src/ecs/goods';
 import { carrySlot, drawGoods, fly, Holder, updArcs } from '../src/holder';
-import { peoplePaint } from '../src/peopleModels';
+import { peoplePaint } from '../src/models/people';
 import { scene } from '../src/render';
 import { addStock, simulation } from '../src/simulation';
 import { amount, d2xz, fwd, money, pick, price, rand, randi, V } from '../src/util';

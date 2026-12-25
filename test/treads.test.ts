@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leavePrint, makings, places } from '../src/treads';
+import { leavePrint, makings, places } from '../src/ground/treads';
 
 const step = (x: number, born: number) => leavePrint({ x, y: 0, z: 40, heading: 0, born }, 1);
 

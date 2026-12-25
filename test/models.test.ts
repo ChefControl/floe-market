@@ -40,7 +40,7 @@ describe('the Blender models (models.ts)', () =>
     it('takes away the part a live picture stands in for', async () =>
     {
         await withModels();
-        const { showing } = await import('../src/modelPlaces');
+        const { showing } = await import('../src/models/places');
         const screen      = new Mesh();
         const phone       = showing('giantPhone', screen);
         expect(screen.parent).toBe(phone);
@@ -104,7 +104,7 @@ describe('parts painted alike (models.ts)', () =>
     it('leave each other and every other copy alone when one is painted, faded or melts', async () =>
     {
         const { copyIn, copyOf, meshesOf, partOf } = await withBoats();
-        const { seeThrough }                       = await import('../src/modelPaint');
+        const { seeThrough }                       = await import('../src/models/paint');
         const { seasonLayer }                      = await import('../src/kit');
         const look                                 = () => meshesOf(copyOf('marketStall')).map(({ material }) =>
         {
@@ -170,14 +170,14 @@ describe('paint jobs and pictures (models.ts)', () =>
     });
 });
 
-describe('putting models down (modelPlaces.ts)', () =>
+describe('putting models down (models/places.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
     it('hangs words just in front of a flat part, on the side they are turned to', async () =>
     {
         await withModels();
-        const { inFrontOf } = await import('../src/modelPlaces');
+        const { inFrontOf } = await import('../src/models/places');
         const sign          = new Mesh();
         sign.position.set(1, 2, 3);
         const back = new Mesh();
@@ -189,7 +189,7 @@ describe('putting models down (modelPlaces.ts)', () =>
     it('draws the plainer version on Low, and throws its shadow on every setting', async () =>
     {
         const { pieceOf }      = await withModels({ models: ['pineTree'] });
-        const { plainerOnLow } = await import('../src/modelPlaces');
+        const { plainerOnLow } = await import('../src/models/places');
         const { choose }       = await import('../src/graphics');
         const [plain, fine]    = plainerOnLow(pieceOf('pineTree', 'tree'), pieceOf('pineTree', 'low')).children;
         const own              = new BoxGeometry(1, 1, 1).index!.count;
@@ -209,7 +209,7 @@ describe('putting models down (modelPlaces.ts)', () =>
     it('makes many copies that move by themselves in one draw, with a material of their own', async () =>
     {
         const { pieceOf } = await withModels({ models: ['iceberg'] });
-        const { many }    = await import('../src/modelPlaces');
+        const { many }    = await import('../src/models/places');
         const bergs       = many('iceberg', 'body', 7);
         expect(bergs).toBeInstanceOf(InstancedMesh);
         expect(bergs.count).toBe(7);
@@ -280,8 +280,8 @@ describe('one missing file (models.ts)', () =>
 
     it('leaves a model in its first paint when another paint job is missing', async () =>
     {
-        const { homes } = await import('../src/modelLists/homes');
-        homes.paints.push('mailbox-red');
+        const { street } = await import('../src/models/lists/street');
+        street.paints.push('mailbox-red');
         vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => model() as never);
         vi.spyOn(TextureLoader.prototype, 'loadAsync').mockRejectedValue(new Error('404'));
         const { copyIn, copyOf, loadModels, meshesOf, pictureOf } = await import('../src/models');
@@ -291,7 +291,7 @@ describe('one missing file (models.ts)', () =>
     });
 });
 
-describe('the people\'s two files (peopleModels.ts)', () =>
+describe('the people\'s two files (models/people.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
@@ -308,28 +308,28 @@ describe('the people\'s two files (peopleModels.ts)', () =>
             return model() as never;
         });
         const { loadModels }           = await import('../src/models');
-        const { peopleFiles, shapeOf } = await import('../src/peopleModels');
+        const { peopleFiles, shapeOf } = await import('../src/models/people');
         await loadModels(...peopleFiles);
         expect(shapeOf('body', 'light')).toBe(shapeOf('body', 'full'));
         expect(shapeOf('body', 'light').attributes.position.count).toBeGreaterThan(3);
     });
 });
 
-describe('the fence (dockStreet.ts)', () =>
+describe('the fence (dock/pieces.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
     it('lashes a log to the next one only when that stands right beside it', async () =>
     {
         await withModels();
-        const { fence } = await import('../src/dockStreet');
+        const { fence } = await import('../src/dock/pieces');
         const log       = { y: 0, z: 0, tall: 1, along: 'x' as const };
         const corners   = (xs: number[]) => cornersOf(fence(xs.map(x => ({ ...log, x }))));
         expect(corners([0, 0.5]) - corners([0, 2])).toBe(new BoxGeometry(1, 1, 1).attributes.position.count);
     });
 });
 
-describe('the cars (dockStreet.ts, characters.ts)', () =>
+describe('the cars (dock/pieces.ts, characters.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
@@ -350,7 +350,7 @@ describe('the cars (dockStreet.ts, characters.ts)', () =>
     it('share their shapes and paint with every car of the same colour', async () =>
     {
         await withModels();
-        const { sledOf } = await import('../src/dockStreet');
+        const { sledOf } = await import('../src/dock/pieces');
         const meshes     = (colour: number) => sledOf(colour).children.flatMap(part => part.children) as Mesh[];
         expect(meshes(0xE85D75).map(mesh => mesh.geometry)).toEqual(meshes(0xE85D75).map(mesh => mesh.geometry));
         expect(meshes(0xE85D75)[0].material).not.toBe(meshes(0x5B8DEF)[0].material);

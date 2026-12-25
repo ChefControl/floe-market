@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "art": "node scripts/getArt.mjs",
+    "art": "node scripts/art/get.mjs",
     "typecheck": "tsc",
     "test": "vitest run --coverage",
     "test:watch": "vitest",

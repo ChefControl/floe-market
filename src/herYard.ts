@@ -3,7 +3,7 @@ import { HER_DOOR, HER_WALL, RAIN_PAD } from './ecs/home';
 import { chimney } from './fx';
 import { apart, dice, snowLayer } from './kit';
 import { HOUSE_PATH_Z, YARD } from './layout';
-import { placed, plainerOnLow, type Spot, standing, still } from './modelPlaces';
+import { placed, plainerOnLow, type Spot, standing, still } from './models/places';
 import { copyOf, type Finished, joined, meshesOf, partOf, pieceOf, type Solid } from './models';
 import { scene } from './render';
 import { shelter } from './season';

@@ -1,8 +1,8 @@
 import { BackSide, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, RepeatWrapping, SphereGeometry } from 'three';
-import { addHills, addMountains } from './backdropLand';
-import { addBergs, addBoats } from './backdropSea';
-import { addClouds, addGulls } from './backdropSky';
-import { addFarWoods } from './backdropWoods';
+import { addHills, addMountains } from './backdrop/land';
+import { addBergs, addBoats } from './backdrop/sea';
+import { addClouds, addGulls } from './backdrop/sky';
+import { addFarWoods } from './backdrop/woods';
 import { highBuilt, isPotato, onQuality } from './graphics';
 import { apart, dice } from './kit';
 import { backdrop, PARKED, smooth } from './landscape';

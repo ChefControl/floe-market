@@ -1,12 +1,12 @@
-import { yachtAfloat } from './seaShores';
+import { yachtAfloat } from './sea/shores';
 import type { Object3D } from 'three';
 import { updTweens } from './casinoKit';
 import { updRestroom } from './casinoRestroom';
 import { updShame } from './wallOfShame';
 import { updSalon } from './casinoSalon';
-import { buildQuay } from './casinoQuay';
-import { updCasinoShine } from './casinoShine';
-import { buildGangway, buildShip } from './casinoShip';
+import { buildQuay } from './casino/quay';
+import { updCasinoShine } from './shine/casino';
+import { buildGangway, buildShip } from './casino/ship';
 import { SAIL } from './ecs/casinoBoat';
 import { casinoBoat, SHIP } from './layout';
 import { player } from './player';
@@ -16,7 +16,7 @@ import { shipHorn } from './sfx';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { openQuayGap } from './world';
-import { placeYacht, smooth } from './yachtWay';
+import { placeYacht, smooth } from './casino/yachtWay';
 import { simulation } from './simulation';
 
 let ship: ReturnType<typeof buildShip> | null       = null;

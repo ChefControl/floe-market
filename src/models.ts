@@ -5,15 +5,11 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { note, showErr } from './errors';
-import { casinoRoom } from './modelLists/casinoRoom';
-import { dock } from './modelLists/dock';
-import { ground } from './modelLists/ground';
-import { homes } from './modelLists/homes';
-import { type ModelList, pictureFile, shapeFile } from './modelLists/list';
-import { quay } from './modelLists/quay';
-import { sea } from './modelLists/sea';
-import { seaCustomer } from './modelLists/seaCustomer';
-import { yacht } from './modelLists/yacht';
+import { dock } from './models/lists/dock';
+import { type ModelList, pictureFile, shapeFile } from './models/lists/list';
+import { seaCustomer } from './models/lists/people';
+import { street } from './models/lists/street';
+import { yacht } from './models/lists/yacht';
 
 export const FOLDER = 'models/';
 
@@ -22,7 +18,7 @@ const COLOURED = [...KEPT, 'color'];
 const SHARPEST = 4;
 
 // Each names only what the game already uses, so a model is listed by whoever puts it in.
-const LISTS = [dock, ground, homes, sea, quay, yacht, casinoRoom, seaCustomer];
+const LISTS = [dock, street, yacht, seaCustomer];
 
 interface Finish { shine?: number; sharp?: number; glow?: number; shineColour?: number; noShadow?: boolean }
 

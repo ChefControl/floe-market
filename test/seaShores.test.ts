@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SAIL } from '../src/ecs/casinoBoat';
-import { shoreUniforms, yachtAfloat } from '../src/seaShores';
+import { shoreUniforms, yachtAfloat } from '../src/sea/shores';
 
 const { uHull, uWake } = shoreUniforms;
 
-describe('what the sea knows of the yacht (seaShores.ts)', () =>
+describe('what the sea knows of the yacht (sea/shores.ts)', () =>
 {
     it('leaves her wake as she comes in, and none once she lies at the quay', () =>
     {

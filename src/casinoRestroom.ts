@@ -10,7 +10,7 @@ import { easeInOut, easeOut, within } from './ecs/ease';
 import { CRY, startCry } from './ecs/restroom';
 import { CRY_PAD, DOOR, DOOR_Z, SIT, STALL } from './ecs/yachtPlan';
 import { SHIP, UPPER } from './layout';
-import { placed } from './modelPlaces';
+import { placed } from './models/places';
 import { copyOf, joined, partOf } from './models';
 import { drawPlayer, player } from './player';
 import { canvasTex, mesh, scene } from './render';

@@ -1,6 +1,6 @@
 import { PlaneGeometry } from 'three';
 import { apart, dice } from './kit';
-import { groundPaint } from './groundPaint';
+import { groundPaint } from './ground/paint';
 import { mesh, scene } from './render';
 import { PAL } from './season';
 

@@ -2,7 +2,7 @@ import {
     BoxGeometry, type BufferGeometry, CylinderGeometry, type Material, MathUtils, type Mesh, MeshLambertMaterial, Object3D,
 } from 'three';
 import { cargoOf, labelCargo } from './cargo';
-import { itemLooks } from './dockFishing';
+import { itemLooks } from './dock/fishing';
 import { isHigh, onQuality } from './graphics';
 import { type Build, dice, pack, quietly, rbox } from './kit';
 import { pooled } from './pooled';

@@ -2,7 +2,7 @@
 import { Group } from 'three';
 import { decal, drawPad } from './decals';
 import { pieceOf } from './models';
-import { standing } from './modelPlaces';
+import { standing } from './models/places';
 import { CHOP, PAD, PILE } from './ecs/marketPlan';
 import { Holder } from './holder';
 import { quietly } from './kit';

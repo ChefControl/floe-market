@@ -2,7 +2,7 @@ import { ROAD_HALF } from './ecs/marketPlan';
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh } from 'three';
 import { apart, dice } from './kit';
 import { BAY } from './layout';
-import { type Along, roadPaint, startOf, STRETCH, stretchAt, stripsOf, surface } from './propsRoad';
+import { type Along, roadPaint, startOf, STRETCH, stretchAt, stripsOf, surface } from './ground/roadPieces';
 
 const ROAD_ON_LINE_PTS_COUNT = 6;
 export const MID             = { x: 0, z: 8 };

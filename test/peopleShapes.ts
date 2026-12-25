@@ -68,7 +68,7 @@ function model(detail: number)
 export async function withPeople()
 {
     const spy             = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async url => model(url.includes('light') ? COARSE : FINE) as never);
-    const { peopleFiles } = await import('../src/peopleModels');
+    const { peopleFiles } = await import('../src/models/people');
     await Promise.all(peopleFiles.map(file => file.load()));
     spy.mockRestore();
 }

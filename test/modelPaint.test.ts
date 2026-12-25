@@ -17,7 +17,7 @@ function shaderOf(material: Material)
 async function pine()
 {
     const { pieceOf }       = await withModels(PINE);
-    const { followSeasons } = await import('../src/modelPaint');
+    const { followSeasons } = await import('../src/models/paint');
     const material          = (pieceOf('pineTree', 'tree') as Mesh).material as MeshLambertMaterial;
     const winter            = material.map;
     followSeasons(material, 'pineTree');
@@ -25,7 +25,7 @@ async function pine()
     return { material, winter, season: await import('../src/season') };
 }
 
-describe('a picture for each season (modelPaint.ts)', () =>
+describe('a picture for each season (models/paint.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
@@ -80,7 +80,7 @@ describe('a picture for each season (modelPaint.ts)', () =>
         const material          = (pieceOf('pineTree', 'tree') as Mesh).material as MeshLambertMaterial;
         const winter            = material.map;
         const season            = await import('../src/season');
-        const { followSeasons } = await import('../src/modelPaint');
+        const { followSeasons } = await import('../src/models/paint');
         followSeasons(material, 'pineTree');
         season.setSeason({ index: 1 });
         expect(material.map!.name).toContain('pineTree-spring');
@@ -94,21 +94,21 @@ describe('a picture for each season (modelPaint.ts)', () =>
     it('leaves a material alone when the models are missing', async () =>
     {
         const { partOf, copyOf } = await import('../src/models');
-        const { followSeasons }  = await import('../src/modelPaint');
+        const { followSeasons }  = await import('../src/models/paint');
         const material           = (partOf(copyOf('pineTree'), 'tree') as Mesh).material as MeshLambertMaterial;
         const before             = material.onBeforeCompile;
         expect(followSeasons(material, 'pineTree').onBeforeCompile).toBe(before);
     });
 });
 
-describe('see-through copies (modelPaint.ts)', () =>
+describe('see-through copies (models/paint.ts)', () =>
 {
     beforeEach(() => vi.resetModules());
 
     it('fade by themselves, and say how solid each material was', async () =>
     {
         const { copyOf, meshesOf } = await withModels({ models: ['yachtHull'] });
-        const { seeThrough }       = await import('../src/modelPaint');
+        const { seeThrough }       = await import('../src/models/paint');
         const [solid]              = meshesOf(copyOf('yachtHull'));
         solid.material.opacity = 0.32;
         const fading = { mats: [] as Material[], base: [] as number[] };

@@ -8,7 +8,7 @@ import { crowdModel, SHIRT } from './characters';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
 import { ARENA } from './layout';
-import { peoplePaint } from './peopleModels';
+import { peoplePaint } from './models/people';
 import { scene } from './render';
 import { crowdStyle } from './wardrobe';
 import type { XZ } from './util';

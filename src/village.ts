@@ -1,7 +1,7 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
 import { apart, dice, snowLayer } from './kit';
 import { HOUSE_PATH_Z } from './layout';
-import { placed } from './modelPlaces';
+import { placed } from './models/places';
 import { copyIn, copyOf, joined, partOf, type Solid } from './models';
 import { PAL, seasonalSnow, type Swatch } from './season';
 

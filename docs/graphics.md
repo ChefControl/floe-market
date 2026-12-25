@@ -58,7 +58,7 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 ### The rules
 
 1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Sky and effects fall back to the old ones on Low, and so does the shape of the water: one still picture, but in High's new colours, with a few brush marks. The ground is the same paint on both, without the sparkle, the footprints and the drifts on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
-2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. What High adds never varies at random where Low has a pattern. The dock's floor itself, which looks the same on every setting, was redesigned on purpose in December 2026: big old boards in crooked rows. They always lie the same way, from a table (`src/deckRows.ts`), never by luck.
+2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. What High adds never varies at random where Low has a pattern. The dock's floor itself, which looks the same on every setting, was redesigned on purpose in December 2026: big old boards in crooked rows. They always lie the same way, from a table (`src/dock/boardRows.ts`), never by luck.
 3. **Keep what's drawn off the shared luck** (below).
 4. **Keep it fast** (below).
 
@@ -66,15 +66,15 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 The dock and what's on it, the people, the street with her house and the village, the harbour and the casino yacht are models, made in Blender: they look the same on every setting, but for the plainer versions below. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
 
-- The files come from the private repo (`npm run art`). `src/models.ts` fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. `src/modelLists/` names them, one list for each part of the game, with their extra paint jobs and repeating ground pictures. A list names only what the game already uses. To add a model, put its name in its list.
-- A file that fails is tried once more. If it fails again, only what it holds is left out, and a real build says "Some things didn't load. Restart to try again." On GitHub, `scripts/checkModels.mjs` fails the `build` job when a file in the lists is missing.
-- `standing(name, spots)` (`src/modelPlaces.ts`) puts down any number that never move, as one mesh for each material, with their snow apart so it can melt. `still(models)` does the same for models you've changed or placed yourself. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
+- The files come from the private repo (`npm run art`). `src/models.ts` fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. `src/models/lists/` names them, one list for each folder in `public/models`, with their extra paint jobs and repeating ground pictures. A list names only what the game already uses. To add a model, put its name in its folder's list.
+- A file that fails is tried once more. If it fails again, only what it holds is left out, and a real build says "Some things didn't load. Restart to try again." On GitHub, `scripts/art/check.mjs` fails the `build` job when a file in the lists is missing.
+- `standing(name, spots)` (`src/models/places.ts`) puts down any number that never move, as one mesh for each material, with their snow apart so it can melt. `still(models)` does the same for models you've changed or placed yourself. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
 - `copyIn(name, paint)` is a copy in another paint job. Copies in the same paint share their materials, so `joined` can make them one mesh.
 - `plainerOnLow(high, low)` is for a model with a plainer version in it: Low and Potato draw that one, and the shadow comes from it on every setting. `many(name, part, count)` is one instanced mesh, for copies that move or shrink by themselves. It has a material of its own, as anything instanced should.
-- `followSeasons(material, name)` (`src/modelPaint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
-- Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/groundPaint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/propsRoad.ts`) for the road.
-- Pines come from `pineAt` (`src/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
-- Words are never part of a model. The game writes them on top (`src/dockSigns.ts`, `src/casinoShip.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
+- `followSeasons(material, name)` (`src/models/paint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
+- Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/ground/paint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/ground/roadPieces.ts`) for the road.
+- Pines come from `pineAt` (`src/woods/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
+- Words are never part of a model. The game writes them on top (`src/dock/signs.ts`, `src/casino/ship.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
 - Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/madeUpModels.ts` makes stand-ins for what does need testing.
 
 ### Luck
@@ -154,30 +154,30 @@ The effects (src/fx.ts) show on High only and are visual only: they never change
 
 ### The dock's boards
 
-The dock, the pier and the quay behind its kerb have one floor, laid by `floorOf` (`src/dockBoards.ts`) from one model, `deckPlanks`: sixteen boards (`board0` to `board15`) of three widths, and `under`, the dark bed. `src/deckRows.ts` lists the rows: where the first joint falls, how wide, how long the boards are. The last 0.3 m of a board and 0.13 m along its sides keep their shape, and the middle stretches to any length. The lines between rows lean by up to 4.5 cm, but never at the floor's own edges. In the evening `lightenBoards` makes the wood a fifth lighter, because the low sun leaves it too dark.
+The dock, the pier and the quay behind its kerb have one floor, laid by `floorOf` (`src/dock/boards.ts`) from one model, `deckPlanks`: sixteen boards (`board0` to `board15`) of three widths, and `under`, the dark bed. `src/dock/boardRows.ts` lists the rows: where the first joint falls, how wide, how long the boards are. The last 0.3 m of a board and 0.13 m along its sides keep their shape, and the middle stretches to any length. The lines between rows lean by up to 4.5 cm, but never at the floor's own edges. In the evening `lightenBoards` makes the wood a fifth lighter, because the low sun leaves it too dark.
 
 ### The sea
 
-- `src/sea.ts` puts the shader together. `src/seaLook.ts` has the paint: turquoise in the shallows, deeper from the shore out, long soft swells and rounded glints. `src/seaTile.ts` draws the one small picture of noise that all of it is made of. The open sea past the bay (`src/horizon.ts`) takes its deep colour.
-- `src/seaShores.ts` works out for each point how far it is from the land, the dock, the quay and the yacht. The foam breathes along those edges, so no strips of foam are laid. The yacht tells it where she is (`yachtAfloat`), and her wake and the wave at her bow follow her until she's at the quay.
+- `src/sea.ts` puts the shader together. `src/sea/look.ts` has the paint: turquoise in the shallows, deeper from the shore out, long soft swells and rounded glints. `src/sea/tile.ts` draws the one small picture of noise that all of it is made of. The open sea past the bay (`src/horizon.ts`) takes its deep colour.
+- `src/sea/shores.ts` works out for each point how far it is from the land, the dock, the quay and the yacht. The foam breathes along those edges, so no strips of foam are laid. The yacht tells it where she is (`yachtAfloat`), and her wake and the wave at her bow follow her until she's at the quay.
 - At a bank of grass or sand, `washStrip` runs a thin wash up and back over the edge.
 - All of it is lit like the ground, so it goes dark with the evening, the rain and the night. In a winter evening the foam is as cool as the snow.
-- Fish get lost on dark water, so each near the surface has a pale patch, a ripple and a soft shadow (`src/fishMarks.ts`, High only). At night the patch glimmers.
-- Low draws one still picture (`src/seaLow.ts`) in the same colours.
+- Fish get lost on dark water, so each near the surface has a pale patch, a ripple and a soft shadow (`src/sea/fishMarks.ts`, High only). At night the patch glimmers.
+- Low draws one still picture (`src/sea/low.ts`) in the same colours.
 - The farm's waters go through `darkAtNight` (`src/farmWater.ts`), or the moon turns them white.
 
 ### Snow and grass
 
-- **The relief** is a picture of which way the snow leans, `snowRidge.jpg`, laid twice at different sizes, with `snowGrain.jpg` for the lumps. The shader in `src/groundPaint.ts` lights it from where the sun stands, so flat ground looks like wind-blown ridges for no triangles. It flattens out before the hills. Grass uses the broad one only. If the ridges are too busy, lower `small * 0.80` there.
-- **Drifts** are real shapes: against the fence, along the road, round her yard and in the fields (`src/snowbanks.ts`, shapes in `src/snowShapes.ts`, places in `src/snowPlaces.ts`), and a low ring round each tree. They wear the ground's own paint, so nothing shows where they end, and they sink as the snow melts. High only.
-- **Footprints:** `animPerson` calls `leaveSteps` (`src/footprints.ts`) for anyone walking. All prints are one instanced mesh of up to 900 (`src/treads.ts`). They fade within two and a half minutes, and a step into an old print only freshens it. Three old tracks across the fields stay. Drawn on High only.
+- **The relief** is a picture of which way the snow leans, `snowRidge.jpg`, laid twice at different sizes, with `snowGrain.jpg` for the lumps. The shader in `src/ground/paint.ts` lights it from where the sun stands, so flat ground looks like wind-blown ridges for no triangles. It flattens out before the hills. Grass uses the broad one only. If the ridges are too busy, lower `small * 0.80` there.
+- **Drifts** are real shapes: against the fence, along the road, round her yard and in the fields (`src/ground/drifts.ts`, shapes in `src/ground/driftShapes.ts`, places in `src/ground/snowPlaces.ts`), and a low ring round each tree. They wear the ground's own paint, so nothing shows where they end, and they sink as the snow melts. High only.
+- **Footprints:** `animPerson` calls `leaveSteps` (`src/ground/footprints.ts`) for anyone walking. All prints are one instanced mesh of up to 900 (`src/ground/treads.ts`). They fade within two and a half minutes, and a step into an old print only freshens it. Three old tracks across the fields stay. Drawn on High only.
 - **Cool snow in warm light:** `src/season.ts` works out each frame what falls on the ground and undoes its colour: `winterLight` for ground painted as it should look, `capLight` for snow lying on things (`snowLayer` uses it), `snowHue` for things with snow painted on them (pines, bushes, ice floes), and `seasonalSnow` for a plain colour that is snow in winter. Anything new with snow on it takes one of these, or it turns cream in the evening. Moonlight is left as blue as it is.
 
 ### Lamplight
 
-The lamps outside are painted light, never real lamps: soft gold laid over what they'd light (`src/shine.ts`). `lightOn` draws the shapes near a lamp once more in gold, so its light follows the boards, the kerb and the snow. `lightBehind` does it for glass, `halo` is a soft ball round a lamp, and `card` a flat oval. All of one place's light is one mesh with one shared material. `setMood` (`src/stage.ts`) sets how strong it is, and by day none of it is drawn. The quay's is in `src/quayShine.ts`, the yacht's in `src/casinoShine.ts`, her streaks on the water in `src/waterStreaks.ts`, and the yard's in `src/herYard.ts`. The yacht's windows are found by their finish: `Gloss` in `body` and `roof`, `Glass` in `wallQuay`.
+The lamps outside are painted light, never real lamps: soft gold laid over what they'd light (`src/shine.ts`). `lightOn` draws the shapes near a lamp once more in gold, so its light follows the boards, the kerb and the snow. `lightBehind` does it for glass, `halo` is a soft ball round a lamp, and `card` a flat oval. All of one place's light is one mesh with one shared material. `setMood` (`src/stage.ts`) sets how strong it is, and by day none of it is drawn. The quay's is in `src/shine/quay.ts`, the yacht's in `src/shine/casino.ts`, her streaks on the water in `src/shine/streaks.ts`, and the yard's in `src/herYard.ts`. The yacht's windows are found by their finish: `Gloss` in `body` and `roof`, `Glass` in `wallQuay`.
 
-The front stall's two lanterns shine by day too, small then and wide in the evening. `src/stallShine.ts` lights the lanterns, the posts and the counter. What falls on the ground is part of the ground's own paint (`src/stallLight.ts`, used by `src/groundPaint.ts`), so it lies on the drifts, under the footprints and in the shadows without an edge. It goes out when Floe Sushi opens.
+The front stall's two lanterns shine by day too, small then and wide in the evening. `src/shine/stall.ts` lights the lanterns, the posts and the counter. What falls on the ground is part of the ground's own paint (`src/shine/stallLight.ts`, used by `src/ground/paint.ts`), so it lies on the drifts, under the footprints and in the shadows without an edge. It goes out when Floe Sushi opens.
 
 ### The backdrop: past the playable area
 
@@ -185,11 +185,11 @@ For wide shots (the store's screenshots and trailer, the stage-up's overview) th
 
 | Where | What |
 |---|---|
-| `src/backdrop.ts` | All of it in order, each part from a file of its own (`backdropLand.ts`, `backdropWoods.ts`, `backdropSea.ts`, `backdropSky.ts`): a sky that deepens overhead (a dome round the camera, in the game's own sky colour), rolling hills round the land side with pines in groves, two rows of far mountains, icebergs (they melt with the floes), sailboats (summer only), clouds (round the camera, gone at night), four gulls over the bay, and the roads carried on: each bends east past its end and joins one road behind the hills |
+| `src/backdrop.ts` | All of it in order, each part from a file of its own (`backdrop/land.ts`, `backdrop/woods.ts`, `backdrop/sea.ts`, `backdrop/sky.ts`): a sky that deepens overhead (a dome round the camera, in the game's own sky colour), rolling hills round the land side with pines in groves, two rows of far mountains, icebergs (they melt with the floes), sailboats (summer only), clouds (round the camera, gone at night), four gulls over the bay, and the roads carried on: each bends east past its end and joins one road behind the hills |
 | `src/village.ts` | The village east past her house: houses along a lane, and a chapel |
 | `src/beachEdge.ts` | The beach's edges: its sand cut to a wandering line (an `alphaMap`), soft sand and lapping wet sand over that, sand on up the coast, beach grass |
 | `src/horizon.ts` | The open sea (with ripples), the islands, the lighthouse on the biggest, the moon and stars |
-| `src/ground.ts` | The ground, painted by `src/groundPaint.ts`: snow in winter and grass the rest of the year, both with a relief that the shader lights |
+| `src/ground.ts` | The ground, painted by `src/ground/paint.ts`: snow in winter and grass the rest of the year, both with a relief that the shader lights |
 
 Rules for adding to it:
 
@@ -311,7 +311,7 @@ own: three.js keys a material's shader on whether it draws a skinned mesh, and t
   dressing (characterClothes.ts, characterFeatures.ts), `sew(part, colour)` from outside (the cellar hires' patches,
   cellarLooks.ts). What someone holds goes in `grips[0]` or `grips[1]`, which sit where the hands are.
 - **The parts are models** (`people.glb`, and `people-light.glb` with fewer corners for Low and the crowd), fetched by
-  peopleModels.ts. A part's name is all the code knows of it. Arms and legs are modelled for one side and mirrored.
+  models/people.ts. A part's name is all the code knows of it. Arms and legs are modelled for one side and mirrored.
 - **Everyone shares one material and one picture** (`peoplePaint`), which holds only light and shade. A part's colour is
   in its corners. Nearly black colours are lifted a little (`lifted`), or the folds in them wouldn't show.
 - **Without the models** each part is a shape too small to see, so the game and the tests still know what's worn.
@@ -329,7 +329,7 @@ own: three.js keys a material's shader on whether it draws a skinned mesh, and t
 Someone who stands still for good (`standStill`) is drawn in six meshes as before (the body's two and one for each arm
 and leg), so the batcher merges them with the scenery round them; it can't merge a skinned mesh.
 
-A **sled** is a model (`sledOf`, dockStreet.ts) with a driver in it. Its skis and its wheels each know their seasons, and
+A **sled** is a model (`sledOf`, dock/pieces.ts) with a driver in it. Its skis and its wheels each know their seasons, and
 show only in those. Cars of one colour share their shapes and paint.
 
 ### Hidden things aren't placed, nor still ones

@@ -30,6 +30,16 @@ This repo is public. Models, Blender files, the art guide, the graphics plan and
 
 Fix the cause. Don't switch a rule off in a comment or change the Oxlint settings or rules to get past a check. Ask the owner before changing a rule.
 
+## Where a file goes
+
+- **Rules** go in `src/ecs`. What draws goes in `src`.
+- **One thing, several files:** the main file sits in `src`, and its parts in a folder of the same name: `src/icons.ts` and `src/icons/food.ts`, `src/sea.ts` and `src/sea/tile.ts`. Inside the folder a name doesn't repeat the folder's. A third file with the same first word means it's time for a folder.
+- **`src/dock/`** has its main file in `src/marketGround.ts`.
+- **A model** made in Blender is named in the list of its folder, in `src/models/lists`.
+- **Tests** go straight in `test`, and tests of rules in `test/ecs`.
+
+Older files that don't follow this yet, such as `src/casinoSalon.ts`, move when nobody else is working on them.
+
 ## Checked in review
 
 1. **Rules and visuals stay apart.** Put new game rules (prices, timing, odds, who does what) in modules that don't import three.js. Views read the game's state and ask for changes. They don't change it themselves.

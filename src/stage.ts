@@ -6,7 +6,7 @@ export { CELLAR_ZOOM, staging, view } from './stageView';
 
 import { Color } from 'three';
 import { CELLAR_SKY, cellarLights } from './cellar';
-import { lightenBoards } from './dockBoards';
+import { lightenBoards } from './dock/boards';
 import { springLamp } from './farm';
 import { nightOnWater } from './farmWater';
 import { glowMats, lamps } from './hall';

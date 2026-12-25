@@ -1,8 +1,8 @@
 import { type BufferGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Sprite, SpriteMaterial } from 'three';
 import { Person } from './characters';
-import { standing, showing } from './modelPlaces';
-import { billboardModel, posterModels } from './dockSigns';
-import { papers } from './dockStreet';
+import { standing, showing } from './models/places';
+import { billboardModel, posterModels } from './dock/signs';
+import { papers } from './dock/pieces';
 import { type Build, detail, quietly, snowLayer } from './kit';
 import { adIcon } from './propsAds';
 import { CAM_YAW, canvasTex, type Draw, FONT, mesh } from './render';

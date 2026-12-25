@@ -5,7 +5,7 @@ import { sandEdge } from './beachEdge';
 import { decal, drawPad } from './decals';
 import { apart, Build, detail, dice, fadeWithSeasons, jitter, K, rbox } from './kit';
 import { HIM, PAD } from './ecs/rally';
-import { groundPaint } from './groundPaint';
+import { groundPaint } from './ground/paint';
 import { BEACH } from './layout';
 import { C } from './palette';
 import { player } from './player';

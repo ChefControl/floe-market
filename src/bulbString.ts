@@ -1,6 +1,6 @@
 import { Group, type Material, type Mesh } from 'three';
 import { dice, quietly } from './kit';
-import { placed, type Spot } from './modelPlaces';
+import { placed, type Spot } from './models/places';
 import { copyOf, joined, partOf } from './models';
 
 const BULB_LUCK = 0xB01B;

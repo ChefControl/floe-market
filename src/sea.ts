@@ -5,8 +5,8 @@ import {
 import { dice, jitter, quietly } from './kit';
 import { canvasTex, scene } from './render';
 import { amount, onBlend, SNOWY } from './season';
-import { WATER } from './seaLook';
-import { seaTime, SHORES, shoreUniforms, TO_LAND } from './seaShores';
+import { WATER } from './sea/look';
+import { seaTime, SHORES, shoreUniforms, TO_LAND } from './sea/shores';
 
 const EDGE_X_THRESHOLD     = 1e-3;
 const EDGE_Y_THRESHOLD     = 1e-3;

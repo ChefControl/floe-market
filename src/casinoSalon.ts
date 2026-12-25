@@ -2,7 +2,7 @@ import { takeSeat } from './casinoKit';
 import { animPerson } from './characters';
 import { inSalon, SHIP, UPPER } from './layout';
 import { player } from './player';
-import type { Fading } from './modelPaint';
+import type { Fading } from './models/paint';
 import { drawReels } from './slotMachine';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';

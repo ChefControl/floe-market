@@ -6,7 +6,7 @@ import { cloud, onCloud, postShame, publicName, topShame, type Shame } from './c
 import { decal, drawPad } from './decals';
 import { apart, dice } from './kit';
 import { inSalon, SALON, UPPER } from './layout';
-import { placed, still } from './modelPlaces';
+import { placed, still } from './models/places';
 import { copyOf, without } from './models';
 import { player } from './player';
 import { canvasTex, FONT } from './render';

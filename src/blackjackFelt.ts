@@ -8,7 +8,7 @@ import { easeInOut, easeOut } from './ecs/ease';
 import { allYear, Person, SUITS } from './characters';
 import { apart, dice } from './kit';
 import { GAMES } from './layout';
-import { placed, still } from './modelPlaces';
+import { placed, still } from './models/places';
 import { copyOf } from './models';
 import { canvasTex, FONT, mesh, rr } from './render';
 import { cardLand, cardSlide, deal as dealSound } from './sfx';

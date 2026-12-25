@@ -1,10 +1,10 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
 import type { Goods } from './ecs/goods';
-import { type FishLook, newTuna } from './dockFishing';
+import { type FishLook, newTuna } from './dock/fishing';
 import { type BufferGeometry, Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
-import { clearMarks, fishMarks, markFish, showMarks } from './fishMarks';
+import { clearMarks, fishMarks, markFish, showMarks } from './sea/fishMarks';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
 import { apart, dice } from './kit';
@@ -17,7 +17,7 @@ import { cast, chop, flop, splash } from './sfx';
 import { simulation } from './simulation';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
 import { FY, type XZ } from './util';
-import { gapToYacht, placeYacht, smooth } from './yachtWay';
+import { gapToYacht, placeYacht, smooth } from './casino/yachtWay';
 
 const LINE_FLOOR_X_THRESHOLD = 7.6;
 const DRAW_OTHER_THRESHOLD   = 0.7;

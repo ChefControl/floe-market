@@ -27,14 +27,14 @@ async function builtQuay()
     vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => quayModel() as never);
     vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new Texture() as never);
     await (await import('../src/models')).loadModels();
-    const { buildQuay } = await import('../src/casinoQuay');
+    const { buildQuay } = await import('../src/casino/quay');
 
     return buildQuay();
 }
 
 const wordsOn = (quay: Object3D) => meshes(quay).filter(mesh => mesh.name === 'tickets');
 
-describe('the casino\'s quay (casinoQuay.ts)', () =>
+describe('the casino\'s quay (casino/quay.ts)', () =>
 {
     it('says TICKETS on both sides of the booth, toward the water and toward the land', async () =>
     {

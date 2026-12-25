@@ -6,7 +6,7 @@ import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
 import { apart, dice } from './kit';
 import { GAMES } from './layout';
-import { placed, still } from './modelPlaces';
+import { placed, still } from './models/places';
 import { copyOf, pieceOf, without } from './models';
 import { bake, canvasTex, EMOJI, FONT, rr, scene } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';

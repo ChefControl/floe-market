@@ -1,5 +1,5 @@
 import { type Bone, Box3, BufferAttribute, BufferGeometry, Color, DetachedBindMode, Matrix3, Matrix4, Mesh, MeshDepthMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3, type Vector4 } from 'three';
-import { peoplePaint } from './peopleModels';
+import { peoplePaint } from './models/people';
 import { scene } from './render';
 import type { Season } from './season';
 import { rng } from './wardrobe';
