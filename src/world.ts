@@ -5,7 +5,7 @@ import { fence1, gapLogs, quayLogs } from './dock/fence';
 import { road1, road2 } from './ground/roads';
 import { trees1, trees2 } from './woods';
 import './ground/drifts';
-import { wild } from './wild';
+import './wild';
 
 export { gapLogs, quayLogs } from './dock/fence';
 export { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
@@ -13,7 +13,7 @@ export { updFloes } from './marketGround';
 export { treeGroup } from './woods';
 
 export const stage1Only = { fence: fence1, road: road1, trees: trees1 };
-export const stage2Only = { road: road2, trees: trees2, plants: wild };
+export const stage2Only = { road: road2, trees: trees2 };
 
 export function swapDecks()
 {

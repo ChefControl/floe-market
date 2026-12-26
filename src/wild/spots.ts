@@ -1,4 +1,5 @@
-import saved from './spots.json';
+import marketSpots from './marketSpots.json';
+import restaurantSpots from './spots.json';
 
 export const GRASSES = ['grassLeafy1', 'grassLeafy2', 'grassLeafy3', 'grassLeafy4', 'grassSlim1', 'grassSlim2', 'grassSlim3', 'grassSlim4'];
 export const SASAS   = ['sasa1', 'sasa2', 'sasa3'];
@@ -8,11 +9,16 @@ export const ROSES   = ['roseBush1', 'roseBush2', 'roseBush3'];
 const NUMBERS    = 5;
 const HUNDREDTHS = 100;
 
+// The lawn is free in other places round the market than round the restaurant.
+const SPOTS: Record<Lawn, Record<string, number[]>> = { market: marketSpots, restaurant: restaurantSpots };
+
+export type Lawn = 'market' | 'restaurant';
+
 export interface Plant { x: number; z: number; size: number; turn: number; light: number }
 
-export function plantsOf(name: string)
+export function plantsOf(lawn: Lawn, name: string)
 {
-    const numbers         = (saved as Record<string, number[]>)[name];
+    const numbers         = SPOTS[lawn][name];
     const plants: Plant[] = [];
 
     for (let i = 0; i < numbers.length; i += NUMBERS)

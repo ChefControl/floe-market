@@ -1,8 +1,8 @@
 import { seededLuck } from './ecs/luck';
 import {
-    Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, ExtrudeGeometry,
+    Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, CustomBlending, CylinderGeometry, Euler, ExtrudeGeometry,
     type ExtrudeGeometryOptions, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, type Material, Matrix3, Matrix4,
-    Mesh, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
+    Mesh, MeshLambertMaterial, type Object3D, OneFactor, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { painted } from './render';
@@ -667,6 +667,10 @@ export function seasonLayer(mesh2: Mesh, swatch: Swatch)
 // Shows a mesh as far as `swatch` says for the season. Its material is its own, or shared with what fades the same way.
 export function fadeWithSeasons(mesh2: Mesh, material: Material, swatch: Swatch)
 {
+    // three.js would compile it as solid while it's all there, and then it never fades: it goes in one frame
+    material.blending = CustomBlending;
+    material.blendSrcAlpha = OneFactor;
+
     const show = () =>
     {
         const first = amount(swatch);

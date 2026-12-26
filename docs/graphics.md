@@ -64,7 +64,7 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 ### Models made in Blender
 
-The dock and what's on it, the people, the street with her house and the village, the harbour and the casino yacht, the restaurant with its garden, the farm, the beach and the plants of stage 2 are models, made in Blender: they look the same on every setting, but for the plainer versions below. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
+The dock and what's on it, the people, the street with her house and the village, the harbour and the casino yacht, the restaurant with its garden, the farm, the beach and the plants on the lawn are models, made in Blender: they look the same on every setting, but for the plainer versions below. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
 
 - The files come from the private repo (`npm run art`). `src/models.ts` fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. `src/models/lists/` names them, one list for each folder in `public/models`, with their extra paint jobs and repeating ground pictures. A list names only what the game already uses. To add a model, put its name in its folder's list.
 - A file that fails is tried once more. If it fails again, only what it holds is left out, and a real build says "Some things didn't load. Restart to try again." On GitHub, `scripts/art/check.mjs` fails the `build` job when a file in the lists is missing.
@@ -101,7 +101,7 @@ The orders, the fish and the customers have luck of their own (src/simulation.ts
 - **Placing:** `at({ x, y, z, ry })` gives a matrix for `addAll`.
 - **Colours:** `shade(c, k)` darkens or lightens; `mix(c, to, k)` blends.
 - **Low and High:** `detail(low, high)` shows one or the other, now and on every change. Either may be `null`.
-- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` the pines' seeds, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge. Snow lying on something goes through `snowLayer(mesh)`, which also keeps it cool in the evening. The grass of stage 2 sinks into the snow, so only its tips show (`src/wild.ts`), and the dwarf bamboo's winter picture carries snow along its leaves.
+- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` the pines' seeds, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge. Snow lying on something goes through `snowLayer(mesh)`, which also keeps it cool in the evening. The layers blend with `CustomBlending`: with the usual blending, three.js compiles a layer as solid while it's all there, and then it goes in one frame instead of fading. The lawn's grass sinks into the snow, so only its tips show (`src/wild.ts`), and the dwarf bamboo's winter picture carries snow along its leaves. The plants stand in other places in stage 1 (`src/wild/marketSpots.json`) than in stage 2 (`src/wild/spots.json`), and `plantLawn` moves them at the stage change.
 - **Colour names:** `src/palette.ts` (`C`) names the colours that recur.
 
 High props drawn in code live in `src/props*.ts`, one file per area: `propsWorld.ts` (the tutorial's arrow and ring), `propsSpring.ts` (the hot spring's water, and how high its hill is) and `propsAds.ts` (the restaurant's campaigns). The rest of stages 1 and 2 are models. Each function returns a `Build`, built about its own origin; the scene file places it.
@@ -218,7 +218,7 @@ On every setting, the figures' merged meshes (family.ts `flatten`, used for the 
 
 On both settings, while the player's down there (levelCull.ts):
 
-- **The sun's shadow box is fitted to the floor on screen,** turned square to the screen. Up top it's a fixed square, and down here that square took in rooms off screen and drew them all again for their shadows.
+- **The sun's shadow box is fitted to the floor on screen,** turned square to the screen. Up top it's a fixed square, stretched to take in the whole yacht while that's on screen (`src/yachtShade.ts`), and down here that square took in rooms off screen and drew them all again for their shadows.
 - **The Undertow's figures cast their shadows only while they, or their shadow, could be on screen** (`castsWhenSeen`).
 - **`eachDrawing(f)`** runs `f` each time the cellar's drawn, whatever the game's doing (a scene, a menu): Low's lamps are set there.
 

@@ -2,7 +2,7 @@ import { floor, frame, roof, walls } from './hall/building';
 import { garden } from './hall/frontGarden';
 import { gate } from './hall/gate';
 import { lamps } from './hall/glow';
-import { kiosk } from './hall/kiosk';
+import { closedSign, kiosk, kioskRoof } from './hall/kiosk';
 import { fadeRoofs } from './hall/roof';
 import { HALL_BOX, KIOSK_BOOTH } from './layout';
 import { scene } from './render';
@@ -17,13 +17,22 @@ export const hallPieces = [floor, frame, walls, roof, gate, garden];
 
 // No snow (or seeds, or leaves) inside the restaurant, its courtyard included, or under the kiosk's roof.
 shelter({ x0: HALL_BOX.x0 - 0.6, x1: HALL_BOX.x1 + 0.6, z0: HALL_BOX.z0 - 0.6, z1: HALL_BOX.z1 + 0.6, top: FY + 4.3, on: () => roof.visible });
-shelter({ x0: 9.9, x1: 12.9, z0: KIOSK_BOOTH.z0 - 0.2, z1: KIOSK_BOOTH.z1 + 0.2, top: FY + 2.8, on: () => kiosk.visible });
+shelter({ x0: 9.9, x1: 12.9, z0: KIOSK_BOOTH.z0 - 0.2, z1: KIOSK_BOOTH.z1 + 0.2, top: FY + 2.8, on: () => kioskRoof.visible });
 
-export function showKiosk()
+export function showShutKiosk()
 {
-    kiosk.visible = true;
+    kiosk.visible = closedSign.visible = true;
+    kioskRoof.visible = false;
 
     return [kiosk];
+}
+
+export function openKiosk()
+{
+    closedSign.visible = false;
+    kioskRoof.visible = true;
+
+    return [kioskRoof];
 }
 
 export function updRoof(dt: number, point: XZ, all: boolean)

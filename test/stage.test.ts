@@ -68,7 +68,6 @@ describe('the stage-up', () =>
         expect(elementById('banner').classList.contains('on')).toBe(false);
         expect([view.k, view.zoom]).toEqual([0, STAGE2_ZOOM]);
         expect(stage2Only.trees.scale.y).toBe(1);
-        expect(stage2Only.plants.scale.y).toBe(1);
         expect(game.hall.hallPieces.every(group => group.visible && group.scale.x === 1)).toBe(true);
         expect(statue.visible && statue.scale.x === 1).toBe(true);
         expect(game.hall.lamps[0].intensity).toBeCloseTo(9);
@@ -77,35 +76,42 @@ describe('the stage-up', () =>
         expect(boat.every(object => object.visible && object.scale.x === 1)).toBe(true);
     });
 
-    it('leaves the sled window up, shut, with a sign for the takeout to come, till the takeout kiosk opens', async () =>
+    it('takes the sled window away with the market, so it never stands in the way to the beach', async () =>
     {
-        const game         = await loadGame({ tiles: bought(...MARKET), money: 12000 });
-        const { SLED }     = game.counters;
-        const [stall, pad] = SLED.meshes;
-        const parts        = stall.children.length;
-        const gold         = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
+        const game     = await loadGame({ tiles: bought(...MARKET), money: 12000 });
+        const { SLED } = game.counters;
+        const gold     = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
+        expect(SLED.meshes.every(object => object.visible)).toBe(true);
         game.placePlayer(gold.x, gold.z);
         game.press('e');
         game.runUntil(() => game.layout.stage.n === 2, 5);
         game.press('e', 'keyup');
         game.run(8);
         expect(game.stage.staging()).toBe(false);
-        expect(SLED.enabled).toBe(false);
-        expect(pad.visible).toBe(false);
-        expect(stall.visible && stall.scale.x === 1).toBe(true);
-        expect(stall.children).toHaveLength(parts + 1); // the sign
-        expect(stall.children[stall.children.length - 1].scale.x).toBe(1);
-        game.unlocks.applyUnlock({ id: 'kiosk' });
-        expect(stall.visible).toBe(false);
+        expect(SLED.meshes.some(object => object.visible)).toBe(false);
     });
 
-    it('loads the shut sled window into stage 2, or not once the takeout kiosk is open', async () =>
+    it('has the takeout half built and closed from the start of stage 2, and leaves its counter where it is when bought', async () =>
     {
-        let game = await loadGame({ tiles: bought(...MARKET, 'sushi') });
-        expect(game.counters.SLED.meshes[0].visible).toBe(true);
-        game = await loadGame({ tiles: bought(...MARKET, 'sushi', 'kiosk') });
-        expect(game.counters.SLED.meshes[0].visible).toBe(false);
-        expect(game.counters.TAKEOUT.meshes.every(object => object.visible)).toBe(true);
+        const game                             = await loadGame({ tiles: bought(...MARKET, 'sushi') });
+        const { kiosk, kioskRoof, closedSign } = await import('../src/hall/kiosk');
+        const { TAKEOUT }                      = game.counters;
+        const [stand]                          = TAKEOUT.meshes;
+        const spot                             = stand.position.clone();
+        const shown                            = () => [kiosk, stand, closedSign, kioskRoof].map(object => object.visible);
+        expect(shown()).toEqual([true, true, true, false]);
+        expect(TAKEOUT.enabled).toBe(false);
+        game.unlocks.applyUnlock({ id: 'kiosk', silent: false });
+        expect(shown()).toEqual([true, true, false, true]);
+        expect(TAKEOUT.enabled).toBe(true);
+        expect([stand.position.equals(spot), stand.scale.x]).toEqual([true, 1]);
+    });
+
+    it('loads a game with the kiosk bought without the closed sign', async () =>
+    {
+        await loadGame({ tiles: bought(...MARKET, 'sushi', 'kiosk') });
+        const { kioskRoof, closedSign } = await import('../src/hall/kiosk');
+        expect([kioskRoof.visible, closedSign.visible]).toEqual([true, false]);
     });
 });
 
@@ -118,7 +124,6 @@ describe('a stage 2 save', () =>
         expect(game.stage.staging()).toBe(false);
         expect(game.stage.view.zoom).toBe(game.stage.STAGE2_ZOOM);
         expect([stage1Only.fence.visible, stage1Only.road.visible, stage2Only.road.visible]).toEqual([false, false, true]);
-        expect(stage2Only.plants.visible).toBe(true);
         expect(game.farm.farmPieces.every(group => group.visible)).toBe(true);
         expect(game.hall.glowMats[0].emissiveIntensity).toBe(1);
         expect(game.layout.casinoBoat.open).toBe(true);

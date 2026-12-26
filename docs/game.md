@@ -361,7 +361,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `scripts/art/get.mjs` / `scripts/art/check.mjs` | `npm run art` / checks that a folder has every model and picture the game loads |
 | `src/dock/boardRows.ts` | The rows of boards that the dock, the pier and the quay are laid with |
 | `src/dock/` | What each group of the dock's models needs beyond standing there: the floor and posts (`boards.ts`), the fence, the signs' words, the stalls, cars and hatch (`pieces.ts`), the gun and the fish (`fishing.ts`). `marketGround.ts` lays the dock with them |
-| `src/props.ts`, `src/props*.ts` | The High shapes drawn in code: the takeout kiosk's counter, the restaurant's campaigns, the restaurant shell's, the kitchen's and the items', the farm's |
+| `src/props.ts`, `src/props*.ts` | The High shapes drawn in code: the restaurant's campaigns, the restaurant shell's, the kitchen's and the items', the farm's |
 | `src/ground/roads.ts` / `src/ground/roadPieces.ts` | Where the roads run / laying a road from its models |
 | `src/sea.ts` (`sea/look.ts`, `sea/shores.ts`, `sea/tile.ts`, `sea/low.ts`) / `src/sea/fishMarks.ts` | The sea: on High rolling and glinting, with foam along every edge, the yacht's wake and cloud shadows (its paint, how far each point is from shore and yacht, its noise, Low's still picture) / what the water shows of each fish |
 | `src/ground/drifts.ts` (`ground/driftShapes.ts`, `ground/snowPlaces.ts`) / `src/ground/footprints.ts` (`ground/treads.ts`) | On High: the drifts, their shapes and where they lie / everybody's footprints in the snow, and where they are |

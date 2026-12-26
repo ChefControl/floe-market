@@ -3,8 +3,8 @@ import type { ModelList } from './list';
 export const sushi: ModelList = {
     folder: 'sushi',
     models: [
-        'sushiBarCounter', 'barBeltSlat', 'beltStool', 'gardenStool', 'tiledRoof', 'takeoutKiosk', 'sushiGate', 'gateNoren',
-        'sushiGateSign', 'takeoutSign', 'shedSign', 'kitchenLine', 'fishDisplayCase', 'sushiRiceCooker', 'chefCuttingBoard', 'nigiriSet',
+        'sushiBarCounter', 'barBeltSlat', 'beltStool', 'gardenStool', 'tiledRoof', 'takeoutKiosk', 'takeoutCounter', 'sushiGate', 'gateNoren',
+        'sushiGateSign', 'takeoutSign', 'closedSign', 'shedSign', 'kitchenLine', 'fishDisplayCase', 'sushiRiceCooker', 'chefCuttingBoard', 'nigiriSet',
         'takeoutBox', 'riceBall', 'riceSack', 'roofLantern', 'hangingSushiSign', 'stoneLantern', 'springStoneLantern', 'criticTable',
         'criticChair', 'criticScoreCard', 'gourmetPedestal', 'tvCameraTripod', 'studioLightOnAir', 'ringLightStand', 'menuRail',
         'menuTag', 'menuAFrame', 'magazineRack', 'registerDesk', 'gardenTable', 'redParasol', 'servingCounter', 'waiterTray',

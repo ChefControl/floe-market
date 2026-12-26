@@ -136,7 +136,7 @@ export function startDemo()
             tiles:    collectMap2(),
             mods:     { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8, ...(full ? { bowls: 8, street: 8, cellarcrew: 8 } : {}) },
             reviews:  Array(20).fill(5), pile:     20, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0,
-            fish:     12, rice:     12, plates:   8, cash:     240, boxes:    3, tcash:    0, field:    10, season:   3, seasonT:  60, fugu:     cellar ? 2 : 0, till:     0,
+            fish:     12, rice:     12, plates:   8, cash:     240, boxes:    toBuy({ id: 'kiosk', stage: 2 }) ? 0 : 3, tcash:    0, field:    10, season:   3, seasonT:  60, fugu:     cellar ? 2 : 0, till:     0,
             ...(cellar ? { level: 1 } : {}),
             ...(stuck ? { hands: { rrice: 99 } } : {}),
 

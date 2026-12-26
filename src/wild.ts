@@ -5,7 +5,7 @@ import { followSeasons } from './models/paint';
 import { lawnHeight } from './propsSpring';
 import { scene } from './render';
 import { amount, onBlend, onSeason, PAL, seasonal, snowHue, SNOWY, type Swatch } from './season';
-import { GRASSES, type Plant, plantsOf, ROSES, SASAS } from './wild/spots';
+import { GRASSES, type Lawn, plantsOf, ROSES, SASAS } from './wild/spots';
 
 const LUCK        = 0x3A5A;
 const GROUND      = -0.02;
@@ -17,15 +17,25 @@ const HALF_TURNED = 0.5;
 const SNOW_DEPTH = 0.3;
 
 const FLOWERING: Swatch = [0, 1, 1, 0];
-const WITH_HIPS: Swatch = [1, 0, 0, 1];
+const WITH_HIPS: Swatch = [0, 0, 0, 1];
 
 const spot  = new Object3D();
 const light = new Color();
 
-// Grass, dwarf bamboo and beach roses all over the lawn of stage 2, in the same places for everybody.
+const beds: Bed[] = [];
+
+// Grass, dwarf bamboo and beach roses all over the lawn, in the same places for everybody.
 export const wild = apart(() => new Group().add(grass(), ...SASAS.map(bush), ...ROSES.map(rose)), dice(LUCK));
-wild.visible = false;
 scene.add(wild);
+plantLawn('market');
+
+export function plantLawn(lawn: Lawn)
+{
+    for (const bed of beds)
+    {
+        plant(bed, lawn);
+    }
+}
 
 function grass()
 {
@@ -41,7 +51,7 @@ function grass()
     for (const name of GRASSES)
     {
         const [{ geometry }] = meshesOf(copyOf(name));
-        group.add(planted({ geometry, material, plants: plantsOf(name), y: GROUND - GRASS_DEPTH }));
+        group.add(newBed({ geometry, material, name, y: GROUND - GRASS_DEPTH }));
     }
 
     buryInWinter(group);
@@ -98,7 +108,7 @@ function bush(name: string)
 
     for (const mesh of meshes)
     {
-        const plants = planted({ geometry: mesh.geometry, material, plants: plantsOf(name), y: GROUND });
+        const plants = newBed({ geometry: mesh.geometry, material, name, y: GROUND });
         plants.name = mesh.name;
         group.add(plants);
     }
@@ -131,24 +141,45 @@ function inSeason(part: Object3D | undefined, when: Swatch)
     onBlend(show);
 }
 
-interface Planting { geometry: InstancedMesh['geometry']; material: Material; plants: Plant[]; y: number }
+interface Bed { mesh: InstancedMesh; name: string; y: number }
 
-function planted({ geometry, material, plants, y }: Planting)
+function newBed({ geometry, material, name, y }: { geometry: InstancedMesh['geometry']; material: Material; name: string; y: number })
 {
-    const mesh = new InstancedMesh(geometry, material, plants.length);
-
-    for (const [i, plant] of plants.entries())
-    {
-        spot.position.set(plant.x, y + lawnHeight(plant.x, plant.z), plant.z);
-        spot.rotation.y = plant.turn;
-        spot.scale.setScalar(plant.size);
-        spot.updateMatrix();
-        mesh.setMatrixAt(i, spot.matrix);
-        mesh.setColorAt(i, light.setScalar(plant.light));
-    }
-
+    const most = Math.max(plantsOf('market', name).length, plantsOf('restaurant', name).length);
+    const mesh = new InstancedMesh(geometry, material, most);
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
+    beds.push({ mesh, name, y });
 
     return mesh;
+}
+
+function plant({ mesh, name, y }: Bed, lawn: Lawn)
+{
+    const plants = plantsOf(lawn, name);
+    mesh.count   = plants.length;
+
+    for (const [i, { x, z, turn, size, light: shade }] of plants.entries())
+    {
+        spot.position.set(x, y + heightOf(lawn, x, z), z);
+        spot.rotation.y = turn;
+        spot.scale.setScalar(size);
+        spot.updateMatrix();
+        mesh.setMatrixAt(i, spot.matrix);
+        mesh.setColorAt(i, light.setScalar(shade));
+    }
+
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
+    mesh.computeBoundingSphere();
+}
+
+// The rice terrace's hill comes with the restaurant.
+function heightOf(lawn: Lawn, x: number, z: number)
+{
+    if (lawn === 'market')
+    {
+        return 0;
+    }
+
+    return lawnHeight(x, z);
 }
