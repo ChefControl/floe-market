@@ -6,7 +6,11 @@ import { FY, V } from './util';
 import { FLAGS_STEP_COUNT, FLAGS_STEP_COUNT_2, ITEM_X_THRESHOLD, highIn, spot, type Ad } from './marketAds';
 
 export { type Ad } from './marketAds';
-import { cookingShow, critic, gourmetGuide, lanternSigns, magazines, marketAds, menuBoard, ringLight } from './restaurantAds';
+import { marketAds } from './restaurantAds';
+import { critic, gourmetGuide } from './restaurantAds/critic';
+import { magazines, menuBoard } from './restaurantAds/menus';
+import { cookingShow, ringLight } from './restaurantAds/show';
+import { lanternSigns } from './restaurantAds/sushiSigns';
 
 export { marketAds } from './restaurantAds';
 

@@ -19,7 +19,7 @@ import { popStars, popText } from './ui';
 import { FY, money, V } from './util';
 import { crowd, type Style } from './wardrobe';
 
-export { type Counter, C1, SLED, TAKEOUT, COUNTERS, showSled, showTakeout, shutSledWindow } from './counterService';
+export { type Counter, C1, SLED, TAKEOUT, COUNTERS, showSled, showTakeout } from './counterService';
 
 const SEAT_Y = 0.28;
 

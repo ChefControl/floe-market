@@ -376,19 +376,15 @@ export function hooligan(person: Person, style: Style, color: number)
     }
 }
 
-// The heartbroken chef who sings in the rain at her house (singer.ts).
+// The heartbroken chef who sings in the rain at her house. His outfit is a model of its own (singer.ts).
 export function singerClothes(person: Person)
 {
     const { skin, hair } = SINGER;
-    longSleeves(person, WHITE, skin);
+    person.put('hand', skin);
     trousers(person, person.style.legs, KITCHEN);
     person.put('head', skin);
     person.put('eyesDot');
     person.put('browsSad');
     person.put('mouthNone');
     person.put('hairShort', hair);
-    person.put('whites', WHITE);
-    person.put('scarf', KERCHIEF);
-    person.put('knot', KERCHIEF);
-    person.toqueOn();
 }

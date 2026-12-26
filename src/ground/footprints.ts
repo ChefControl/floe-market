@@ -1,4 +1,5 @@
 import { CustomBlending, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SrcColorFactor, ZeroFactor } from 'three';
+import { isThawed } from './warmPlaces';
 import { ROAD1_X, ROAD_HALF } from '../ecs/marketPlan';
 import { isHigh, onQuality } from '../graphics';
 import { apart, dice } from '../kit';
@@ -160,6 +161,11 @@ function snowAt(at: XZ)
     if (inYard(at))
     {
         return FY + 0.003;
+    }
+
+    if (isThawed(at.x, at.z))
+    {
+        return null;
     }
 
     const onRoad = stage.n === 1 && Math.abs(at.x - ROAD1_X) < ROAD_HALF;

@@ -76,7 +76,7 @@ describe('the cellar, built when stage 3 is reached', () =>
         expect(cellar.places).toHaveLength(seats);
     });
 
-    it('loading it draws what building it did as it loaded: 16616 numbers of the luck, and 376 throws of the scenery', async () =>
+    it('loading it draws what building it did as it loaded: 16312 numbers of the luck, and 376 throws of the scenery', async () =>
     {
     // (the modules it needs loaded first, so only its own draws are counted)
         vi.resetModules();
@@ -103,7 +103,7 @@ describe('the cellar, built when stage 3 is reached', () =>
             Math.random = luck;
         }
 
-        expect(drawn).toBe(16616);
+        expect(drawn).toBe(16312);
         expect(await throwsBetween(before, jitter(0, 1))).toBe(376);
     });
 

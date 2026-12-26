@@ -1,4 +1,4 @@
-import { Mesh, type MeshLambertMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshLambertMaterial, NormalBlending } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 import { colourOf, countOf } from './peopleShapes';
@@ -42,6 +42,25 @@ describe('seasons', () =>
         scale.setSeason({ index: 0 });
         game2.run(0.1);
         expect(hoodShowing(game2)).toBe(true);
+    });
+
+    it('melts the snow on things little by little, and never draws it as solid', async () =>
+    {
+        const { snowLayer }  = await import('../src/kit');
+        const { runSeasons } = await import('../src/ecs/season');
+        const seasons        = await seasonMod();
+        seasons.setSeason({ index: 0, silent: true });
+        const snow     = snowLayer(new Mesh(new BoxGeometry(), new MeshLambertMaterial()));
+        const material = snow.material as MeshLambertMaterial;
+        expect([snow.visible, material.opacity]).toEqual([true, 1]);
+        expect(material.blending).not.toBe(NormalBlending); // three.js would leave its see-through part out
+        seasons.setSeason({ index: 1 });
+        runSeasons(seasons.season, seasons.BLEND / 2);
+        seasons.drawSeason(0, { x: 0, z: 0 }, 0);
+        expect([snow.visible, material.opacity]).toEqual([true, 0.5]);
+        runSeasons(seasons.season, seasons.BLEND / 2);
+        seasons.drawSeason(0, { x: 0, z: 0 }, 0);
+        expect(snow.visible).toBe(false);
     });
 
     it('stops the snow by spring; seeds fall in spring and leaves in autumn', async () =>
@@ -116,10 +135,10 @@ describe('seasons', () =>
         expect(countOf(game2.player.g, 'tee')).toBe(1);
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([0, 1]);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'browsSad')]).toEqual([0, 1]);
         game2.placePlayer(15, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([1, 0]);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'browsSad')]).toEqual([1, 0]);
         expect(hoodShowing(game2)).toBe(false);
     });
 

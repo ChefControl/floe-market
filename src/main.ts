@@ -11,6 +11,8 @@ import { frameDrawn, isPotato } from './graphics';
 import { initHint, updHint } from './hint';
 import { inputVec } from './input';
 import { hideAbove } from './levelCull';
+import { level } from './layout';
+import { shadeYacht } from './yachtShade';
 import { showCam, showShake } from './chanko';
 import { drawOffer, offerCam } from './offer';
 import { finishCam } from './dohyo';
@@ -238,6 +240,12 @@ function frame(now: number)
         hud(dt);
         // (down in the cellar, the world up top isn't drawn: levelCull.ts)
         const showAbove = hideAbove();
+
+        if (!level.down)
+        {
+            shadeYacht();
+        }
+
         renderer.render(scene, camera);
         showAbove();
         drawWay();

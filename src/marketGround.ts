@@ -13,37 +13,16 @@ import type { Swatch } from './season';
 import { FY } from './util';
 import './ground';
 
-const CANVAS_TEX_STEP_COUNT = 8;
-const WORLD_X_THRESHOLD     = 7.5;
-const STRIPS_THROWS         = 48;
-const POST_FOOT             = -0.3;
-const POST_TALL             = 0.52;
-const FALLEN: Swatch        = [0, 0, 0, 1];
-const SEEDS: Swatch         = [0, 1, 0, 0];
+const WORLD_X_THRESHOLD = 7.5;
+const STRIPS_THROWS     = 48;
+const POST_FOOT         = -0.3;
+const POST_TALL         = 0.52;
+const FALLEN: Swatch    = [0, 0, 0, 1];
+const SEEDS: Swatch     = [0, 1, 0, 0];
 // The pines' gold, and here and there the bushes' rust.
 const LEAVES = [0xF2B640, 0xE3A233, 0xF2B640, 0xF6C95E, 0xB8642C];
 // What drops off the pines in spring.
 const SEED_GREENS = [0xC3DE7E, 0xDDEFA0, 0xA9CB62];
-
-// ---------- textures ----------
-export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number })
-{
-    const canvasTex2 = canvasTex(256, 256, (context, width) =>
-    {
-        for (let i = 0; i < CANVAS_TEX_STEP_COUNT; i++)
-        {
-            context.fillStyle = i % 2 ? first : second;
-            context.fillRect(0, i * 32, width, 32);
-            context.fillStyle = 'rgba(95,52,30,.35)';
-            context.fillRect(0, i * 32, width, 2);
-            context.fillRect((i * 97 + 40) % 256, i * 32, 2, 32);
-        }
-    });
-    canvasTex2.tex.wrapS = canvasTex2.tex.wrapT = RepeatWrapping;
-    canvasTex2.tex.repeat.set(rx, ry);
-
-    return canvasTex2.tex;
-}
 
 const SEA   = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
 const SHADE = 34;

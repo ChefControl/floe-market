@@ -2,6 +2,7 @@ import { answerOffer, putOffOffer, STAND_AT } from './ecs/offer';
 import { offer, pitchScene } from './offerState';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
+import { dice, quietly } from './kit';
 import { drawPlayer, player } from './player';
 import { pointAt } from './pointers';
 import { scene } from './render';
@@ -172,7 +173,7 @@ function begin(then: () => void)
         const hatch2 = placeHatch();
         hatch2.open = hatch2.openTo = 0;
         hatch2.lit(true);
-        fugu ??= new Fugu();
+        fugu ??= quietly(() => new Fugu(), dice(0xF0A2));
         hatch2.through(fugu);
         scene.add(fugu);
         fugu.visible = false;

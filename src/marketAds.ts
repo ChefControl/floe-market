@@ -3,22 +3,19 @@ import { Person } from './characters';
 import { standing, showing } from './models/places';
 import { billboardModel, posterModels } from './dock/signs';
 import { papers } from './dock/pieces';
-import { type Build, detail, quietly, snowLayer } from './kit';
+import { detail, quietly } from './kit';
 import { adIcon } from './propsAds';
 import { CAM_YAW, canvasTex, type Draw, FONT, mesh } from './render';
 import { FY } from './util';
 
-const FLOATERS_GROUP_COUNT               = 4;
-const UPD_THRESHOLD                      = 0.9;
-const UPD_THRESHOLD_2                    = 0.12;
-export const RING_LIGHT_ROTATION_COUNT   = 3;
-export const SHOW_THRESHOLD              = 3.6;
-export const COOKING_SHOW_ROTATION_COUNT = 3;
-export const NOW_THRESHOLD               = 0.8;
-export const GOURMET_GUIDE_STEP_COUNT    = 10;
-export const FLAGS_STEP_COUNT            = 7;
-export const FLAGS_STEP_COUNT_2          = 3;
-export const ITEM_X_THRESHOLD            = 0.22;
+const FLOATERS_GROUP_COUNT      = 4;
+const UPD_THRESHOLD             = 0.9;
+const UPD_THRESHOLD_2           = 0.12;
+export const SHOW_THRESHOLD     = 3.6;
+export const NOW_THRESHOLD      = 0.8;
+export const FLAGS_STEP_COUNT   = 7;
+export const FLAGS_STEP_COUNT_2 = 3;
+export const ITEM_X_THRESHOLD   = 0.22;
 
 export interface Ad {
     g:    Group;
@@ -56,27 +53,11 @@ export function spot({ x, y, z, height: height2 = CAM_YAW }: { x: number; y: num
     return group;
 }
 
-// A group in `to` for the plain parts that show on Low only, made off the game's luck (kit.ts).
-export function lowIn(to: Object3D)
-{
-    const group = quietly(() => new Group());
-    to.add(group);
-
-    return group;
-}
-
 export function highIn(to: Object3D, low: Object3D | null, build: () => Object3D)
 {
     const object = quietly(build);
     to.add(object);
     detail(low, object);
-
-    return object;
-}
-
-export function snowy(object: Object3D, snow: Build)
-{
-    object.add(snowLayer(snow.mesh({ cast: false })));
 
     return object;
 }

@@ -1,17 +1,17 @@
 // The shows between the stages, as the player sees them. Their timing, and what changes, is in src/ecs/stageChange.ts.
 import type { Group, Object3D } from 'three';
 import { boss, showCellar } from './cellar';
-import { C1, shutSledWindow, SLED } from './counters';
+import { C1, showTakeout, SLED } from './counters';
 import { GO_DOWN_AT, LET_GO_AT, SWAP_AT } from './ecs/stageChange';
 import type { Showing } from './ecs/stageShow';
 import { farmPieces, showFarm } from './farm';
-import { hallPieces, showHall } from './hall';
+import { hallPieces, showHall, showShutKiosk } from './hall';
 import { korkiStatue, moveKorki } from './korki';
 import { marketLooks } from './looks';
 import { isStallLit } from './shine/stallLight';
 import { player } from './player';
 import { houseStage2 } from './ground/herPath';
-import { fitRenderer, shadowSize, sun } from './render';
+import { fitRenderer, shadowSize } from './render';
 import { furniture, showOpening } from './restaurant';
 import { showNewRice } from './rice';
 import { showNewCellar } from './ring';
@@ -23,7 +23,9 @@ import { view } from './stageView';
 import { cellarKnown } from './tutorial';
 import { banner, confetti, fade, toast } from './ui';
 import { money } from './util';
+import { plantLawn } from './wild';
 import { closeGap, stage1Only, stage2Only, swapDecks } from './world';
+import { shadeYacht } from './yachtShade';
 
 const OVERVIEW = 2.6;
 const OUT_DUR  = 0.45;
@@ -149,10 +151,10 @@ function cheer({ kicker, title, stage }: { kicker: string; title: string; stage:
 // ---------- the market becomes a restaurant ----------
 function widenShadows()
 {
-    Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18 });
-    sun.shadow.camera.updateProjectionMatrix();
+    shadowSize.reach = 18;
     shadowSize.px = 2048;
     fitRenderer();
+    shadeYacht();
 }
 
 export function showRestaurant(how: How): Object3D[]
@@ -161,8 +163,7 @@ export function showRestaurant(how: How): Object3D[]
     showFarm();
     widenShadows();
     const staff = showOpening(how);
-    const patch = showNewRice();
-    const sign  = shutSledWindow();
+    const patch = [...showNewRice(), ...showShutKiosk(), ...showTakeout()];
     stage2Only.road.visible = true;
     stage2Only.trees.visible = true;
 
@@ -172,7 +173,7 @@ export function showRestaurant(how: How): Object3D[]
     }
     else
     {
-        play({ anims: [...marketOut(), ...restaurantIn({ staff, patch, sign })], cues: restaurantCues() });
+        play({ anims: [...marketOut(), ...restaurantIn({ staff, patch })], cues: restaurantCues() });
     }
 
     return [];
@@ -187,7 +188,7 @@ function marketPieces(): [Object3D, Axis][]
 
     for (const object of [...C1.meshes, ...SLED.meshes])
     {
-        if (object.visible && object !== SLED.meshes[0])
+        if (object.visible)
         {
             pieces.push([object, 'all']);
         }
@@ -214,6 +215,7 @@ function leaveMarket()
 function swapMap()
 {
     swapDecks();
+    plantLawn('restaurant');
     closeGap();
     houseStage2();
     moveKorki();
@@ -227,7 +229,7 @@ function marketOut()
 }
 
 // In order: the floor and furniture, the building round them, the staff and stools, the front, then the farm.
-function restaurantIn({ staff, patch, sign }: { staff: Object3D[]; patch: Object3D[]; sign: Object3D | null })
+function restaurantIn({ staff, patch }: { staff: Object3D[]; patch: Object3D[] })
 {
     const [floor, ...shell] = hallPieces;
     const anims: Anim[]     = [];
@@ -247,7 +249,7 @@ function restaurantIn({ staff, patch, sign }: { staff: Object3D[]; patch: Object
     grow(shell.slice(3), 0.1);
     grow([stage2Only.road], 0.1, 'x');
     grow(farmPieces, 0.14);
-    grow([...patch, ...(sign ? [sign] : [])], 0.05);
+    grow(patch, 0.05);
     grow([stage2Only.trees], 0, 'y');
 
     return anims;

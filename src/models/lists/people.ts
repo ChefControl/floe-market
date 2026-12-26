@@ -14,3 +14,10 @@ export const seaCustomer: ModelList = {
     paints:    [],
     repeating: [],
 };
+
+export const singerAndFugu: ModelList = {
+    folder:    'people',
+    models:    ['singerClothes', 'serenadeFlowers', 'mrFugu'],
+    paints:    [],
+    repeating: [],
+};

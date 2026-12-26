@@ -2,6 +2,7 @@ import { Group } from 'three';
 import { bushReach, bushSize, type Bush, clearSpot, type Clear } from './woods/bushSpots';
 import { isHigh, onQuality } from './graphics';
 import { apart, dice } from './kit';
+import { between } from './ecs/luck';
 import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
 import { followSeasons } from './models/paint';
 import { plainerOnLow } from './models/places';
@@ -10,7 +11,6 @@ import { pineAt, type PinePart } from './woods/pines';
 import { scene } from './render';
 import { snowHue } from './season';
 import { collarShape, snowOf } from './ground/driftShapes';
-import { rand } from './util';
 
 const HOUSE_PATH_X_THRESHOLD = 8.2;
 const TREE_OK_X_THRESHOLD    = 8.8;
@@ -31,6 +31,7 @@ const TREE_OK_Z_THRESHOLD_5  = 13.4;
 const WORLD_TREE_SPOTS_COUNT = 900;
 const WORLD_PLACED_LIMIT     = 96;
 const WORLD_STEP_COUNT       = 40;
+const WOODS                  = 104;
 
 const BUSH = apart(() => pieceOf('snowBush', 'body') as Solid, dice(0xB054));
 followSeasons(BUSH.material as Finished, 'snowBush').color = snowHue;
@@ -39,17 +40,21 @@ interface Tree { x: number; z: number; scale: number; turn: number }
 interface Mound { x: number; z: number; rolls: [number, number, number] }
 interface Batch { trees: Tree[]; mounds: Mound[]; isClear: Clear }
 
+// The same woods on every start, for every player.
+const luck = dice(WOODS);
+const roll = (least: number, most: number) => between(luck, least, most);
+
 const newBatch = (isClear: Clear): Batch => ({ trees: [], mounds: [], isClear });
 
 function addTree({ trees }: Batch, x: number, z: number)
 {
-    const scale = rand(.8, 1.3);
-    trees.push({ x, z, scale, turn: rand(0, 6) });
+    const scale = roll(.8, 1.3);
+    trees.push({ x, z, scale, turn: roll(0, 6) });
 }
 
 function addMound({ mounds }: Batch, x: number, z: number)
 {
-    mounds.push({ x, z, rolls: [rand(0, 1), rand(0, 1), rand(0, 1)] });
+    mounds.push({ x, z, rolls: [roll(0, 1), roll(0, 1), roll(0, 1)] });
 }
 
 const PATCH = 14;
@@ -156,7 +161,7 @@ export function treeGroup(spots: [x: number, z: number, scale: number, turn?: nu
 {
     const batch = newBatch(() => true);
 
-    for (const [x, z, scale, turn = rand(0, 6)] of spots)
+    for (const [x, z, scale, turn = turnAt(x, z)] of spots)
     {
         batch.trees.push({ x, z, scale, turn });
     }
@@ -258,8 +263,8 @@ const only2 = newBatch(treeOK2);
 
     for (let  placed = 0; i < WORLD_TREE_SPOTS_COUNT && placed < WORLD_PLACED_LIMIT; i++)
     {
-        const x        = rand(-44, 34);
-        const z        = rand(-8, 40);
+        const x        = roll(-44, 34);
+        const z        = roll(-8, 40);
         const enabled  = treeOK1(x, z);
         const enabled2 = treeOK2(x, z);
 
@@ -290,8 +295,8 @@ const only2 = newBatch(treeOK2);
 
 for (let i = 0; i < WORLD_STEP_COUNT; i++)
 {
-    const x        = rand(-36, 30);
-    const z        = rand(-6, 34);
+    const x        = roll(-36, 30);
+    const z        = roll(-6, 34);
     const first    = treeOK1(x, z);
     const enabled3 = treeOK2(x, z);
 

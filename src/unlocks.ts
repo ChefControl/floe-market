@@ -4,7 +4,7 @@ import { enableBlackjack } from './blackjackTable';
 import { enableCasino } from './casino';
 import { showVenue } from './cellar';
 import { showChef } from './chefs';
-import { showSled, showTakeout } from './counters';
+import { showSled } from './counters';
 import { MAX_MACHINES } from './ecs/cellarPlan';
 import { buyFromMenu as buyFrom, give } from './ecs/purchase';
 import { upgradeOf } from './ecs/upgrades';
@@ -13,7 +13,7 @@ import { showBuilt, type Built } from './ring';
 import { showHarpoon } from './fishing';
 import { unlockFx } from './fx';
 import { showTables } from './garden';
-import { showKiosk } from './hall';
+import { openKiosk } from './hall';
 import { enableKorki } from './korki';
 import { CELLAR_STAGE } from './layout';
 import { buildNet, buildTurret } from './machines';
@@ -64,7 +64,7 @@ const BUILDS: Partial<Record<UnlockId, (how: How) => Object3D[]>> = {
     seats:     showMoreSeats,
     chef:      () => [showChef()],
     chef3:     () => [showChef()],
-    kiosk:     () => [...showKiosk(), ...showTakeout()],
+    kiosk:     () => openKiosk(),
     tables:    () => showTables(0),
     tables2:   () => showTables(1),
     korki:     () => [enableKorki()],

@@ -1,5 +1,5 @@
 // Draws the rice terraces, the farmer and the rice porter. What they do is decided in src/ecs/farm.ts and porter.ts.
-import { BoxGeometry, Group, Mesh } from 'three';
+import { Group, Mesh } from 'three';
 import { animPerson, Person } from './characters';
 import { isRipe, middleOfPatch, type Cell, type Farmer } from './ecs/farm';
 import { riceWith, type Porter } from './ecs/porter';
@@ -8,14 +8,13 @@ import { newRice } from './items';
 import { FIELD_STACK } from './ecs/marketPlan';
 import { groundY } from './layout';
 import { isHigh, onQuality } from './graphics';
-import { detail, quietly } from './kit';
-import { pallet as palletHigh, riceClump } from './propsFarm';
-import { bake, G, mat, mesh, scene, type Part } from './render';
+import { standing } from './models/places';
+import { pooled } from './pooled';
+import { scene } from './render';
+import { clump } from './rice/clump';
 import { swish } from './sfx';
 import { simulation } from './simulation';
 import { rand, V, type XZ } from './util';
-
-const RICE_STALKSCOUNT = 6;
 
 const { farm } = simulation;
 
@@ -29,43 +28,10 @@ export const fieldStack = new Holder(i =>
 
     return V(STACK.x + ((j % 2) - 0.5) * 0.34, STACK.y + 0.06 + Math.floor(i / 4) * 0.085, STACK.z + (Math.floor(j / 2) - 0.5) * 0.28);
 }, simulation.stores.fieldStack);
-// The pallet under the stack, hidden until there's a farmer: a plain board on Low, slats on bearers on High.
-const pallet = quietly(() => new Group());
-
-{
-    const low  = mesh({ geo: new BoxGeometry(0.8, 0.06, 0.7), material: 0x8A5A3B, x: STACK.x, y: STACK.y + 0.03, z: STACK.z, cast: true });
-    const high = quietly(() => palletHigh(0.8, 0.7).mesh());
-    high.position.set(STACK.x, STACK.y, STACK.z);
-    pallet.add(low, high);
-    detail(low, high);
-}
-
+// The pallet under the stack, hidden until there's a farmer.
+const pallet = standing('ricePallet', [STACK]);
 pallet.visible = false;
 scene.add(pallet);
-
-// One clump of rice: six stalks and their seed heads, each baked into a single geometry all clumps share.
-const STALKS: Part[] = [];
-const HEADS: Part[]  = [];
-
-for (let i = 0; i < RICE_STALKSCOUNT; i++)
-{
-    const angle  = i / 6 * Math.PI * 2;
-    const radius = 0.17;
-    STALKS.push({ geo: G.cone, at: [Math.cos(angle) * radius, 0.32, Math.sin(angle) * radius], rot: [-Math.sin(angle) * 0.15, 0, Math.cos(angle) * 0.15], scale: [0.05, 0.64, 0.05] });
-    HEADS.push({ geo: G.sphere, at: [Math.cos(angle) * radius * 1.3, 0.62, Math.sin(angle) * radius * 1.3], scale: [0.05, 0.09, 0.05] });
-}
-
-const stalksGeo = bake(STALKS);
-const headsGeo  = bake(HEADS);
-// On High, every clump draws a finer shape instead (propsFarm.ts), with the same materials.
-const HIGH = quietly(riceClump);
-
-function shape({ stalks, heads }: CellView)
-{
-    const enabled = isHigh();
-    stalks.geometry = enabled ? HIGH.stalks : stalksGeo;
-    heads.geometry = enabled ? HIGH.heads : headsGeo;
-}
 
 interface CellView {
     cell:   Cell;
@@ -79,15 +45,17 @@ const views = new Map<Cell, CellView>();
 export const viewOf = (cell: Cell) => views.get(cell)!;
 
 onQuality(() => views.forEach(shape));
-const green = mat(0x5E9B3E);
-const gold  = mat(0xE0B84A);
-const grain = mat(0xF2C14E);
+
+function shape({ stalks }: CellView)
+{
+    stalks.geometry = isHigh() ? clump.stalks : clump.low;
+}
 
 function drawGrowth({ cell, g: group, stalks, heads }: CellView)
 {
     const ripe = isRipe(cell);
     group.scale.y = 0.25 + 0.75 * Math.min(1, cell.grow);
-    stalks.material = ripe ? gold : green;
+    stalks.material = ripe ? clump.ripe : clump.growing;
     heads.visible = ripe;
 }
 
@@ -96,9 +64,11 @@ function addClump(cell: Cell)
     const group = new Group();
     group.position.set(cell.x, cell.y, cell.z);
     group.rotation.y = rand(0, 6);
-    const stalks = mesh({ geo: stalksGeo, material: green, x: 0, y: 0, z: 0, cast: true });
-    const heads  = mesh({ geo: headsGeo, material: grain });
+    const stalks = new Mesh(clump.stalks, clump.growing);
+    const heads  = new Mesh(clump.heads, clump.grain);
+    stalks.castShadow = stalks.receiveShadow = heads.receiveShadow = true;
     group.add(stalks, heads);
+    pooled(group);
     scene.add(group);
     const view = { cell, g: group, stalks, heads };
     views.set(cell, view);

@@ -1,15 +1,13 @@
-import {
-    BufferGeometry, DataTexture, Float32BufferAttribute, Group, LinearFilter, Mesh, MeshLambertMaterial, PlaneGeometry, RepeatWrapping,
-    RGBAFormat, SRGBColorSpace,
-} from 'three';
-import { highBuilt, isHigh, isPotato, onQuality } from './graphics';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from 'three';
+import { drySand, flatSand, outlineOf, sandUv, type Strip, wetSand } from './beach/sand';
+import { highBuilt, isPotato, onQuality } from './graphics';
 import { dice } from './kit';
 import { BAY, BEACH } from './layout';
 import { C } from './palette';
 import { amount, onBlend, PAL, seasonal, type Swatch } from './season';
 
 const SAND_EDGE_THRESHOLD         = 0.01;
-const SAND_EDGE_THRESHOLD_2       = 0.97;
+const SAND_EDGE_THRESHOLD_2       = 0.999;
 const SAND_EDGE_BLADES_COUNT      = 420;
 const SAND_EDGE_SCALE_THRESHOLD   = 0.1;
 const SAND_EDGE_SCALE_THRESHOLD_2 = 0.75;
@@ -24,15 +22,11 @@ const FADE  = 1.1;
 
 const KERB = 14.2 - 1.3 - 0.15;
 
-const CUT = 0.92;
+const CUT = 0.997;
 
-function smoothed(dataTexture: DataTexture)
-{
-    dataTexture.magFilter = dataTexture.minFilter = LinearFilter;
-    dataTexture.needsUpdate = true;
-
-    return dataTexture;
-}
+const WET_Y      = 0.006;
+const WET_WIDE   = 2.0;
+const WET: Strip = { x0: BAY.x1, x1: BAY.x1 + WET_WIDE, z0: NORTH, z1: BEACH.shore };
 
 const smooth = (first: number, second: number, x: number) =>
 {
@@ -41,7 +35,7 @@ const smooth = (first: number, second: number, x: number) =>
     return factor * factor * (3 - 2 * factor);
 };
 
-export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
+export function sandEdge(beachSand: ReturnType<typeof flatSand>)
 {
     const roll = dice(0x5A4DE);
     // a line that wanders: offsets a couple of metres apart, smoothed between (-0.5 to 0.5)
@@ -69,20 +63,14 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const sand = (x: number, z: number) => (1 - smooth(-FADE * 0.25, FADE * 0.75, x - edgeX(z))) * (1 - smooth(KERB - 0.25, KERB, x));
 
     // ---- the beach's own sand, cut to that line: where there's less than CUT of it, it's not drawn ----
-    const width    = BEACH.x1 - BEACH.x0;
-    const distance = BEACH.z1 - BEACH.z0;
+    Object.assign(beachSand.material, { alphaMap: outlineOf(BEACH, [64, 256], sand), alphaTest: CUT });
+    // (joined to other things it would lose the uv of its outline)
+    beachSand.userData.noBatch = true;
 
     return finishGeo();
 
     function finishGeo()
     {
-        applyCutData();
-
-        // the beach's High picture carries on north in the soft sand (its ripples and grains at the same size)
-        const picture = (hi.material as MeshLambertMaterial).map!;
-        picture.wrapS = picture.wrapT = RepeatWrapping;
-        picture.needsUpdate = true;
-
         // ---- the soft sand: a grid of little squares, each corner as sandy as the place says, wet by the water ----
         const pos: number[] = [];
         const col: number[] = [];
@@ -96,39 +84,10 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
         geo.setAttribute('normal', new Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
         geo.setAttribute('color', new Float32BufferAttribute(col, 4));
         geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-        const mat  = new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+        const mat  = Object.assign(drySand(), { vertexColors: true, transparent: true, depthWrite: false });
         const soft = new Mesh(geo, mat);
 
         return finishLook();
-
-        function applyCutData()
-        {
-            const CW      = 64;
-            const CH      = 256;
-            const cutData = new Uint8Array(CW * CH * 4);
-
-            for (let row = 0; row < CH; row++)
-            {
-                for (let px = 0; px < CW; px++)
-                {
-                    const first = Math.round(sand(BEACH.x0 + (px + 0.5) / CW * width, BEACH.z1 - (row + 0.5) / CH * distance) * 255);
-                    const i     = (row * CW + px) * 4;
-                    cutData[i] = cutData[i + 1] = cutData[i + 2] = first;
-                    cutData[i + 3] = 255;
-                }
-            }
-
-            const cut = smoothed(new DataTexture(cutData, CW, CH, RGBAFormat));
-
-            for (const mesh of [lo, hi])
-            {
-                // (a copy: Low's sand is the palette's shared colour)
-                const mat = (mesh.material as MeshLambertMaterial).clone();
-                mat.alphaMap = cut;
-                mat.alphaTest = CUT;
-                mesh.material = mat;
-            }
-        }
 
         function addCorner()
         {
@@ -136,7 +95,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             {
                 pos.push(x, 0, z);
                 col.push(1, 1, 1, sand(x, z));
-                uv.push((x - BEACH.x0) / width, 1 - (z - BEACH.z0) / distance);
+                uv.push(...sandUv(x, z));
             };
 
             for (let z = NORTH; z < BEACH.z1; z += STEP)
@@ -172,68 +131,22 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             soft.renderOrder = -1;
             soft.receiveShadow = true;
 
-            // as the beach's sand is on each setting: its picture on High, the plain colour on Low
-            const look = () =>
+            const lap = (z: number) => 1.0 + wander(z, 1.9, 60) * 0.6 + Math.abs(Math.sin(z * 0.9 + wander(z, 4.3, 10) * 3)) * 0.3;
+
+            // wet through by the water, drying out over the last stretch of its reach; and only where there's sand
+            const wetness = (x: number, z: number) =>
             {
-                mat.map = isHigh() ? picture : null;
-                mat.color.setHex(isHigh() ? 0xFFFFFF : C.sand);
-                mat.needsUpdate = true;
+                const reach = lap(z);
+
+                return (1 - smooth(reach * 0.55, reach, x - BAY.x1)) * sand(x, z) * smooth(NORTH, NORTH + 4, z);
             };
 
-            look();
-            onQuality(look);
-
-            const WET_W  = 2.0;
-            const wetLen = BEACH.shore - NORTH;
-
-            const lap     = (z: number) => 1.0 + wander(z, 1.9, 60) * 0.6 + Math.abs(Math.sin(z * 0.9 + wander(z, 4.3, 10) * 3)) * 0.3;
-            const WW      = 32;
-            const WH      = 1024;
-            const wetData = new Uint8Array(WW * WH * 4);
-
-            const { wetMat, wet } = makeWet();
+            const wetMat = Object.assign(wetSand(), { alphaMap: outlineOf(WET, [32, 1024], wetness), transparent: true, depthWrite: false });
+            const wet    = flatSand(WET, WET_Y, wetMat);
+            // (after the soft sand, before anything else see-through)
+            wet.renderOrder = -0.5;
 
             return finishGrassGeo();
-
-            function makeWet()
-            {
-                applyWetSand();
-
-                const wetTex = smoothed(new DataTexture(wetData, WW, WH, RGBAFormat));
-                wetTex.colorSpace = SRGBColorSpace;
-                const wetMat = new MeshLambertMaterial({ map: wetTex, transparent: true, depthWrite: false });
-                const wet    = new Mesh(new PlaneGeometry(WET_W, wetLen), wetMat);
-                wet.rotation.x = -Math.PI / 2;
-                wet.position.set(BAY.x1 + WET_W / 2, wetStrip.position.y, NORTH + wetLen / 2);
-                // (after the soft sand, before anything else see-through)
-                wet.renderOrder = -0.5;
-                wet.receiveShadow = true;
-                wetStrip.visible = false;
-
-                return { wetMat, wet };
-
-                function applyWetSand()
-                {
-                    for (let row = 0; row < WH; row++)
-                    {
-                        // (rows from the south end up, as above)
-                        const z     = BEACH.shore - (row + 0.5) / WH * wetLen;
-                        const reach = lap(z);
-
-                        for (let px = 0; px < WW; px++)
-                        {
-                            const out = (px + 0.5) / WW * WET_W;
-                            const i   = (row * WW + px) * 4;
-                            // wet through by the water, drying out over the last stretch of its reach; and only where there's sand
-                            const first2 = (1 - smooth(reach * 0.55, reach, out)) * sand(BAY.x1 + out, z) * smooth(NORTH, NORTH + 4, z);
-                            wetData[i] = C.wetSand >> 16;
-                            wetData[i + 1] = C.wetSand >> 8 & 255;
-                            wetData[i + 2] = C.wetSand & 255;
-                            wetData[i + 3] = Math.round(first2 * 255);
-                        }
-                    }
-                }
-            }
 
             function finishGrassGeo()
             {

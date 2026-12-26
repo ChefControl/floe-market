@@ -746,7 +746,7 @@ describe('the rooms', () =>
         expect(cellar.LIFT_LOOP.bottom).toBeGreaterThan(cHUTE.y0);
 
         const onChute = () => cellar.cellar.children.filter(object => object.userData.cargo?.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
-      && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);
+      && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.005)) < 1e-6);
         let fish = onChute()[0];
 
         for (let i = 0; i < 600 && !fish; i++)

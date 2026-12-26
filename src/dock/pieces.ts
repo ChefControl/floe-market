@@ -65,6 +65,8 @@ export const marketStall = () => quietly(() => copyOf('marketStall'));
 
 export const roadStall = () => quietly(() => copyIn('marketStall', 'yellow'));
 
+export const takeoutCounter = () => quietly(() => copyOf('takeoutCounter'));
+
 export function statueWith(plaque: Texture)
 {
     return quietly(() =>

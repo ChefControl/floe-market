@@ -3,7 +3,7 @@ import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
 import { Fugu } from './fugu';
-import { apart, dice } from './kit';
+import { apart, dice, quietly } from './kit';
 import { ARENA, DEN, DOORS, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';
 import { copyGeo, G, mesh, paint, scene } from './render';
 import { BEAM_R, CABINET, CELLAR_SCALE_COUNT, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_X_THRESHOLD_2, CELLAR_Y_THRESHOLD, CY, DAIS, GUESTS, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, PLANT, RACK, RING, SHOW_VENUE_TIME_LIMIT, STRAW, TANK, VAULT, WOOD, WOOD_DARK, add, box, cellar, compute, glow, later, log, parts } from './cellarFloor';
@@ -13,7 +13,7 @@ later(() =>
 {
     log({ parent: cellar, color: 0x7A5236, x: TEPPO.x, y: CY + 1.3, z: TEPPO.z, radius: 2.2, height: 2.6 });
 });
-export const boss     = new Fugu();
+export const boss     = quietly(() => new Fugu(), dice(0xF0A2));
 export const tankFish = new Group();
 const FISH            = [0xE8833A, 0xF2C14E, 0x4FA3D9, 0xE85A6A, 0xF4F1EA, 0xE8833A].map((color2, i) =>
 {

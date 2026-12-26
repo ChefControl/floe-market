@@ -1,10 +1,9 @@
 import { drawIcon } from './icons';
 import { shade } from './kit';
 
-export { twoMeshes, aFrame, aFrameSnow } from './adBoards';
 import { OUTLINE, TAU, dot, flat, solid, starPath, type Ctx } from './adFurniture';
 
-export { lanternTrim, ringStand, criticTable, criticChair, rack, tripod, tvCamera, studioLight, guidePedestal, flagPegs, rippled } from './adFurniture';
+export { flagPegs, rippled } from './adFurniture';
 
 const OWN: Record<string, (context: Ctx) => void> = {
 

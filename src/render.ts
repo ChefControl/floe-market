@@ -317,7 +317,8 @@ sun.shadow.bias = -0.0006;
 scene.add(sun);
 scene.add(sun.target);
 
-export const shadowSize = { px: 1024 };
+// How many dots across the shadows are drawn, and how far from the player they reach, in metres.
+export const shadowSize = { px: 1024, reach: 14 };
 
 export function fitRenderer()
 {

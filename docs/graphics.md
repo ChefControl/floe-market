@@ -64,7 +64,7 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 ### Models made in Blender
 
-The dock and what's on it, the people, the street with her house and the village, the harbour and the casino yacht are models, made in Blender: they look the same on every setting, but for the plainer versions below. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
+The dock and what's on it, the people, the street with her house and the village, the harbour and the casino yacht, the restaurant with its garden, the farm, the beach and the plants on the lawn are models, made in Blender: they look the same on every setting, but for the plainer versions below. Rules 1 and 2 are about what's still drawn in code. More of the game moves over to models area by area, and when a model takes something's place, its shapes drawn in code go, Low's too.
 
 - The files come from the private repo (`npm run art`). `src/models.ts` fetches them all before the game starts (`src/boot.ts`), so the rest of the code can put them down as it builds the world. `src/models/lists/` names them, one list for each folder in `public/models`, with their extra paint jobs and repeating ground pictures. A list names only what the game already uses. To add a model, put its name in its folder's list.
 - A file that fails is tried once more. If it fails again, only what it holds is left out, and a real build says "Some things didn't load. Restart to try again." On GitHub, `scripts/art/check.mjs` fails the `build` job when a file in the lists is missing.
@@ -101,10 +101,10 @@ The orders, the fish and the customers have luck of their own (src/simulation.ts
 - **Placing:** `at({ x, y, z, ry })` gives a matrix for `addAll`.
 - **Colours:** `shade(c, k)` darkens or lightens; `mix(c, to, k)` blends.
 - **Low and High:** `detail(low, high)` shows one or the other, now and on every change. Either may be `null`.
-- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` the pines' seeds, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge. Snow lying on something goes through `snowLayer(mesh)`, which also keeps it cool in the evening.
+- **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` the pines' seeds, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge. Snow lying on something goes through `snowLayer(mesh)`, which also keeps it cool in the evening. The layers blend with `CustomBlending`: with the usual blending, three.js compiles a layer as solid while it's all there, and then it goes in one frame instead of fading. The lawn's grass sinks into the snow, so only its tips show (`src/wild.ts`), and the dwarf bamboo's winter picture carries snow along its leaves. The plants stand in other places in stage 1 (`src/wild/marketSpots.json`) than in stage 2 (`src/wild/spots.json`), and `plantLawn` moves them at the stage change.
 - **Colour names:** `src/palette.ts` (`C`) names the colours that recur.
 
-High props drawn in code live in `src/props*.ts`, one file per area: `propsWorld.ts` (the tutorial's arrow and ring), `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsSpring.ts` (the hot spring and its hillside, which Low shares) and `propsAds.ts` (the restaurant's campaigns). Each function returns a `Build`, built about its own origin; the scene file places it.
+High props drawn in code live in `src/props*.ts`, one file per area: `propsWorld.ts` (the tutorial's arrow and ring), `propsSpring.ts` (the hot spring's water, and how high its hill is) and `propsAds.ts` (the restaurant's campaigns). The rest of stages 1 and 2 are models. Each function returns a `Build`, built about its own origin; the scene file places it.
 
 ### Wiring the two versions into a scene
 
@@ -113,7 +113,6 @@ Each scene file has a small helper that builds High off the game's luck and call
 | File | Helper | Use |
 |---|---|---|
 | kit.ts | `high(to, build, low?)` | Adds `build()`'s High version to `to`, with `low` shown on Low |
-| hallBuilding.ts | `hiLo({ group, build, keep, wrap })` | Moves what's already in a piece into a Low group and adds `build()`'s High beside it. `keep` is for things both show |
 | marketAds.ts | `highIn(to, low, build)`, `lowIn(to)` | The same, for campaigns |
 | items.ts | `looks(mesh, low, high)` | For items that come and go by the hundred: one mesh that swaps its geometry and material when drawn, rather than two meshes each (and drawn pooled, pooled.ts, which does that swap as it fills its pools) |
 
@@ -164,7 +163,7 @@ The dock, the pier and the quay behind its kerb have one floor, laid by `floorOf
 - All of it is lit like the ground, so it goes dark with the evening, the rain and the night. In a winter evening the foam is as cool as the snow.
 - Fish get lost on dark water, so each near the surface has a pale patch, a ripple and a soft shadow (`src/sea/fishMarks.ts`, High only). At night the patch glimmers.
 - Low draws one still picture (`src/sea/low.ts`) in the same colours.
-- The farm's waters go through `darkAtNight` (`src/farmWater.ts`), or the moon turns them white.
+- The farm's waters (fields, ditch, hot spring) share one painter, `src/farm/waterPaint.ts`, made from the sea's noise, light and foam. It stands still on Low, and in winter ice grows in from the banks far from where the spring's warm water comes in. Where that warmth keeps the snow away is in `src/ground/warmPlaces.ts`, for the ground and the footprints alike. Behind the spring the land runs out into the sea as a small cape with rocks (`src/farm/shore.ts`), well clear of the yacht's way in.
 
 ### Snow and grass
 
@@ -219,7 +218,7 @@ On every setting, the figures' merged meshes (family.ts `flatten`, used for the 
 
 On both settings, while the player's down there (levelCull.ts):
 
-- **The sun's shadow box is fitted to the floor on screen,** turned square to the screen. Up top it's a fixed square, and down here that square took in rooms off screen and drew them all again for their shadows.
+- **The sun's shadow box is fitted to the floor on screen,** turned square to the screen. Up top it's a fixed square, stretched to take in the whole yacht while that's on screen (`src/yachtShade.ts`), and down here that square took in rooms off screen and drew them all again for their shadows.
 - **The Undertow's figures cast their shadows only while they, or their shadow, could be on screen** (`castsWhenSeen`).
 - **`eachDrawing(f)`** runs `f` each time the cellar's drawn, whatever the game's doing (a scene, a menu): Low's lamps are set there.
 
@@ -278,7 +277,7 @@ What's merged is looked at every frame, so it drops out the moment it moves or h
 
 ### Things made by the hundred (src/pooled.ts)
 
-What's carried and stacked (every item made in items.ts: plates and their nigiri, takeout boxes, fillets, rice bags, bills, the cellar's bowls and ingredients, Fugu Chips) and the kitchen's whole fish (fishModel.ts `newFish`) come and go by the hundred and keep moving, so the merging can't take them; drawn one by one, they were about 180 calls of Floe Sushi's 1,200. So they're drawn **pooled**: a call for each kind of piece, however many there are.
+What's carried and stacked (every item made in items.ts: plates and their nigiri, takeout boxes, fillets, rice bags, bills, the cellar's bowls and ingredients, Fugu Chips) come and go by the hundred and keep moving, so the merging can't take them; drawn one by one, they were about 180 calls of Floe Sushi's 1,200. So they're drawn **pooled**: a call for each kind of piece, however many there are.
 
 - **`pooled(o)`** marks something (and every mesh in it) as drawn pooled, and leaves it out of the merging (`noBatch`). Call it as the thing's made; nothing else changes for the game. Holders, flights, counters and the save move it, hide it, scale it and take it away as before.
 - **Take things out of it, and put new things in.** It hears it (`childadded`, `childremoved`, on everything in it) and looks again before the next frame. A mesh taken out (a plate's nigiri, eaten: restaurant.ts `finishPlate` clears it) is let go of: it draws itself again wherever it's put, or is pooled with what it's put in if that's pooled. A mesh put in is pooled with it. Something pooled itself that's put in draws its own pieces, so they're never drawn twice. Don't put in a mesh that's stood in the world by itself: the merging may have it (batch.ts looks at whether something's pooled only when it first finds it), and it'd be drawn twice.
@@ -289,7 +288,7 @@ What's carried and stacked (every item made in items.ts: plates and their nigiri
 - **Each piece keeps the pool it's drawn in,** and what it was worked out from (its shape, material, shadows, draw order, the material's see-through, showing and cutting planes, its own shadow, the shape's draw range). It's looked up again only when one of those changes, and whether it's turned inside out only when it's moved. A shape's morphs, and a material's being a shader or changing its own (`onBeforeCompile`), are looked at only then too: set them as it's made.
 - **A piece that draws its own way draws itself** while it does, and goes back into its pool after: one cut with a clipping plane, see-through, with a draw order, several materials, a shadow of its own (`onBeforeShadow`, a baked shadow copy), a draw range or morphs, or turned inside out.
 - **Something in a group that's taken out of the scene** (its own `removed` never fires) is let go of after 600 frames out, and draws itself if that group's ever put back.
-- **Share shapes between pooled things:** a pool is kept for every shape it's drawn, so a shape made afresh for each one is a pool each, kept for good (items.ts `noriGeo`).
+- **Share shapes between pooled things:** a pool is kept for every shape it's drawn, so a shape made afresh for each one is a pool each, kept for good (`src/items/food.ts` makes each once).
 - **Recolour a pooled thing by giving it another material,** as ringKitchen.ts does its ledge's things. Changing the colour of a material it shares in place doesn't reach its pool's copy.
 
 Tests: `test/pooled.test.ts`.

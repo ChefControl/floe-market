@@ -468,7 +468,7 @@ export const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({
     add(pan, mesh({ geo: G.box, material: 0xD9B98A, x: 0.2, y: 0, z: 0, cast: true })).scale.set(0.4, 0.05, 0.62);
     add(pan, mesh({ geo: G.box, material: 0xB8955A, x: 0.39, y: 0.04, z: 0, cast: false })).scale.set(0.03, 0.06, 0.62);
     const load = add(pan, MAKE_RAW[factor3]());
-    load.position.set(0.2, 0.07, 0);
+    load.position.set(0.2, 0.03, 0);
 
     return { k: factor3, g: group2, pan, s: (i * LOOP) / TRAYS, load, dropped: false };
 }));
@@ -477,11 +477,11 @@ export const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({
 for (const factor3 of ['rice', 'fish'] as const)
 {
     // (on the tray, two side by side and two on them, lengthways along the wall, clear of the store's trough)
-    const tray: [number, number, number, number][] = [[-0.02, 0.64, -0.15, 0.15], [-0.02, 0.64, 0.15, -0.1], [-0.04, 0.7, -0.08, 0.3], [-0.04, 0.7, 0.1, -0.25]];
+    const tray: [number, number, number, number][] = [[-0.02, 0.6, -0.15, 0.15], [-0.02, 0.6, 0.15, -0.1], [-0.04, 0.66, -0.08, 0.3], [-0.04, 0.66, 0.1, -0.25]];
     // (in the store: the rice's sacks heaped in the tub, over its brim; the fish laid on the crate's ice, side by side)
     const store: [number, number, number, number][] = factor3 === 'rice'
-        ? [[-0.12, 0.79, -0.08, 0.4], [0.13, 0.79, -0.05, 1.5], [-0.05, 0.79, 0.14, 2.6], [-0.03, 0.83, 0.02, 3.7]]
-        : [[-0.17, 0.8, -0.05, 1.67], [0.17, 0.8, 0.06, 1.45], [-0.05, 0.84, 0.02, 1.8]];
+        ? [[-0.12, 0.75, -0.08, 0.4], [0.13, 0.75, -0.05, 1.5], [-0.05, 0.75, 0.14, 2.6], [-0.03, 0.79, 0.02, 3.7]]
+        : [[-0.17, 0.76, -0.05, 1.67], [0.17, 0.76, 0.06, 1.45], [-0.05, 0.8, 0.02, 1.8]];
 
     for (const [at, heap, turn] of [[BINS[factor3], tray, Math.PI / 2], [STORES[factor3], store, 0]] as const)
     {
@@ -495,7 +495,7 @@ for (const factor3 of ['rice', 'fish'] as const)
 }
 
 export const SLOPE                                                     = Math.atan2(CHUTE.y0 - CHUTE.y1, CHUTE.from - CHUTE.to);
-export const LIE                                                       = 0.045;
+export const LIE                                                       = 0.005;
 export const SLIDE_PULL                                                = 2.2;
 export const SLIDE_MAX                                                 = 1.8;
 export const sliding: { m: Object3D; k: 'rice' | 'fish'; v: number }[] = [];
