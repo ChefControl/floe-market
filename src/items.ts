@@ -1,13 +1,12 @@
-import {
-    BoxGeometry, type BufferGeometry, CylinderGeometry, type Material, MathUtils, type Mesh, MeshLambertMaterial, Object3D,
-} from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Mesh, MeshLambertMaterial, Object3D } from 'three';
 import { cargoOf, labelCargo } from './cargo';
 import { itemLooks } from './dock/fishing';
 import { isHigh, onQuality } from './graphics';
-import { type Build, dice, pack, quietly, rbox } from './kit';
+import { FOOD, type Look } from './items/food';
+import { roundSlice } from './items/roundSlice';
+import { quietly } from './kit';
 import { pooled } from './pooled';
-import { boxLid, boxTray, nigiri as roundNigiri, plate as roundPlate, roundSlice } from './propsKitchen';
-import { bakePainted, canvasTex, type Draw, G, mesh, painted, scene } from './render';
+import { canvasTex, type Draw, G, mesh, scene } from './render';
 import { rand } from './util';
 import type { CargoData } from './ecs/goods';
 import { valueOf } from './ecs/money';
@@ -67,7 +66,6 @@ function oneSkin({ geo, top, side, width, height, draw }: { geo: BufferGeometry;
     return { geo: geometry2, mat: new MeshLambertMaterial({ map: tex }), fit };
 }
 
-interface Look { geo: BufferGeometry; mat: Material }
 const wearing = new WeakMap<Object3D, () => void>();
 
 function looks<Item extends Mesh>(model: Item, low: Look, high: Look)
@@ -260,43 +258,16 @@ export function newFillet()
     return pooled(labelCargo(mesh({ geo: fillet.geo, material: fillet.mat }), { kind: 'fish' }));
 }
 
-const sack = oneSkin({ geo:    new BoxGeometry(0.3, 0.08, 0.24), top:    [2], side:   '#E6DBC0', width:  64, height: 64, draw:   context =>
-{
-    context.fillStyle = '#F1E8D2';
-    context.fillRect(0, 0, 64, 64);
-    context.fillStyle = '#C0392B';
-    context.fillRect(0, 26, 64, 12);
-    context.fillStyle = '#FFFDF5';
-    context.font = 'bold 22px sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText('米', 32, 33);
-} });
-const roundSack = quietly(() => sack.fit(rbox({ width: 0.3, height: 0.08, depth: 0.24, radius: 0.032 })));
+const shown = ({ geo, mat }: Look) => mesh({ geo, material: mat, cast: true });
 
 export function newRice()
 {
-    const mesh2 = looks(mesh({ geo: sack.geo, material: sack.mat, x: 0, y: 0, z: 0, cast: true }), sack, { geo: roundSack, mat: sack.mat });
-
-    return pooled(labelCargo(mesh2, { kind: 'rice' }));
+    return pooled(labelCargo(looks(shown(FOOD.sack), FOOD.plainSack, FOOD.sack), { kind: 'rice' }));
 }
-
-const boxGeo = new BoxGeometry(0.34, 0.08, 0.26);
-const lidGeo = new BoxGeometry(0.35, 0.025, 0.27);
-
-const baked = (build: Build): Look => ({ geo: pack(build.pieces), mat: painted });
-const BOX   = quietly(() => ({
-    tray: baked(boxTray()), lid: baked(boxLid(0xC0392B, 0xF4EBDD, 0xC0392B)), gold: baked(boxLid(0xF2C14E, 0xC0392B, 0xF2C14E)),
-}));
 
 export function newBox({ value, premium }: { value: number; premium: boolean })
 {
-    const mesh2 = mesh({ geo: boxGeo, material: 0x22262B, x: 0, y: 0, z: 0, cast: true });
-    looks(mesh2, { geo: boxGeo, mat: mesh2.material as Material }, BOX.tray);
-    const lid = mesh({ geo: lidGeo, material: premium ? 0xF2C14E : 0xC0392B, x: 0, y: 0.045, z: 0 });
-    mesh2.add(looks(lid, { geo: lidGeo, mat: lid.material as Material }, premium ? BOX.gold : BOX.lid));
-
-    return pooled(labelCargo(mesh2, { kind: 'box', value }));
+    return pooled(labelCargo(shown(premium ? FOOD.goldBox : FOOD.box), { kind: 'box', value }));
 }
 
 const bowlGeo = new CylinderGeometry(0.17, 0.11, 0.1, 14);
@@ -323,21 +294,10 @@ export function newBowl({ mush = false }: { mush?: boolean } = {})
     return pooled(labelCargo(mesh2, { kind: 'bowl', mush }));
 }
 
-const ballGeo   = new CylinderGeometry(0.1, 0.12, 0.09, 10);
 const stemGeo   = new CylinderGeometry(0.035, 0.04, 0.08, 7);
 const bigCapGeo = new CylinderGeometry(0.04, 0.13, 0.07, 10);
 
-const noriGeo = quietly(() => new BoxGeometry(0.06, 0.092, 0.02), dice(0x2051));
-
-export function newReadyRice()
-{
-    const mesh2 = mesh({ geo: ballGeo, material: 0xFFFBEF, x: 0, y: 0, z: 0, cast: true });
-    // (each used to make its strip's shape afresh, which drew its name from the luck: drawn still, so the luck's the same)
-    MathUtils.generateUUID();
-    mesh2.add(mesh({ geo: noriGeo, material: 0x2E3A2E, x: 0, y: 0, z: 0.11 }));
-
-    return pooled(labelCargo(mesh2, { kind: 'rrice' }));
-}
+export const newReadyRice = () => pooled(labelCargo(shown(FOOD.riceBall), { kind: 'rrice' }));
 
 export function newCuredFish()
 {
@@ -364,33 +324,14 @@ export function newBill(value2: number)
 
 export const billValue = (model: Object3D) => valueOf(cargoOf(model));
 
-const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
-const riceGeo  = new BoxGeometry(0.09, 0.055, 0.15);
-const fishGeo  = new BoxGeometry(0.1, 0.025, 0.17);
-const SALMON   = 0xFF8A5C;
-const TUNA     = 0xD8394B;
-
-const nigiri = (tops: number[]) => bakePainted(tops.flatMap((top2, i) =>
-{
-    const x = (i - (tops.length - 1) / 2) * 0.11;
-
-    return [{ geo: riceGeo, c: 0xFFFDF5, at: [x, 0.045, 0] }, { geo: fishGeo, c: top2, at: [x, 0.085, 0] }];
-}));
-const NIGIRI = { plain: nigiri([SALMON, SALMON]), premium: nigiri([TUNA, SALMON, TUNA]) };
-
-const PLATE = quietly(() => ({
-    plain:         baked(roundPlate(0xF4F7FA, 0x2C4A6B)), premium:       baked(roundPlate(0xF2C14E, 0xB8862A)),
-    nigiri:        baked(roundNigiri([SALMON, SALMON])), premiumNigiri: baked(roundNigiri([TUNA, SALMON, TUNA])),
-}));
-
+// The sushi is the plate's child, so it can be eaten off it.
 export function newPlate({ value, premium }: { value: number; premium: boolean })
 {
-    const point = mesh({ geo: plateGeo, material: premium ? 0xF2C14E : 0xF4F7FA, x: 0, y: 0, z: 0, cast: true });
-    looks(point, { geo: plateGeo, mat: point.material as Material }, premium ? PLATE.premium : PLATE.plain);
-    const mesh2 = mesh({ geo: premium ? NIGIRI.premium : NIGIRI.plain, material: painted });
-    point.add(looks(mesh2, { geo: mesh2.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
+    const plate        = shown(premium ? FOOD.goldPlate : FOOD.plate);
+    const { geo, mat } = premium ? FOOD.fineSushi : FOOD.sushi;
+    plate.add(mesh({ geo, material: mat }));
 
-    return pooled(labelCargo(point, { kind: 'plate', value }));
+    return pooled(labelCargo(plate, { kind: 'plate', value }));
 }
 
 // A model for any goods there are.

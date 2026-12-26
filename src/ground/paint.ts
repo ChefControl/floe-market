@@ -4,10 +4,12 @@ import { pictureOf } from '../models';
 import { sunOff } from '../render';
 import { amount, onBlend, seasonal, SNOWY, sunWarmth, type Swatch, winterLight } from '../season';
 import { STALL_LIGHT, STALL_UNIFORMS } from '../shine/stallLight';
+import { THAW, WARM_UNIFORMS } from './warmPlaces';
 
 const SNOW         = 0xF3F8FB;
 const SNOW_SHADE   = 0x9CC8F4;
 const GRASS_HOLLOW = 0xCDDEC8;
+const THAWED       = 0x757A4C;
 
 const LEAN = `#include <beginnormal_vertex>
     vec3 up = normalize(mat3(modelMatrix) * objectNormal);
@@ -27,6 +29,15 @@ const IN_SHADOW = `
         float shadowed = 1.0 - clamp(reflectedLight.directDiffuse.g / max(inSun, 0.001), 0.0, 1.0);
         outgoingLight *= mix(vec3(1.0), vec3(0.82, 0.98, 1.18), shadowed * snowed);
     #endif
+
+    // Beside a lamp the snow keeps its colours, and so its shape, instead of running past white.
+    float brightest = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+
+    if (snowed > 0.0 && brightest > 0.9)
+    {
+        float held = 1.0 - 0.1 * exp((0.9 - brightest) / 0.1);
+        outgoingLight *= mix(1.0, held / brightest, snowed);
+    }
     #include <opaque_fragment>`;
 
 // The season's colour fades from winter's to a green, so what's left of it without winter's share is the green's.
@@ -38,6 +49,12 @@ const PAINT = `
     if (snowed < 1.0)
     {
         diffuseColor.rgb += texture2D(map, groundAt / 11.0).rgb / 0.9 * grassLight(lie, broad.z) * (diffuse - winter * snowed);
+    }
+
+    if (snowed * warmth > 0.0)
+    {
+        float bare = thaw(groundAt, lie.z * 0.5) * snowed;
+        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, groundAt / 11.0).rgb / 0.9 * thawed, bare);
     }
 
     diffuseColor.rgb *= stallLight(groundAt, snowed);
@@ -57,6 +74,8 @@ const UNIFORMS = `#include <common>
     varying vec2 groundAt;
     varying vec2 slant;
     ${STALL_LIGHT}
+    ${THAW}
+    uniform vec3 thawed;
     float farOut()
     {
         return smoothstep(34.0, 48.0, distance(groundAt, vec2(0.0, 8.0)));
@@ -143,10 +162,12 @@ export function groundPaint(swatch: Swatch): MeshLambertMaterial
         snowShade:   { value: new Color(SNOW_SHADE) },
         grassHollow: { value: new Color(GRASS_HOLLOW) },
         winterLight: { value: winterLight },
+        thawed:      { value: new Color(THAWED) },
         winter:      { value: new Color(swatch[0]) },
         sunFrom:     { value: sunOff },
         sunWarmth,
         ...STALL_UNIFORMS,
+        ...WARM_UNIFORMS,
     };
 
     const melt = () =>

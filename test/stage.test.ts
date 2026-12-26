@@ -68,6 +68,7 @@ describe('the stage-up', () =>
         expect(elementById('banner').classList.contains('on')).toBe(false);
         expect([view.k, view.zoom]).toEqual([0, STAGE2_ZOOM]);
         expect(stage2Only.trees.scale.y).toBe(1);
+        expect(stage2Only.plants.scale.y).toBe(1);
         expect(game.hall.hallPieces.every(group => group.visible && group.scale.x === 1)).toBe(true);
         expect(statue.visible && statue.scale.x === 1).toBe(true);
         expect(game.hall.lamps[0].intensity).toBeCloseTo(9);
@@ -117,6 +118,7 @@ describe('a stage 2 save', () =>
         expect(game.stage.staging()).toBe(false);
         expect(game.stage.view.zoom).toBe(game.stage.STAGE2_ZOOM);
         expect([stage1Only.fence.visible, stage1Only.road.visible, stage2Only.road.visible]).toEqual([false, false, true]);
+        expect(stage2Only.plants.visible).toBe(true);
         expect(game.farm.farmPieces.every(group => group.visible)).toBe(true);
         expect(game.hall.glowMats[0].emissiveIntensity).toBe(1);
         expect(game.layout.casinoBoat.open).toBe(true);

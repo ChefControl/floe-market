@@ -24,7 +24,7 @@ describe('her house', () =>
         const tears              = g.player.g.body.children.filter(object => !object.visible && object.scale.y === 1.6);
 
         const { player } = g;
-        expect([countOf(player.g, 'coat'), countOf(player.g, 'whites')]).toEqual([1, 0]);
+        expect([countOf(player.g, 'coat'), countOf(player.g, 'browsSad')]).toEqual([1, 0]);
         expect(tears).toHaveLength(4);
         expect(elementById('rain').hidden).toBe(true);
         g.run(1);
@@ -41,7 +41,7 @@ describe('her house', () =>
         expect(rain.rainIntensity()).toBeGreaterThan(0.3);
         expect(rain.rainIntensity()).toBeLessThan(0.5);
         expect(tears.every(object => object.visible)).toBe(true);
-        expect([countOf(player.g, 'coat'), countOf(player.g, 'whites')]).toEqual([0, 1]); // in the crooner's chef's whites
+        expect([countOf(player.g, 'coat'), countOf(player.g, 'browsSad')]).toEqual([0, 1]); // with the crooner's look on
         expect(document.querySelector('.pop')!.textContent).toBe('😢');
         g.run(2);
         expect(rain.rainIntensity()).toBe(1);

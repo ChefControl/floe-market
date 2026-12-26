@@ -5,10 +5,14 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { note, showErr } from './errors';
+import { beach } from './models/lists/beach';
 import { dock } from './models/lists/dock';
+import { farm } from './models/lists/farm';
 import { type ModelList, pictureFile, shapeFile } from './models/lists/list';
-import { seaCustomer } from './models/lists/people';
+import { seaCustomer, singerAndFugu } from './models/lists/people';
 import { street } from './models/lists/street';
+import { sushi } from './models/lists/sushi';
+import { wild } from './models/lists/wild';
 import { yacht } from './models/lists/yacht';
 
 export const FOLDER = 'models/';
@@ -18,7 +22,7 @@ const COLOURED = [...KEPT, 'color'];
 const SHARPEST = 4;
 
 // Each names only what the game already uses, so a model is listed by whoever puts it in.
-const LISTS = [dock, street, yacht, seaCustomer];
+const LISTS = [dock, street, yacht, seaCustomer, singerAndFugu, sushi, farm, beach, wild];
 
 interface Finish { shine?: number; sharp?: number; glow?: number; shineColour?: number; noShadow?: boolean }
 

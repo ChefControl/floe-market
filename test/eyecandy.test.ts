@@ -81,11 +81,13 @@ describe('eye candy', () =>
             return found;
         };
 
-        expect(newKind().length).toBeGreaterThan(5); // the restaurant, its kitchen, the farm...
+        // What's still drawn in code, such as the sea. The rest are models, which every setting shows.
+        const onHigh = newKind().length;
+        expect(onHigh).toBeGreaterThan(0);
         choose('low');
-        expect(newKind()).toHaveLength(1); // the farm's hillside, the same on every setting
+        expect(newKind()).toHaveLength(0);
         choose('high');
-        expect(newKind().length).toBeGreaterThan(5);
+        expect(newKind()).toHaveLength(onHigh);
     });
 
     it("builds the scenery off the game's luck: the same luck is left whichever graphics the device has", async () =>

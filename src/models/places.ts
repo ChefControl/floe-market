@@ -70,7 +70,7 @@ export function still(models: Object3D[])
 
     const whole = joined(solid);
 
-    for (const mesh of joined(snow).children as Mesh[])
+    for (const mesh of meshesOf(joined(snow)))
     {
         mesh.castShadow = false;
         whole.add(snowLayer(mesh));

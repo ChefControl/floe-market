@@ -21,7 +21,7 @@ export const setSeason  = (how: Parameters<typeof rules.setSeason>[1]) => rules.
 // What each season is called, its icon, and the message when it comes round.
 export const SEASON_INFO: Record<Season, { name: string; icon: string; news: string }> = {
     winter: { name: 'Winter', icon: '❄️', news: '❄️ Winter: snow on the ground, parkas on' },
-    spring: { name: 'Spring', icon: '🌸', news: '🌸 Spring: the snow melts and the pines get fresh green tips' },
+    spring: { name: 'Spring', icon: '🌸', news: '🌸 Spring: the snow melts and the spruces get fresh green tips' },
     summer: { name: 'Summer', icon: '☀️', news: '☀️ Summer: T-shirts, shorts and sunglasses' },
     fall:   { name: 'Autumn', icon: '🍂', news: '🍂 Autumn: the leaves turn, out come the woolly hats' },
 };
@@ -36,11 +36,7 @@ export const PAL = {
 
     path: [0xDAE4EC, 0xBCAE8E, 0xBAAB88, 0xB3A27F],
 
-    drift: [0xFFFFFF, 0xBCE67A, 0x7CC45A, 0x4A8352],
-
     bush: [0xFFFFFF, 0x6DBA55, 0x579E45, 0xB8642C],
-
-    pine: [0x2E6E5E, 0x3C8E50, 0x2F7D3A, 0x2F6B45],
 } satisfies Record<string, Swatch>;
 
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];

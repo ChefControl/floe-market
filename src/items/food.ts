@@ -1,0 +1,59 @@
+import { type BufferGeometry, Group, type Material, type Mesh, type Object3D } from 'three';
+import { dice, quietly } from '../kit';
+import { copyIn, copyOf, joined, partOf } from '../models';
+
+export interface Look { geo: BufferGeometry; mat: Material }
+
+const BESIDE         = 0.05;
+const HALF_RICE_BALL = 0.045;
+
+export const FOOD = quietly(() => ({
+    plate:     partIn(copyIn('nigiriSet', 'white'), 'plate'),
+    goldPlate: partIn(copyOf('nigiriSet'), 'plate'),
+    sushi:     twoSalmon(),
+    fineSushi: threePieces(),
+    box:       partIn(copyOf('takeoutBox'), 'body'),
+    goldBox:   partIn(copyIn('takeoutBox', 'gold'), 'body'),
+    riceBall:  riceBall(),
+    sack:      partIn(copyOf('riceSack'), 'body'),
+    plainSack: partIn(copyOf('riceSack'), 'low'),
+}), dice(0xF00D));
+
+function partIn(model: Object3D, part: string)
+{
+    return together([partOf(model, part)]);
+}
+
+// Each is one shape in one material, so all of a kind are drawn in one go (docs/graphics.md, pooled).
+function together(parts: Object3D[]): Look
+{
+    const [{ geometry, material }] = joined(new Group().add(...parts)).children as Mesh[];
+
+    return { geo: geometry, mat: material as Material };
+}
+
+function twoSalmon()
+{
+    const left  = partOf(copyOf('nigiriSet'), 'salmon');
+    const right = partOf(copyOf('nigiriSet'), 'salmon');
+    left.position.x = -BESIDE;
+    right.position.x = BESIDE;
+    right.rotation.y = Math.PI;
+
+    return together([left, right]);
+}
+
+function threePieces()
+{
+    const set = copyOf('nigiriSet');
+
+    return together([partOf(set, 'tunaLeft'), partOf(set, 'salmon'), partOf(set, 'tunaRight')]);
+}
+
+// (the ledge and the arms hold it by its middle, and the model stands on its bottom)
+function riceBall()
+{
+    const { geo, mat } = partIn(copyOf('riceBall'), 'body');
+
+    return { geo: geo.translate(0, -HALF_RICE_BALL, 0), mat };
+}

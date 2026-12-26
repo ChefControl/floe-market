@@ -69,6 +69,18 @@ const meshesIn = (object: Object3D) =>
     return out;
 };
 
+// Something of several parts, one of which moves by itself.
+async function pooledFish()
+{
+    const { pooled } = await import('../src/pooled');
+    const part       = () => new Mesh(new BoxGeometry(), new MeshLambertMaterial());
+    const body       = part();
+    const tail       = new Group().add(part());
+    tail.position.x = -0.6;
+
+    return { g: pooled(new Group().add(body, tail, part(), part())), body, tail };
+}
+
 describe('pooled drawing', () =>
 {
     it('draws every item of a kind in one call, where each one is, and none of them by itself', async () =>
@@ -170,15 +182,19 @@ describe('pooled drawing', () =>
         frame();
         expect(placesOf(plate)[0].x).toBeCloseTo(FAR + 10);
         // High's shape and Low's (items.ts looks): drawn in whichever there is
-        const high = plate.geometry;
+        const sack = g.items.newRice();
+        sack.position.set(FAR + 20, 1, 0);
+        scene.add(sack);
+        frame();
+        const high = sack.geometry;
         choose('low');
         frame();
-        expect(plate.geometry).not.toBe(high);
-        expect(placesOf(plate)).toHaveLength(1);
+        expect(sack.geometry).not.toBe(high);
+        expect(placesOf(sack)).toHaveLength(1);
         choose('high');
         frame();
-        expect(plate.geometry).toBe(high);
-        expect(placesOf(plate)).toHaveLength(1);
+        expect(sack.geometry).toBe(high);
+        expect(placesOf(sack)).toHaveLength(1);
     });
 
     it("lets go of a piece taken out (a plate's sushi, eaten), and pools one put in", async () =>
@@ -232,8 +248,7 @@ describe('pooled drawing', () =>
         frame();
         expect([chip.layers.mask, placesOf(chip).length]).toEqual([0, 1]);
         // a whole part taken out (a fish's tail): every mesh in it let go of
-        const { newFish } = await import('../src/fishModel');
-        const fish        = newFish();
+        const fish = await pooledFish();
         fish.g.position.set(FAR + 6, 1, 0);
         scene.add(fish.g);
         frame();
@@ -296,13 +311,12 @@ describe('pooled drawing', () =>
     it('draws a piece by itself while it draws its own way, and back in its pool after', async () =>
     {
         const { g, scene, frame, placesOf } = await setUp();
-        const { newFish }                   = await import('../src/fishModel');
-        const fish                          = newFish();
+        const fish                          = await pooledFish();
         fish.g.position.set(FAR, 1, 0);
         scene.add(fish.g);
         frame();
 
-        // body, tail and four baked parts: a pool each
+        // a pool each
         for (const mesh2 of meshesIn(fish.g))
         {
             expect([mesh2.layers.mask, placesOf(mesh2).length]).toEqual([0, 1]);
@@ -442,19 +456,22 @@ describe('pooled drawing', () =>
 
             return point;
         });
+        const sack = g.items.newRice();
+        sack.position.set(FAR + 3, 2, 0);
+        scene.add(sack);
         frame();
         frame();
-        right([...chips, ...plates]);
+        right([...chips, ...plates, sack]);
         choose('low');
         frame();
-        right(plates);
+        right([...plates, sack]);
         choose('high');
         frame();
-        right(plates);
+        right([...plates, sack]);
         choose('low');
         frame();
         frame();
-        right(plates);
+        right([...plates, sack]);
         choose('high');
         frame();
         chips.forEach(mesh2 =>
@@ -478,7 +495,7 @@ describe('pooled drawing', () =>
         frame();
         frame();
         expect([plates[0].layers.mask, nigiri.layers.mask]).toEqual([0, 0]);
-        right([...chips, ...plates]);
+        right([...chips, ...plates, sack]);
     });
 
     it("looks up a piece's pool again only when what it's drawn with changes", async () =>
@@ -557,47 +574,28 @@ describe('pooled drawing', () =>
         expect([bowl.layers.mask, placesOf(bowl).length]).toEqual([0, 1]);
     });
 
-    it("gives the cellar's rice balls one shape for their nori, taking the luck each one's own shape took", async () =>
+    it('gives every rice ball, sack, box and plate of a kind one shape and one material', async () =>
     {
-        const { g } = await setUp();
+        const { g: { items } } = await setUp();
+        const fine             = { value: 5, premium: true };
+        const plain            = { value: 5, premium: false };
+        const kinds            = [items.newReadyRice, items.newRice, () => items.newBox(fine), () => items.newBox(plain), () => items.newPlate(fine), () => items.newPlate(plain)];
+        const seen             = new Set();
 
-        const draws = (callback: () => unknown) =>
+        for (const make of kinds)
         {
-            const luck = Math.random;
-            let count2 = 0;
-
-            Math.random = () =>
+            const [first, second] = [meshesIn(make()), meshesIn(make())];
+            expect(first).toHaveLength(second.length);
+            first.forEach((mesh2, i) =>
             {
-                count2++;
+                expect(mesh2.geometry).toBe(second[i].geometry);
+                expect(mesh2.material).toBe(second[i].material);
+                seen.add(mesh2.geometry);
+            });
+        }
 
-                return luck();
-            };
-
-            try
-            {
-                callback();
-            }
-            finally
-            {
-                Math.random = luck;
-            }
-
-            return count2;
-        };
-
-        g.items.newReadyRice(); // (its colours' materials made)
-        const first  = g.items.newReadyRice();
-        const second = g.items.newReadyRice();
-        expect((first.children[0] as Mesh).geometry).toBe((second.children[0] as Mesh).geometry);
-        // (as it was: the ball, its strip's shape, the strip)
-        const geo = new BoxGeometry();
-        const mat = new MeshLambertMaterial();
-        expect(draws(() => g.items.newReadyRice())).toBe(draws(() =>
-        {
-            new Mesh(geo, mat);
-            new BoxGeometry(0.06, 0.092, 0.02);
-            new Mesh(geo, mat);
-        }));
+        // a rice ball, a sack and two boxes of one piece each, and two plates with their sushi
+        expect(seen.size).toBe(8);
     });
 
     it("takes nothing from the game's luck, and nothing new goes into the scene while playing", async () =>

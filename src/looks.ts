@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
+import { Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
 import { C1 } from './counters';
@@ -7,32 +7,22 @@ import { mods } from './economy';
 import { stage } from './layout';
 import { player } from './player';
 import { drawIcon } from './icons';
-import { Build, detail, K, quietly, rbox, shade, tube } from './kit';
 import { popIn } from './pop';
 import { chefs, cooks } from './chefs';
-import { KITCHEN } from './restaurant';
 import { sacks } from './shed';
+import { rail, tags } from './looks/menuTags';
 import { spotlight } from './spotlight';
 import { lightStall } from './shine/stall';
-import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
-import { FY } from './util';
+import { canvasTex, FONT, rr, scene } from './render';
 
 const DRAW_PRICE_LEVEL_LIMIT = 5;
 
-export { marketAds, restaurantAds };
+export { marketAds, rail, restaurantAds, tags };
 
 export const marketLooks = new Group();
 
 const restaurantLooks = new Group();
 scene.add(marketLooks, restaurantLooks);
-
-function board({ width: width2, height: height2, depth: distance, px, draw }: { width: number; height: number; depth: number; px: number; draw: (context: CanvasRenderingContext2D, width3: number, height3: number) => void })
-{
-    const canvasTex2 = canvasTex(px, Math.round(px * height2 / width2), draw);
-    const wood       = mat(0x6B4A35);
-
-    return { mesh: mesh({ geo: new BoxGeometry(width2, height2, distance), material: [wood, wood, wood, wood, new MeshLambertMaterial({ map: canvasTex2.tex }), wood], x: 0, y: 0, z: 0, cast: true }), t: canvasTex2 };
-}
 
 // ---------- Fine fillets: the price board ----------
 const prices = canvasTex(512, 129, () =>
@@ -90,82 +80,7 @@ marketAds.forEach(ad => marketLooks.add(ad.g));
 restaurantAds.forEach(ad => restaurantLooks.add(ad.g));
 
 // ---------- Chef's specials: menu tags over the kitchen line ----------
-const DISHES      = ['🍤', '🍙', '🦐', '🐙', '🦑', '🦀', '🍱', '🐡', '🍥', '🍢', '🍵', '🍶'];
-const TAG_Y       = FY + 2.75;
-export const rail = new Group();
-
-const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42);
-
-{
-    rail.position.set(KITCHEN.x, 0, KITCHEN.z);
-
-    const low = quietly(() => new Group());
-    rail.add(low);
-    const bar = mesh({ geo: G.box, material: 0x4A2418, x: 0, y: TAG_Y, z: 0, cast: true });
-    bar.scale.set(5.4, 0.06, 0.06);
-    low.add(bar);
-
-    for (const scale3 of [-1, 1])
-    {
-        const cord = mesh({ geo: G.box, material: 0x2B1A14, x: scale3 * 2.5, y: TAG_Y + 0.3, z: 0 });
-        cord.scale.set(0.02, 0.6, 0.02);
-        low.add(cord);
-    }
-
-    const high = quietly(() =>
-    {
-        const build = new Build();
-        const wood  = 0x4A2418;
-        const cord  = 0x2B1A14;
-        build.add({ geo: tube({ top: 0.034, bottom: 0.034, height: 5.4, sides: 8 }), color: wood, x: 0, y: TAG_Y, z: 0, rot: [0, 0, Math.PI / 2] });
-
-        for (const scale4 of [-1, 1])
-        {
-            build.add({ geo: K.ball, color: shade(wood, 0.85), x: scale4 * 2.72, y: TAG_Y, z: 0, rot: null, scale: 0.05 });
-            build.add({ geo: tube({ top: 0.01, bottom: 0.01, height: 0.6, sides: 6 }), color: cord, x: scale4 * 2.5, y: TAG_Y + 0.3, z: 0 });
-
-            for (const dx of [-0.025, 0.025])
-            {
-                build.add({ geo: K.ring, color: cord, x: scale4 * 2.5 + dx, y: TAG_Y, z: 0, rot: [0, Math.PI / 2, 0], scale: [0.042, 0.042, 0.3] });
-            }
-        }
-
-        DISHES.forEach((_, i) => build.add({ geo: K.dot, color: 0xC9A04A, x: tagX(i), y: TAG_Y - 0.01, z: 0.036, rot: null, scale: [0.016, 0.016, 0.012] }));
-
-        return build.mesh();
-    });
-    rail.add(high);
-    detail(low, high);
-    rail.visible = false;
-    restaurantLooks.add(rail);
-}
-
-export const tags = DISHES.map((dish, i) =>
-{
-    const { mesh: mesh2 } = board({ width:  0.34, height: 0.62, depth:  0.03, px:     96, draw:   (context, width2, height2) =>
-    {
-        context.fillStyle = '#EAD3A6';
-        context.fillRect(0, 0, width2, height2);
-        context.strokeStyle = '#5B3424';
-        context.lineWidth = 5;
-        context.strokeRect(4, 4, width2 - 8, height2 - 8);
-        drawIcon({ context, icon: dish, x: width2 / 2, y: height2 * 0.38, size: 62 });
-        context.fillStyle = '#B83227';
-        context.beginPath();
-        context.arc(width2 / 2, height2 * 0.8, 12, 0, 7);
-        context.fill();
-    } });
-    const [group2, round] = quietly(() => [new Group(), new Mesh(rbox({ width: 0.34, height: 0.62, depth: 0.03, radius: 0.012 }), mesh2.material)] as const);
-    round.castShadow = true;
-    round.receiveShadow = true;
-    group2.position.set(tagX(i), TAG_Y - 0.36, 0.02);
-    group2.add(mesh2, round);
-    detail(mesh2, round);
-    group2.visible = false;
-    rail.add(group2);
-
-    return group2;
-});
+restaurantLooks.add(rail);
 
 export const BELTS = [0xF4F4F0, 0xF7D038, 0xF08A24, 0x3FA34D, 0x2F6FD0, 0x7E4CC2, 0x7A4A2A, 0x1E1E1E];
 

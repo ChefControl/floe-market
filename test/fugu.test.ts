@@ -1,41 +1,90 @@
-import { Box3, BoxGeometry, Color, type Mesh, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { BoxGeometry, type Color, type Mesh, type MeshPhongMaterial, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
+import { boxes, withParts } from './madeUpParts';
+import { meshes } from './scenery';
 
-const colours = (mesh: Mesh) =>
+const ON_HEAD = ['finLeft', 'finRight', 'gape', 'lenses', 'lips', 'pick', 'spines'];
+
+// A pane on each side of his nose.
+const panes = () => mergeGeometries([-1, 1].map(side => new BoxGeometry(0.1, 0.1, 0.02).translate(side * 0.1, 0, 0)));
+
+async function twoFugus()
 {
-    const first  = mesh.geometry.attributes.color;
-    const color2 = new Color();
-    const out    = new Set<number>();
+    await withParts({ ...boxes(...ON_HEAD, 'armLeft', 'armRight', 'hat'), lenses: panes() });
+    const { Fugu } = await import('../src/fugu');
 
-    for (let i = 0; i < first.count; i++)
-    {
-        out.add(color2.setRGB(first.getX(i), first.getY(i), first.getZ(i)).getHex());
-    }
+    return [new Fugu(), new Fugu()];
+}
 
-    return out;
+type Fugu = Awaited<ReturnType<typeof twoFugus>>[number];
+
+const lenses = (fugu: Fugu) => fugu.getObjectByName('lenses') as Mesh;
+
+function paints(fugu: Fugu)
+{
+    const own = meshes(fugu).filter(mesh => mesh !== lenses(fugu));
+
+    return own.map(mesh => mesh.material as MeshPhongMaterial);
+}
+
+const brightest = (fugu: Fugu) =>
+{
+    const strength = ({ r, g, b }: Color) => Math.max(r, g, b);
+
+    return Math.max(...paints(fugu).flatMap(({ color, emissive, specular }) => [strength(color), strength(emissive), strength(specular)]));
 };
 
 describe('Mr. Fugu', () =>
 {
-    it('has rounded arms, each one mesh with a fist in his own fish colour tucked into a cuff', async () =>
-    {
-        await loadGame();
-        const { Fugu } = await import('../src/fugu');
-        const fugu     = new Fugu();
+    beforeEach(() => vi.resetModules());
 
-        for (const arm of fugu.arms)
+    it('has all of his face on his head, and an arm on each side', async () =>
+    {
+        const [fugu] = await twoFugus();
+        expect(fugu.head.children.map(part => part.name).sort()).toEqual(ON_HEAD);
+        expect(fugu.arms.map(arm => arm.name)).toEqual(['armLeft', 'armRight']);
+        expect(fugu.hat.name).toBe('hat');
+        fugu.puffTo = 1;
+
+        for (let i = 0; i < 30; i++)
         {
-            // one mesh an arm, as the box was, and no blocks in it
-            expect(arm.children).toHaveLength(1);
-            const mesh = arm.children[0] as Mesh;
-            expect(mesh.geometry).not.toBeInstanceOf(BoxGeometry);
-            // the coat, the cuff in its darker shade (like his lapels) and the fist in the pufferfish's colour
-            expect([...colours(mesh)].sort()).toEqual([0x9C7840, 0xC49A5A, 0xEBD38E]);
-            // the fist hangs below the sleeve's end, a little wider than the sleeve, so it reads at a distance
-            const box = new Box3().setFromBufferAttribute(mesh.geometry.attributes.position as never);
-            expect(box.min.y).toBeLessThan(-0.4);
-            expect(box.max.x - box.min.x).toBeGreaterThan(0.12);
+            fugu.update(1 / 30);
+        }
+
+        // puffed up: a bigger head, and spines that grow besides
+        expect(fugu.head.scale.x).toBeCloseTo(1.38, 2);
+        expect(fugu.getObjectByName('spines')!.scale.x).toBeCloseTo(1.3, 2);
+    });
+
+    it('goes dark in the shaft with all that shines or glows on him, and leaves the one in the office alone', async () =>
+    {
+        const [fugu, boss] = await twoFugus();
+        const lit          = brightest(boss);
+        fugu.shade(0);
+        expect(brightest(fugu)).toBeCloseTo(lit * 0.03, 5);
+        expect(brightest(boss)).toBe(lit);
+        fugu.shade(1);
+        expect(brightest(fugu)).toBeCloseTo(lit, 5);
+    });
+
+    it('shows only his shades as he stares out of the dark, with a streak across each pane', async () =>
+    {
+        const [fugu]  = await twoFugus();
+        const visible = () => new Set(paints(fugu).map(paint => paint.visible));
+        fugu.stare(true);
+        expect([...visible()]).toEqual([false]);
+        expect((lenses(fugu).material as MeshPhongMaterial).visible).toBe(true);
+        fugu.stare(false);
+        expect([...visible()]).toEqual([true]);
+
+        const { position, uv } = lenses(fugu).geometry.attributes;
+
+        for (let i = 0; i < position.count; i++)
+        {
+            const left = position.getX(i) < 0 ? -0.15 : 0.05;
+            expect(uv.getX(i)).toBeCloseTo((position.getX(i) - left) / 0.1, 4);
         }
     });
 

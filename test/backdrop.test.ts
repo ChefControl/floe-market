@@ -206,13 +206,15 @@ describe('the beach\'s edges', () =>
         const { BEACH, BAY }     = g.layout;
         expect(edge.parent).toBe(beach.beachScene()!.g);
         const [soft, wet, grass] = edge.children as Mesh[];
-        // the beach's own sand, both versions, is cut where there's less of it
-        const sandy = meshes(beach.beachScene()!.g).filter(mesh => (mesh.material as MeshLambertMaterial).alphaMap);
-        expect(sandy.length).toBe(2);
-        expect(sandy.every(mesh => (mesh.material as MeshLambertMaterial).alphaTest > 0.5)).toBe(true);
-        // its straight strip of wet sand has given way to the lapping one
-        const strips = meshes(beach.beachScene()!.g).filter(mesh => (mesh.geometry as unknown as { parameters?: { width: number } }).parameters?.width === 0.6);
-        expect(strips.map(mesh => mesh.visible)).toEqual([false]);
+        // the beach's own sand, the same on every setting, is cut where there's less of it
+        const outlined = meshes(beach.beachScene()!.g).filter(mesh => (mesh.material as MeshLambertMaterial).alphaMap);
+        const sandy    = outlined.filter(mesh => (mesh.material as MeshLambertMaterial).alphaTest > 0.5);
+        expect(sandy.length).toBe(1);
+        // each outline is laid by a uv of its own, which joining the sand to other things would lose
+        expect(outlined.map(mesh => [mesh.geometry.attributes.uv1 !== undefined, (mesh.material as MeshLambertMaterial).alphaMap!.channel])).toEqual([[true, 1], [true, 1]]);
+        expect(sandy[0].userData.noBatch).toBe(true);
+        // the wet sand is one lapping strip
+        expect(outlined).toContain(wet);
         expect(wet.visible).toBe(true);
         // the soft sand runs from the water to short of the road's kerb, and on up the coast past the beach's north end
         const at = corners(soft);
@@ -236,17 +238,37 @@ describe('the beach\'s edges', () =>
         expect(wet.renderOrder).toBeLessThan(0);
     });
 
+    it('lie on one picture laid by the place in the world, so no step shows between them', async () =>
+    {
+        const { g, beach, edge } = await load(SUMMER);
+        const { BEACH }          = g.layout;
+        const [soft, wet]        = edge.children as Mesh[];
+        const [own]              = meshes(beach.beachScene()!.g).filter(mesh => (mesh.material as MeshLambertMaterial).alphaTest > 0.5);
+
+        for (const mesh of [own, soft, wet])
+        {
+            const { uv } = mesh.geometry.attributes;
+            const off    = corners(mesh).map(({ x, z }, i) => Math.max(Math.abs(uv.getX(i) - (x - BEACH.x0) / 5.5), Math.abs(uv.getY(i) - (z - BEACH.z0) / 11)));
+            expect(Math.max(...off)).toBeLessThan(1e-4);
+        }
+    });
+
     it('take the beach\'s look on each setting, and go under the snow in winter', async () =>
     {
         const summer     = await load(SUMMER);
         const { choose } = await import('../src/graphics');
         const soft       = summer.edge.children[0] as Mesh;
         const mat        = soft.material as MeshLambertMaterial;
-        expect(mat.map).toBeTruthy();
-        choose('low');
-        expect([mat.map, mat.color.getHex()]).toEqual([null, (await import('../src/palette')).C.sand]);
-        choose('high');
-        expect(mat.map).toBeTruthy();
+        const [own]      = meshes(summer.beach.beachScene()!.g).filter(mesh => (mesh.material as MeshLambertMaterial).alphaTest > 0.5);
+        const { C }      = await import('../src/palette');
+
+        // (without the art it's the plain colour, but the same one)
+        for (const setting of ['low', 'high'] as const)
+        {
+            choose(setting);
+            expect([mat.color.getHex(), (own.material as MeshLambertMaterial).color.getHex()]).toEqual([C.sand, C.sand]);
+        }
+
         expect([soft.visible, mat.opacity]).toEqual([true, 1]);
 
         const winter        = await load(WINTER);

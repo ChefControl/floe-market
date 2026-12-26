@@ -257,7 +257,10 @@ const DONE: Record<Ing, Color> = { rice: new Color(0xFFFBEF), fish: new Color(0x
 function fishSlice()
 {
     const group = new Group();
-    group.add(newFillet(), newCuredFish());
+    const raw   = newFillet();
+    // (it stands on its bottom, and the cured one round its middle)
+    raw.position.y = -0.04;
+    group.add(raw, newCuredFish());
 
     return group;
 }

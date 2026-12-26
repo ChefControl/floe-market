@@ -116,10 +116,10 @@ describe('seasons', () =>
         expect(countOf(game2.player.g, 'tee')).toBe(1);
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([0, 1]);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'browsSad')]).toEqual([0, 1]);
         game2.placePlayer(15, game2.layout.HOUSE_PATH_Z);
         game2.run(0.1);
-        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'whites')]).toEqual([1, 0]);
+        expect([countOf(game2.player.g, 'tee'), countOf(game2.player.g, 'browsSad')]).toEqual([1, 0]);
         expect(hoodShowing(game2)).toBe(false);
     });
 

@@ -1,26 +1,3 @@
-import { Build, rbox, shade } from './kit';
-import { PALLET_BUILD_COUNT } from './farmBuildings';
-
-export { rippleMaterial, rippleSheet, updRipples, stoneWall, steppingStone, bambooPipe, terraceStep, farmhouse, farmhouseSnow, wheelStand, waterWheel, dryingRack, kerb, pebbles, bridge, riceClump } from './farmBuildings';
-
-export function pallet(width: number, distance: number)
-{
-    const build = new Build();
-    const wood  = 0x8A5A3B;
-
-    for (const scale2 of [-1, 0, 1])
-    {
-        build.add({ geo: rbox({ width, height: 0.035, depth: 0.09, radius: 0.012 }), color: shade(wood, 0.82), x: 0, y: 0.0175, z: scale2 * (distance / 2 - 0.045) });
-    }
-
-    for (let i = 0; i < PALLET_BUILD_COUNT; i++)
-    {
-        build.add({ geo: rbox({ width: 0.13, height: 0.025, depth: distance, radius: 0.01 }), color: wood, x: -width / 2 + 0.065 + i * (width - 0.13) / 4, y: 0.0475, z: 0 });
-    }
-
-    return build;
-}
-
 export type FarmIcon = 'sprig' | 'leaves' | 'fish' | 'spring';
 
 export function farmIcon({ context, kind, x, y, scale: scale2 }: { context: CanvasRenderingContext2D; kind: FarmIcon; x: number; y: number; scale: number })

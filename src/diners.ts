@@ -28,6 +28,8 @@ interface DinerView {
     stack:  Mesh[];
 }
 
+// The rules keep a plate's middle, and the model stands on its foot.
+const PLATE_DROP     = 0.02;
 const { restaurant } = simulation;
 const views          = new Map<Diner, DinerView>();
 
@@ -90,7 +92,7 @@ function newView(diner: Diner): DinerView
     return { diner, g: person, bubble, paper, drawn: -1, afoot: true, stack: [] };
 }
 
-const ledgeAt = ({ seat: { ledge } }: Diner, i: number) => V(ledge.x, ledge.y + i * 0.04, ledge.z);
+const ledgeAt = ({ seat: { ledge } }: Diner, i: number) => V(ledge.x, ledge.y - PLATE_DROP + i * 0.04, ledge.z);
 
 function takeAway(diner: Diner)
 {

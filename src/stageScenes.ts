@@ -165,6 +165,7 @@ export function showRestaurant(how: How): Object3D[]
     const sign  = shutSledWindow();
     stage2Only.road.visible = true;
     stage2Only.trees.visible = true;
+    stage2Only.plants.visible = true;
 
     if (how.silent)
     {
@@ -248,7 +249,7 @@ function restaurantIn({ staff, patch, sign }: { staff: Object3D[]; patch: Object
     grow([stage2Only.road], 0.1, 'x');
     grow(farmPieces, 0.14);
     grow([...patch, ...(sign ? [sign] : [])], 0.05);
-    grow([stage2Only.trees], 0, 'y');
+    grow([stage2Only.trees, stage2Only.plants], 0, 'y');
 
     return anims;
 }

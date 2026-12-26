@@ -62,7 +62,7 @@ function drawLift(dt: number)
         if (object.position.x <= CHUTE.to)
         {
             sliding.splice(i, 1);
-            const into = V(STORES[it.k].x, CY + 0.76, object.position.z);
+            const into = V(STORES[it.k].x, CY + 0.72, object.position.z);
             fly({ object, toFn: () => into, dur: 0.22, arc: 0.04, done: () => cellar.remove(object) });
         }
     }

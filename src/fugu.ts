@@ -1,58 +1,24 @@
 import {
-    AlwaysDepth, AlwaysStencilFunc, BoxGeometry, type Color, ConeGeometry, CylinderGeometry, EqualStencilFunc, Group, Mesh,
-    MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
-    SphereGeometry, SpotLight, TorusGeometry, Vector3,
+    AlwaysDepth, AlwaysStencilFunc, type Color, EqualStencilFunc, Group, Mesh,
+    MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
+    SpotLight,
 } from 'three';
 import { hatchParts } from './dock/pieces';
-import { dice, quietly } from './kit';
-import { bakePainted, canvasTex, G, mesh, painted } from './render';
+import { figureOf, ownPaints } from './fugu/figure';
+import { quietly } from './kit';
+import { canvasTex, G, mesh } from './render';
 
-const FUGU_HEAD_COUNT         = 26;
-const FUGU_LON_THRESHOLD      = 0.75;
 const UPDATE_OPEN_THRESHOLD   = 0.05;
 const HATCH_THIS_COUNT        = 7;
 const UPDATE_OPEN_THRESHOLD_2 = 0.1;
 
-const COAT      = 0xC49A5A;
-const COAT_DARK = 0x9C7840;
-const TROUSERS  = 0x2C3A47;
-const FISH      = 0xEBD38E;
-const BELLY     = 0xFFF6E0;
-const SPOT      = 0x8A6A3A;
-const SPINE     = 0xF6E7B4;
-const FIN       = 0xD9B866;
-const LIPS      = 0xF08A7E;
-const HAT       = 0x2E2B33;
-const BAND      = 0xA8322D;
-const GOLD      = 0xF2C14E;
-const SHADES    = 0x15181D;
+const SHADES = 0x15181D;
 
 const HEAD_R = 0.3;
-// How much bigger his head gets when he puffs up.
-const PUFF     = 0.38;
-const bellyGeo = new SphereGeometry(HEAD_R * 1.01, 14, 8, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44);
-const spineGeo = new ConeGeometry(0.028, 0.1, 4);
-const skirtGeo = new CylinderGeometry(0.3, 0.37, 0.28, 10);
-const beltGeo  = new CylinderGeometry(0.285, 0.285, 0.05, 10);
-const chainGeo = new TorusGeometry(0.11, 0.012, 4, 12, Math.PI);
-const lipsGeo  = new TorusGeometry(0.04, 0.022, 6, 12);
-const pickGeo  = new CylinderGeometry(0.008, 0.008, 0.22, 4);
-const lensGeo  = new BoxGeometry(0.13, 0.075, 0.03);
-const brimGeo  = new CylinderGeometry(0.37, 0.37, 0.025, 16);
-const crownGeo = new CylinderGeometry(0.2, 0.23, 0.2, 14);
-const bandGeo  = new CylinderGeometry(0.233, 0.233, 0.05, 14);
-
-const armGeo = quietly(() =>
-{
-    const ball = new SphereGeometry(1, 7, 5);
-
-    return bakePainted([
-        { geo: ball, c: COAT, at: [0, -0.005, 0], scale: [0.072, 0.066, 0.072] },
-        { geo: new CylinderGeometry(0.062, 0.055, 0.3, 8), c: COAT, at: [0, -0.15, 0] },
-        { geo: new CylinderGeometry(0.064, 0.064, 0.045, 8), c: COAT_DARK, at: [0, -0.3, 0] },
-        { geo: ball, c: FISH, at: [0, -0.345, 0.005], scale: [0.055, 0.06, 0.055] },
-    ]);
-}, dice(0xF0A2));
+const HEAD_Y = 1.13;
+// How much bigger his head gets when he puffs up, and how much longer his spines get besides.
+const PUFF    = 0.38;
+const BRISTLE = 0.3;
 
 // The light on his shades: a little all over, and a streak across the glass (it sweeps over them when they glint).
 const shine = canvasTex(64, 32, (context, width, height) =>
@@ -78,29 +44,16 @@ const SHINE_REST = 0.05;
 
 const GLINT = 0.6;
 
-const UP = new Vector3(0, 1, 0);
-
-const put = <Item extends Object3D>(parent: Object3D, model: Item) =>
-{
-    parent.add(model);
-
-    return model;
-};
-
 export class Fugu extends Group
 {
-    readonly legs:           Group[] = [];
-    readonly arms:           Group[] = [];
-    // The pufferfish: everything in it grows when he puffs up.
-    readonly head = new Group();
-    readonly hat = new Group();
-    private readonly spines: Mesh[] = [];
-    private readonly fins:   Mesh[] = [];
-
-    private readonly lips: Mesh;
-    private readonly gape: Mesh;
-    private readonly pick: Mesh;
     private readonly lens = new MeshLambertMaterial({ color: SHADES, emissive: 0xFFFFFF, emissiveMap: shine, emissiveIntensity: 0 });
+    private readonly figure = figureOf(this.lens);
+    private readonly paints = ownPaints(this.figure.whole, this.lens);
+    private readonly pickY = this.figure.pick.position.y;
+    readonly arms = this.figure.arms;
+    // The pufferfish: everything in it grows when he puffs up.
+    readonly head = this.figure.head;
+    readonly hat = this.figure.hat;
     // Only his shades showing, catching the light in the dark (see stare()).
     private staring = false;
 
@@ -124,158 +77,18 @@ export class Fugu extends Group
     constructor()
     {
         super();
-
-        const addLeg = () =>
-        {
-            for (const scale2 of [-1, 1])
-            {
-                const group = new Group();
-                group.position.set(scale2 * 0.1, 0.3, 0);
-                group.add(mesh({ geo: G.leg, material: TROUSERS, x: 0, y: -0.15, z: 0, cast: true }));
-                this.add(group);
-                this.legs.push(group);
-                // hands in his coat pockets (a fist on the end of each sleeve, its turned-back cuff over the wrist)
-                const first = new Group();
-                first.position.set(scale2 * 0.3, 0.82, 0.02);
-                first.rotation.set(0.25, 0, scale2 * 0.12);
-                first.add(mesh({ geo: armGeo, material: painted, x: 0, y: 0, z: 0, cast: true }));
-                this.add(first);
-                this.arms.push(first);
-            }
-
-            // the trench coat: down to the knees, belted, collar up, lapels and a gold chain
-            this.add(mesh({ geo: G.body, material: COAT, x: 0, y: 0.6, z: 0, cast: true }));
-            this.add(mesh({ geo: skirtGeo, material: COAT, x: 0, y: 0.32, z: 0, cast: true }));
-            this.add(mesh({ geo: beltGeo, material: 0x5B4636, x: 0, y: 0.5, z: 0 }));
-            put(this, mesh({ geo: G.box, material: GOLD, x: 0, y: 0.5, z: 0.285 })).scale.set(0.07, 0.06, 0.02);
-        };
-
-        addLeg();
-
-        const addBox = () =>
-        {
-            for (const scale3 of [-1, 1])
-            {
-                const lapel = mesh({ geo: G.box, material: COAT_DARK, x: scale3 * 0.07, y: 0.76, z: 0.235 });
-                lapel.scale.set(0.06, 0.24, 0.02);
-                lapel.rotation.set(-0.3, 0, -scale3 * 0.35);
-                const collar = mesh({ geo: G.box, material: COAT, x: scale3 * 0.17, y: 0.97, z: -0.02, cast: true });
-                collar.scale.set(0.05, 0.2, 0.22);
-                collar.rotation.z = scale3 * 0.25;
-                this.add(lapel, collar);
-            }
-        };
-
-        addBox();
-
-        const addChain = () =>
-        {
-            const chain = mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.74, z: 0.255 });
-            chain.rotation.set(-0.3, 0, Math.PI);
-            this.add(chain);
-
-            // the pufferfish
-            this.head.position.set(0, 1.13, 0);
-            this.add(this.head);
-            const ball = mesh({ geo: G.sphere, material: FISH, x: 0, y: 0, z: 0, cast: true });
-            ball.scale.setScalar(HEAD_R);
-
-            const addOnHead = () =>
-            {
-                this.head.add(ball);
-                this.head.add(mesh({ geo: bellyGeo, material: BELLY }));
-                const onHead = (lat: number, lon: number, radius = HEAD_R) =>
-                    new Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)).multiplyScalar(radius);
-
-                for (const [lat, lon] of [[0.5, 1.4], [0.3, 2.2], [0.6, 2.8], [0.2, -1.5], [0.55, -2.3], [0.15, 3.1], [0.4, -0.9], [0.45, 0.95]])
-                {
-                    const vector = onHead(lat, lon);
-                    const spot   = mesh({ geo: G.sphere, material: SPOT, x: vector.x, y: vector.y, z: vector.z });
-                    spot.scale.set(0.035, 0.035, 0.012);
-                    spot.lookAt(vector.clone().multiplyScalar(2));
-                    this.head.add(spot);
-                }
-
-                // spines all over, except his face and under the hat
-                for (let i = 0; i < FUGU_HEAD_COUNT; i++)
-                {
-                    const lat = -0.75 + (i % 6) * 0.25;
-                    const lon = (i * 2.399) % (Math.PI * 2) - Math.PI;
-
-                    if (Math.abs(lon) < FUGU_LON_THRESHOLD && lat > -0.45)
-                    {
-                        continue;
-                    }
-
-                    const vector2 = onHead(lat, lon, 1);
-                    const sp      = mesh({ geo: spineGeo, material: SPINE, x: vector2.x * HEAD_R, y: vector2.y * HEAD_R, z: vector2.z * HEAD_R });
-                    sp.quaternion.copy(new Quaternion().setFromUnitVectors(UP, vector2));
-                    sp.userData.n = vector2;
-                    this.head.add(sp);
-                    this.spines.push(sp);
-                }
-            };
-
-            addOnHead();
-
-            for (const scale4 of [-1, 1])
-            {
-                const fin = mesh({ geo: G.cone, material: FIN, x: scale4 * (HEAD_R + 0.03), y: -0.06, z: 0.02 });
-                fin.scale.set(0.06, 0.12, 0.02);
-                fin.rotation.z = -scale4 * Math.PI / 2;
-                this.head.add(fin);
-                this.fins.push(fin);
-                const lens = mesh({ geo: lensGeo, material: this.lens, x: scale4 * 0.09, y: 0.05, z: HEAD_R - 0.02 });
-                lens.rotation.y = scale4 * 0.28;
-                this.head.add(lens);
-                put(this.head, mesh({ geo: G.box, material: SHADES, x: scale4 * 0.22, y: 0.06, z: 0.16 })).scale.set(0.012, 0.012, 0.18);
-            }
-        };
-
-        addChain();
-
-        put(this.head, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.07, z: HEAD_R + 0.005 })).scale.set(0.06, 0.014, 0.014);
-        this.lips = mesh({ geo: lipsGeo, material: LIPS, x: 0, y: -0.1, z: HEAD_R - 0.01 });
-        this.head.add(this.lips);
-        this.gape = mesh({ geo: G.sphere, material: 0x3A1518, x: 0, y: -0.1, z: HEAD_R - 0.02 });
-        this.gape.scale.set(0.035, 0.02, 0.01);
-        this.head.add(this.gape);
-        this.pick = mesh({ geo: pickGeo, material: 0xE3C26B, x: 0.1, y: -0.12, z: HEAD_R + 0.01 });
-        this.pick.rotation.set(0.3, 0, 1.25);
-        this.head.add(this.pick);
-
-        // the fedora, worn at an angle; it rides up when he puffs
-        this.hat.add(mesh({ geo: brimGeo, material: HAT, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: crownGeo, material: HAT, x: 0, y: 0.11, z: 0, cast: true }), mesh({ geo: bandGeo, material: BAND, x: 0, y: 0.04, z: 0 }));
-        this.hat.rotation.set(-0.06, 0, 0.14);
-        this.add(this.hat);
+        this.add(this.figure.whole);
         this.update(0);
     }
 
-    private own: { m: MeshLambertMaterial; c: number }[] | null = null;
-
     shade(factor: number)
     {
-        if (!this.own)
+        for (const { lights } of this.paints)
         {
-            this.own = [];
-            this.traverse(object =>
+            for (const { colour, full } of lights)
             {
-                const mesh2 = object as Mesh;
-
-                if (!mesh2.isMesh || mesh2.material === this.lens)
-                {
-                    return;
-                }
-
-                const mat = (mesh2.material as MeshLambertMaterial).clone();
-                mesh2.material = mat;
-                this.own!.push({ m: mat, c: mat.color.getHex() });
-            });
-        }
-
-        for (const { m, c } of this.own)
-        {
-            m.color.setHex(c).multiplyScalar(0.03 + 0.97 * factor);
+                colour.copy(full).multiplyScalar(0.03 + 0.97 * factor);
+            }
         }
     }
 
@@ -283,9 +96,9 @@ export class Fugu extends Group
     {
         this.shade(1);
 
-        for (const { m } of this.own!)
+        for (const { material } of this.paints)
         {
-            m.visible = !on;
+            material.visible = !on;
         }
 
         this.staring = on;
@@ -322,6 +135,17 @@ export class Fugu extends Group
         this.nod = 1.6;
     }
 
+    private openMouth(open: number)
+    {
+        const { lips, gape, pick } = this.figure;
+        lips.scale.set(1 + 0.15 * open, 1 + 0.75 * open, 1);
+        // (made wide open)
+        gape.scale.set((0.3 + 0.9 * open) / 1.2, (0.02 + 0.045 * open) / 0.065, 1);
+        gape.visible = open > UPDATE_OPEN_THRESHOLD;
+        pick.position.y = this.pickY - 0.03 * open;
+        pick.rotation.z = Math.sin(this.time * 3) * 0.12 - 0.15 * open;
+    }
+
     update(dt: number)
     {
         this.time += dt;
@@ -334,13 +158,7 @@ export class Fugu extends Group
 
         const placeVoice = () =>
         {
-            for (const sp of this.spines)
-            {
-                sp.scale.set(1, 1 + 1.4 * puff2, 1);
-                const vector = sp.userData.n as Vector3;
-                sp.position.copy(vector).multiplyScalar(HEAD_R + 0.035 * (1 + 1.4 * puff2));
-            }
-
+            this.figure.spines.scale.setScalar(1 + BRISTLE * puff2);
             this.voice = Math.max(0, this.voice - dt);
 
             if (this.voice > 0)
@@ -361,26 +179,22 @@ export class Fugu extends Group
             this.open += (want - this.open) * Math.min(1, dt * 16);
             this.nod = Math.max(0, this.nod - dt * 3);
             const open2 = this.open;
-            this.lips.scale.set(1 + 0.15 * open2, 1 + 0.75 * open2, 1);
-            this.gape.scale.set(0.035 * (0.3 + 0.9 * open2), 0.02 + 0.045 * open2, 0.012);
-            this.gape.visible = open2 > UPDATE_OPEN_THRESHOLD;
-            this.pick.position.y = -0.12 - 0.03 * open2;
-            this.pick.rotation.z = 1.25 + Math.sin(this.time * 3) * 0.12 - 0.15 * open2;
+            this.openMouth(open2);
             // (peeking from under the lid, he keeps his head still: only the faintest of it)
             const model = this.staring ? 0.15 : 1;
             const sway  = this.steady ? 0.2 : 1;
             const tilt  = this.talking ? Math.sin(this.time * 2.6) * 0.09 * model * (this.steady ? 0.5 : 1) : 0;
             this.head.rotation.set((this.nod * 0.12 - 0.04 * puff2) * model + this.gaze, Math.sin(this.time * 1.3) * 0.08 * model * sway, tilt);
             const jitter = this.shakeT > 0 ? Math.sin(this.time * 90) * 0.035 : 0;
-            this.head.position.set(jitter, 1.13 + (Math.sin(this.time * 2.4) * 0.012 - this.nod * 0.02) * model + 0.1 * puff2, 0);
+            this.head.position.set(jitter, HEAD_Y + (Math.sin(this.time * 2.4) * 0.012 - this.nod * 0.02) * model + 0.1 * puff2, 0);
             // the hat stays on through all of it
             const top = HEAD_R * scale2 * 0.82;
             this.hat.position.set(jitter - 0.02 - tilt * top, this.head.position.y + top, -0.02 + (this.nod * 0.12 + this.gaze) * top);
             this.hat.rotation.set(-0.06 + this.nod * 0.12 + this.gaze, this.head.rotation.y, 0.14 + tilt);
 
-            for (const [i, mesh2] of this.fins.entries())
+            for (const [i, fin] of this.figure.fins.entries())
             {
-                mesh2.rotation.y = Math.sin(this.time * (this.talking ? 16 : 9) + i * Math.PI) * 0.5;
+                fin.rotation.y = Math.sin(this.time * (this.talking ? 16 : 9) + i * Math.PI) * 0.5;
             }
         };
 
