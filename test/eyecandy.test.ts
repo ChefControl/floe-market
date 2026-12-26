@@ -48,7 +48,7 @@ async function loadWith(other: 'potato' | 'low' | 'high')
 
 describe('eye candy', () =>
 {
-    it('draws the scenery and props on High, and on Low without them', async () =>
+    it('shows more on High than on Low, and has no scenery left that is drawn in code', async () =>
     {
         const game       = await loadGame({ tiles: STAGE2 });
         const { Person } = await import('../src/characters');
@@ -67,12 +67,12 @@ describe('eye candy', () =>
             return false;
         };
 
-        const newKind = () =>
+        const scenery = () =>
         {
-            const found: Object3D[] = [];
+            const found: Mesh[] = [];
             game.render.scene.traverse(object =>
             {
-                if (object instanceof Mesh && !inPerson(object) && shown(object) && packed(object.geometry))
+                if (object instanceof Mesh && !inPerson(object) && shown(object))
                 {
                     found.push(object);
                 }
@@ -81,13 +81,16 @@ describe('eye candy', () =>
             return found;
         };
 
-        // What's still drawn in code, such as the sea. The rest are models, which every setting shows.
-        const onHigh = newKind().length;
-        expect(onHigh).toBeGreaterThan(0);
+        const inCode = () => scenery().filter(({ geometry }) => packed(geometry));
+
+        const high = scenery();
+        expect(inCode()).toHaveLength(0);
         choose('low');
-        expect(newKind()).toHaveLength(0);
+        const low = new Set(scenery());
+        expect(inCode()).toHaveLength(0);
+        expect(high.some(mesh => !low.has(mesh))).toBe(true);
         choose('high');
-        expect(newKind()).toHaveLength(onHigh);
+        expect(scenery()).toHaveLength(high.length);
     });
 
     it("builds the scenery off the game's luck: the same luck is left whichever graphics the device has", async () =>

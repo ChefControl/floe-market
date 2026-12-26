@@ -25,6 +25,7 @@ import { banner, confetti, fade, toast } from './ui';
 import { money } from './util';
 import { plantLawn } from './wild';
 import { closeGap, stage1Only, stage2Only, swapDecks } from './world';
+import { shadeYacht } from './yachtShade';
 
 const OVERVIEW = 2.6;
 const OUT_DUR  = 0.45;
@@ -153,6 +154,7 @@ function widenShadows()
     shadowSize.reach = 18;
     shadowSize.px = 2048;
     fitRenderer();
+    shadeYacht();
 }
 
 export function showRestaurant(how: How): Object3D[]
