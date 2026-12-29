@@ -28,7 +28,6 @@ export const UPD_STEW_THRESHOLD_LIMIT     = 3;
 export const UPD_STEW_END2_RISE_THRESHOLD = 0.05;
 export const UPD_STEW_AGE_THRESHOLD       = 0.55;
 export const UPD_STEW_LV_THRESHOLD        = 0.85;
-export const BUILD_STEP_COUNT             = 6;
 export const BUILD_PATCH_COUNT            = 6;
 export const TAP_COLOR2_SCORE_THRESHOLD   = 0.5;
 export const UPDATE_LV_THRESHOLD          = 0.05;

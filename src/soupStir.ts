@@ -1,10 +1,10 @@
-import { Box3, BufferAttribute, BufferGeometry, Group, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Plane, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, MeshBasicMaterial, type Object3D, Plane, Raycaster, Vector2, type Vector3 } from 'three';
 import { POT } from './ecs/cellarPlan';
 import { steamFx } from './fx';
-import { camera, mesh } from './render';
+import { camera } from './render';
 import { V } from './util';
 import { viewSize } from './viewSize';
-import { BROTH_R, DOWN_THRESHOLD_LIMIT, DYE_V, FOAM_K, MOVE_THRESHOLD_LIMIT, STEW_Y, UPDATE_LV_THRESHOLD, UPDATE_THIS__STARS_VALUE, UPD_STEW_AGE_THRESHOLD, UPD_STEW_END2_RISE_THRESHOLD, UPD_STEW_LV_THRESHOLD, UPD_STEW_THRESHOLD_LIMIT, add, bits, clamp, cream, ease, effectOrigin, end2, lerp, shadeC, soupSurfaceState, stewH, updDrawn, wave, waves } from './soupSurface';
+import { BROTH_R, DOWN_THRESHOLD_LIMIT, DYE_V, FOAM_K, MOVE_THRESHOLD_LIMIT, STEW_Y, UPDATE_LV_THRESHOLD, UPDATE_THIS__STARS_VALUE, UPD_STEW_AGE_THRESHOLD, UPD_STEW_END2_RISE_THRESHOLD, UPD_STEW_LV_THRESHOLD, UPD_STEW_THRESHOLD_LIMIT, bits, clamp, cream, ease, effectOrigin, end2, lerp, shadeC, soupSurfaceState, stewH, updDrawn, wave, waves } from './soupSurface';
 import { stirRound, takeLadle, type Show } from './ecs/cooking';
 import { STEW_R, STIR_BAND, STIR_GRACE, STIR_S } from './ecs/cookingPlan';
 import { boilNow, isScored, simmer, simmers, STARS, type StirStep } from './ecs/cookingSteps';
@@ -23,81 +23,7 @@ export const soupStirState = {
     },
 };
 
-export function sakuFace(context: CanvasRenderingContext2D, width: number, height: number)
-{
-    const canvasGradient = context.createLinearGradient(0, 0, 0, height);
-    canvasGradient.addColorStop(0, '#8A4E2C');
-    canvasGradient.addColorStop(0.55, '#AE6A3E');
-    canvasGradient.addColorStop(1, '#91532F');
-    context.fillStyle = canvasGradient;
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = 'rgba(242,214,178,.7)';
-    context.lineWidth = 2.5;
-    context.lineCap = 'round';
-
-    drawQuadraticCurveTo();
-
-    context.fillStyle = 'rgba(242,214,178,.8)';
-    context.fillRect(0, height * 0.15, width, height * 0.06);
-    context.fillStyle = '#8A7A6A';
-    context.fillRect(0, height * 0.12, width, height * 0.035);
-    context.fillStyle = '#2B2622';
-    context.fillRect(0, 0, width, height * 0.125);
-
-    function drawQuadraticCurveTo()
-    {
-        for (let x = -20; x < width + 20; x += 16)
-        {
-            context.beginPath();
-            context.moveTo(x, height * 0.24);
-            context.quadraticCurveTo(x + 8, height * 0.5, x + 13, height * 0.62);
-            context.quadraticCurveTo(x + 6, height * 0.8, x - 2, height);
-            context.stroke();
-        }
-    }
-}
-
 export const unlit = (color2: number) => new MeshBasicMaterial({ color: color2 });
-export const STEEL = new MeshLambertMaterial({ color: 0xD6DCE1 });
-
-export function fit({ object, width, height, depth: distance }: { object: Object3D; width: number; height: number; depth: number })
-{
-    const vector = new Box3().setFromObject(object).getSize(V(0, 0, 0));
-
-    if (vector.z > vector.x)
-    {
-        object.rotation.y = Math.PI / 2;
-        [vector.x, vector.z] = [vector.z, vector.x];
-    }
-
-    object.scale.set(width / vector.x, height / vector.y, distance / vector.z);
-
-    return object;
-}
-
-const heap  = new SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-const grain = new SphereGeometry(1, 6, 4);
-
-export function driedRice()
-{
-    const group = new Group();
-    add(group, mesh({ geo: heap, material: 0xEFE5CC, x: 0, y: 0, z: 0, cast: true })).scale.set(0.09, 0.05, 0.08);
-    const count = 34;
-
-    for (let i = 0; i < count; i++)
-    {
-        const root2 = Math.sqrt((i + 0.5) / count) * 0.92;
-        const angle = i * 2.39996;
-        const x     = Math.cos(angle) * root2 * 0.09;
-        const z     = Math.sin(angle) * root2 * 0.08;
-        const y     = 0.05 * Math.sqrt(1 - root2 * root2);
-        const mesh2 = add(group, mesh({ geo: grain, material: i % 3 ? 0xFFFBEF : 0xF3EAD6, x, y, z }));
-        mesh2.scale.set(0.014, 0.0055, 0.0065);
-        mesh2.rotation.set(0, angle * 1.7, -x / 0.09 * 0.6);
-    }
-
-    return group;
-}
 
 export function band({ callback, r0, r1, wob, count, a0 = 0, a1 = Math.PI * 2, taper = false, dip = (_r: number) => 0 }: { callback: () => number; r0: number; r1: number; wob: number; count: number; a0?: number; a1?: number; taper?: boolean; dip?: (_r: number) => number })
 {
@@ -233,7 +159,7 @@ export function updStew(dt: number)
             const x = POT.x + Math.cos(bit.a) * bit.r;
             const z = POT.z + Math.sin(bit.a) * bit.r;
             const y = lerp(lerp(0.015, -0.13, factor2), -0.012, bit.up ? end2.rise : 0);
-            bit.o.position.set(x, STEW_Y + stewH(x, z) + y, z);
+            bit.o.position.set(x, STEW_Y + stewH(x, z) + y - Number(bit.o.userData.sinks ?? 0), z);
             bit.o.rotation.set(bit.tip * 0.5 * factor2 * (1 - end2.rise), bit.a * 0.6, bit.tip * 0.3 * factor2 * (1 - end2.rise));
         });
     }

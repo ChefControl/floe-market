@@ -12,6 +12,7 @@ import { simulation } from './simulation';
 import { BOARD, STEW_Y, bits, clamp, end2, rnd, soupSurfaceState, stewH, wave } from './soupSurface';
 import { callout, onStew, ui } from './soupStir';
 import { AIM_DOTS, hop, slot } from './soupCut';
+import { BOARD_TOP, HALF_A_PIECE } from './soupCut/things';
 import type { Set, Step } from './soupSeason';
 
 const { watch } = simulation.cooking;
@@ -25,9 +26,11 @@ function drown({ object, x, z, up = true, under = false }: { object: Object3D; x
     bits.push({ o: object, a: Math.atan2(dz, dx), r: Math.min(0.6, Math.hypot(dx, dz)), t: under ? -99 : end2.t, tip: rnd(-1, 1), up, gloop: under });
 }
 
-const MUSH_AT = V(BOARD.x + 0.8, BOARD.y + 0.07, BOARD.z - 0.05);
-const RICE_AT = V(BOARD.x + 1.05, BOARD.y + 0.07, BOARD.z + 0.03);
+const MUSH_AT = V(BOARD.x + 0.8, BOARD.y, BOARD.z - 0.05);
+const RICE_AT = V(BOARD.x + 1.05, BOARD.y, BOARD.z + 0.03);
 const ARC     = 0.55;
+
+const overBoard = (object: Object3D) => Number(object.userData.y) - BOARD_TOP;
 
 const arcAt = ({ vector, second, factor, out = V(0, 0, 0) }: { vector: Vector3; second: Vector3; factor: number; out?: Vector3 }) =>
 {
@@ -60,7 +63,7 @@ interface Held { parts: Object3D[]; offs: Vector3[]; up: boolean }
 
 export function throwStep(values: Set, { toss }: Show): Step
 {
-    const REST                                 = V(BOARD.x + 0.32, BOARD.y + 0.031, BOARD.z + 0.04);
+    const REST                                 = V(BOARD.x + 0.32, BOARD.y + BOARD_TOP, BOARD.z + 0.04);
     let time                                   = 0;
     let drag: { x: number; y: number } | null  = null;
     let fly: { a: Vector3; b: Vector3 } | null = null;
@@ -189,9 +192,9 @@ export function throwStep(values: Set, { toss }: Show): Step
         values.mush.visible = growOpen();
         values.rice.visible = true;
         values.g.add(values.mush);
-        values.mush.position.copy(MUSH_AT);
+        values.mush.position.copy(MUSH_AT).y += Number(values.mush.userData.y);
         values.g.add(values.rice);
-        values.rice.position.copy(RICE_AT);
+        values.rice.position.copy(RICE_AT).y += Number(values.rice.userData.y);
         values.pieces.forEach((object, index) =>
         {
             values.g.add(object);
@@ -236,14 +239,14 @@ export function throwStep(values: Set, { toss }: Show): Step
     {
         if (what !== 'pieces')
         {
-            return { parts: [values[what]], offs: [V(0, 0.039, 0)], up: what === 'mush' };
+            return { parts: [values[what]], offs: [V(0, overBoard(values[what]), 0)], up: what === 'mush' };
         }
 
         const whole = pieces.reduce((total2, id) => total2 + PIECES[id].len, 0);
         let x       = -whole / 2;
         const offs  = pieces.map(id =>
         {
-            const vector = V(x + PIECES[id].len / 2, values.pieces[id].userData.y - 0.031, 0);
+            const vector = V(x + PIECES[id].len / 2, overBoard(values.pieces[id]), 0);
             x += PIECES[id].len;
 
             return vector;
@@ -258,7 +261,7 @@ export function throwStep(values: Set, { toss }: Show): Step
         {
             const object   = values.pieces[piece];
             const { x, z } = tipAt(index);
-            hop({ object, to:      V(x, STEW_Y + 0.02, z), up:      0.55, options: {
+            hop({ object, to:      V(x, STEW_Y + 0.02 - HALF_A_PIECE, z), up:      0.55, options: {
                 dur:  TIP.seconds, wait: index * TIP.apart,
                 then: () =>
                 {
