@@ -1,7 +1,7 @@
 import { Matrix4 } from 'three';
 import { Hood } from '../family';
-import type { Piece } from './batch';
 import { type Drink, type Guest, type Hat, HEADS } from './guests';
+import type { Piece } from './together';
 
 const FISH     = 'clubFish';
 const EXTRAS   = 'fishHats';

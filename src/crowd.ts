@@ -1,9 +1,9 @@
 import { CylinderGeometry, Group, MeshLambertMaterial, type Object3D, Sphere, Vector3 } from 'three';
 import { groove } from './band';
 import { CY, parts } from './cellar';
-import { batched, type Piece } from './crowd/batch';
 import { GLASS_AT_REST, glassIn, sitter, stander } from './crowd/figure';
 import { AT_BAR, AUDIENCE, BOOTHS, COUPLES, type Drink, type Guest, TALKERS } from './crowd/guests';
+import { type Piece, together } from './crowd/together';
 import { AUDIENCE_CHAIRS, BAR_STOOLS, BOOTH_SEATS, CHAT, DANCERS, STAGE, WAITER_ROUND } from './ecs/cellarPlan';
 import { DEN } from './ecs/floorPlan';
 import { Hood, settle } from './family';
@@ -153,10 +153,8 @@ const dancers = COUPLES.map(guest =>
     return hood;
 });
 
-const room   = new Sphere(new Vector3((DEN.x0 + DEN.x1) / 2, CY + 1, (DEN.z0 + DEN.z1) / 2), Math.hypot(DEN.x1 - DEN.x0, DEN.z1 - DEN.z0) / 2 + 1);
-const guests = quietly(() => batched(pieces, room), luck);
-parts.den.add(...guests.batches);
-const hoods = [...sitters.map(({ g: hood }) => hood), ...talkers, ...dancers];
+const room = new Sphere(new Vector3((DEN.x0 + DEN.x1) / 2, CY + 1, (DEN.z0 + DEN.z1) / 2), Math.hypot(DEN.x1 - DEN.x0, DEN.z1 - DEN.z0) / 2 + 1);
+parts.den.add(...sitters.map(({ g: hood }) => hood), ...talkers, ...dancers, ...quietly(() => together(pieces, room), luck));
 
 // (the waiter)
 const waiter = shrimp();
@@ -272,7 +270,6 @@ export function updCrowd(dt: number)
         hood.arms[1].rotation.set(GLASS_AT_REST.standing, 0, -0.1);
     });
     dance(dt);
-    followHoods();
     // the waiter: from the bar round the tables and the booths, a pause at each
     const hood     = waiter.g;
     const to       = WAITER_ROUND[next];
@@ -340,15 +337,4 @@ function dance(dt: number)
             left.rotation.x = Math.sin(time * 2.2 + i * Math.PI) * 0.12;
         }
     });
-}
-
-// The hoods aren't in the scene themselves, so they're placed here.
-function followHoods()
-{
-    for (const hood of hoods)
-    {
-        hood.updateMatrixWorld();
-    }
-
-    guests.follow();
 }
