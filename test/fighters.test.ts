@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boxes, withParts } from './madeUpParts';
 
 const BOTH = ['arm', 'forearm', 'thigh', 'shin', 'foot', 'wrap'];
-const BODY = ['belt', 'fringe', 'belly', 'chest', 'head', 'headRival', ...BOTH.flatMap(name => [`${name}Right`, `${name}Left`])];
+const BODY = ['belt', 'fringe', 'belly', 'chest', 'chestRival', 'head', 'headRival', ...BOTH.flatMap(name => [`${name}Right`, `${name}Left`])];
 
 type Fighter = InstanceType<typeof import('../src/rikishi').RikishiModel>;
 

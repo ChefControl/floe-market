@@ -13,10 +13,13 @@ const CHANNELS   = 3;
 // The champion's face, and everybody else's.
 export type Head = 'head' | 'headRival';
 
+// His is one soft roll, theirs is all muscle.
+const CHEST: Record<Head, string> = { head: 'chest', headRival: 'chestRival' };
+
 export interface Man { belt: number; kg: number; head: Head }
 
 const BELT  = new Set(['belt', 'fringe', 'wrapRight', 'wrapLeft']);
-const FLESH = new Set(['body', 'belt', 'belly', 'chest', 'thighRight', 'thighLeft', 'wrapRight', 'wrapLeft']);
+const FLESH = new Set(['body', 'belt', 'belly', 'chest', 'chestRival', 'thighRight', 'thighLeft', 'wrapRight', 'wrapLeft']);
 
 export function wornByMan({ hips, bellyAt, chestAt, neck, arms: [right, left], legs, item }: RikishiModel, { belt, head }: Man): Worn
 {
@@ -27,8 +30,8 @@ export function wornByMan({ hips, bellyAt, chestAt, neck, arms: [right, left], l
     return {
         model: MODEL,
         hung:  {
-            belt:         hips, belly:        bellyAt, chest:        chestAt, [head]:       neck,
-            forearmRight: right.el, forearmLeft:  left.el, wrapRight:    legs[0].hip, wrapLeft:     legs[1].hip,
+            belt:          hips, belly:         bellyAt, [CHEST[head]]: chestAt, [head]:        neck,
+            forearmRight:  right.el, forearmLeft:   left.el, wrapRight:     legs[0].hip, wrapLeft:      legs[1].hip,
         },
         dye,
         fit: (shape, part) =>
