@@ -8,13 +8,16 @@ export const shineKept = (finish: string) => SHINE_KEPT[finish] ?? 1;
 
 // Paint that's lighter than the paint around it keeps less than half of the difference: light edges look polished in the dark.
 const SOFT_EDGES = `
+#ifndef SOFTENS
+    #define SOFTENS true
+#endif
 #include <map_fragment>
 #ifdef USE_MAP
     const vec3 brightness = vec3( 0.3, 0.59, 0.11 );
     float light           = dot( sampledDiffuseColor.rgb, brightness );
     float around          = max( dot( textureLod( map, vMapUv, 5.0 ).rgb, brightness ), 0.02 );
 
-    if ( light > around )
+    if ( light > around && SOFTENS )
     {
         diffuseColor.rgb *= mix( around, light, 0.45 ) / light;
     }
@@ -55,7 +58,7 @@ class SoftShiny extends MeshPhongMaterial
 
 const isSoft = (material: Material) => material instanceof SoftMatt || material instanceof SoftShiny;
 
-// For a copy with a shader of its own, which would lose the soft edges of the paint it's copied from.
+// For a copy with a shader of its own, which would lose the soft edges of the paint it's copied from. Where its SOFTENS is false, there are none.
 export function stayAsSoftAs(material: Material, shader: WebGLProgramParametersWithUniforms)
 {
     if (isSoft(material))

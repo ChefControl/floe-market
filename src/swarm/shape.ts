@@ -85,10 +85,11 @@ function shapeOf(model: Object3D, { part, limb, colour, inFanWear = false, mood 
     const { x, y, z }            = position;
     const shape                  = new BufferGeometry().copy(geometry).translate(x, y, z);
     const { count }              = shape.attributes.position;
+    const isOnHead               = !!mood || part.startsWith('head');
     const { r, g, b }            = new Color(colour);
 
     shape.setAttribute('color', new BufferAttribute(repeated([r * FULL, g * FULL, b * FULL, inFanWear ? FULL : 0], count, Uint8Array), 4, true));
-    shape.setAttribute('hinge', new BufferAttribute(repeated([limb, y, mood ? numberOf(mood) : 0], count, Float32Array), 3));
+    shape.setAttribute('hinge', new BufferAttribute(repeated([limb, y, mood ? numberOf(mood) : 0, isOnHead ? 1 : 0], count, Float32Array), 4));
 
     return shape;
 }
