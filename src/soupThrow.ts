@@ -23,7 +23,7 @@ function drown({ object, x, z, up = true, under = false }: { object: Object3D; x
     const dz = z - POT.z;
     soupSurfaceState.set!.g.add(object);
     object.visible = true;
-    bits.push({ o: object, a: Math.atan2(dz, dx), r: Math.min(0.6, Math.hypot(dx, dz)), t: under ? -99 : end2.t, tip: rnd(-1, 1), up, gloop: under });
+    bits.push({ o: object, a: Math.atan2(dz, dx), r: Math.min(0.6, Math.hypot(dx, dz)), t: under ? -99 : end2.t, tip: rnd(-1, 1), up, gloop: under, sinks: Number(object.userData.sinks ?? 0) });
 }
 
 const MUSH_AT = V(BOARD.x + 0.8, BOARD.y, BOARD.z - 0.05);

@@ -2,12 +2,14 @@ export { CRATES, CROCK, DONABE, POTS, SHELF, SHOWCASE, STEAMERS, TANSU } from '.
 import { type BufferGeometry, Matrix4, Mesh, MeshLambertMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type CanvasTex, copyGeo } from './render';
-import { add, cellar, later } from './cellarFloor';
+import { add, cellar, later, parts } from './cellarFloor';
+import { growRoomCorners } from './cellarMachines/growRoom';
 import { lifts } from './cellarMachines/lifts';
 import { stores } from './cellarMachines/stores';
 import { tallyBoard } from './cellarMachines/tallyBoard';
 
 later(() => cellar.add(lifts(), stores(), tallyBoard()));
+later(() => parts.grow.add(...growRoomCorners()));
 
 export function pictures(geo: BufferGeometry, map: CanvasTex['tex'], at: Matrix4[])
 {

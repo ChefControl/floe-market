@@ -3,7 +3,7 @@ import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { STORES } from '../ecs/cellarPlan';
 import { SACKS } from '../ecs/cellarFurniture';
 import { quietly } from '../kit';
-import { placed, standing, still } from '../models/places';
+import { standing } from '../models/places';
 import { canvasTex, MINCHO } from '../render';
 import { onFloor } from './onFloor';
 import { withFace } from './withFace';
@@ -14,10 +14,8 @@ const GRAIN_LINES = [12, 30, 49, 67, 84];
 export function stores()
 {
     return quietly(() => new Group().add(
-        still([
-            placed(withFace('riceTub', inkBoard('米')), onFloor(STORES.rice)),
-            placed(withFace('fishIceBox', inkBoard('魚')), onFloor(STORES.fish)),
-        ]),
+        withFace('riceTub', inkBoard('米'), onFloor(STORES.rice)),
+        withFace('fishIceBox', inkBoard('魚'), onFloor(STORES.fish)),
         standing('riceBales', [onFloor(SACKS)]),
     ));
 }

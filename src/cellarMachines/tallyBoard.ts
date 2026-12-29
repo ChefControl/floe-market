@@ -2,7 +2,6 @@
 import { MathUtils, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { CELLAR_Y, PREP } from '../layout';
 import { quietly } from '../kit';
-import { placed, still } from '../models/places';
 import { canvasTex, MINCHO } from '../render';
 import { withFace } from './withFace';
 
@@ -16,7 +15,7 @@ const FIRST_MARK  = 80;
 const FIVE_WIDE   = 64;
 const FIFTH       = 4;
 
-export const tallyBoard = () => quietly(() => still([placed(withFace('tallyBoard', chalk()), SPOT)]));
+export const tallyBoard = () => quietly(() => withFace('tallyBoard', chalk(), SPOT));
 
 function chalk()
 {

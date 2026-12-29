@@ -159,7 +159,7 @@ export function updStew(dt: number)
             const x = POT.x + Math.cos(bit.a) * bit.r;
             const z = POT.z + Math.sin(bit.a) * bit.r;
             const y = lerp(lerp(0.015, -0.13, factor2), -0.012, bit.up ? end2.rise : 0);
-            bit.o.position.set(x, STEW_Y + stewH(x, z) + y - Number(bit.o.userData.sinks ?? 0), z);
+            bit.o.position.set(x, STEW_Y + stewH(x, z) + y - bit.sinks, z);
             bit.o.rotation.set(bit.tip * 0.5 * factor2 * (1 - end2.rise), bit.a * 0.6, bit.tip * 0.3 * factor2 * (1 - end2.rise));
         });
     }

@@ -2,7 +2,7 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { HEARTH } from '../ecs/cellarPlan';
 import { apart, dice } from '../kit';
-import { copyOf } from '../models';
+import { copyOf, type Finished, meshesOf } from '../models';
 import { ctx2d, FONT } from '../render';
 
 const FIELD      = { width: 0.56, height: 0.25 };
@@ -18,17 +18,29 @@ export function tallyTag()
         canvas.width = DOTS.width;
         canvas.height = DOTS.height;
         const picture = new CanvasTexture(canvas);
-        // (unlit, so the fire can't wash it out)
-        const words = new Mesh(new PlaneGeometry(FIELD.width, FIELD.height), new MeshBasicMaterial({ map: picture, transparent: true }));
+        const words   = new Mesh(new PlaneGeometry(FIELD.width, FIELD.height), new MeshBasicMaterial({ map: picture, transparent: true }));
         words.position.z = IN_FRONT;
 
-        const tag = new Group().add(copyOf('potTally'), words);
+        const tag = new Group().add(unlit(copyOf('potTally')), words);
         tag.name = 'potTally';
         tag.position.set(0, HEARTH.h + 0.46, 1);
         tag.rotation.x = -LEANS_BACK;
 
         return { tag, write: (count: number) => writeCount(picture, count) };
     }, dice(0x7A6));
+}
+
+// The fire burns right in front of it, and would wash it out.
+function unlit(model: Group)
+{
+    for (const mesh of meshesOf(model))
+    {
+        mesh.material = new MeshBasicMaterial({ map: (mesh.material as Finished).map });
+        mesh.receiveShadow = false;
+        mesh.castShadow = false;
+    }
+
+    return model;
 }
 
 function writeCount(picture: CanvasTexture<HTMLCanvasElement>, count: number)

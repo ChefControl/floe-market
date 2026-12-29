@@ -1,8 +1,9 @@
 // What the cooking game is played with. Each is a model, standing where the game says.
-import type { Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import { type Cut, PIECES, ROW } from '../ecs/cookingPlan';
 import { CELLAR_Y } from '../layout';
-import { copyOf, partOf, pieceOf } from '../models';
+import { copyOf, type Finished, partOf, pieceOf } from '../models';
+import { lessShiny } from '../models/paint';
 import { newMushroom } from '../items';
 import { MUSHROOM_MIDDLE } from '../items/food';
 import { BOARD, BOARD_L, BOARD_R } from '../soupSurface';
@@ -19,6 +20,7 @@ const PIECES_OF: Record<Cut, { model: string; top: number }> = {
     tofu:    { model: 'cutTofu', top: 0.111 },
     fish:    { model: 'cutTuna', top: 0.104 },
 };
+const TUNA_SHINE = 0.4;
 const NTH        = ['first', 'second', 'third'];
 const SEASONINGS = ['saltShaker', 'soyBottle', 'misoTub'];
 
@@ -32,16 +34,29 @@ export function boardThings()
         basket: copyOf('zaruBasket'),
         knife:  copyOf('cookKnife'),
         ladle:  copyOf('cookLadle'),
-        pieces: PIECES.map(({ item, nth }) => pieceOnBoard(ROW[item].k, nth)),
+        pieces: dullTuna(PIECES.map(({ item, nth }) => pieceOnBoard(ROW[item].k, nth))),
         ...seasonings(),
         ...lastTwo(),
     };
 }
 
+function dullTuna(pieces: Mesh[])
+{
+    const tuna  = pieces.filter((_, i) => ROW[PIECES[i].item].k === 'fish');
+    const paint = lessShiny(tuna[0].material as Finished, TUNA_SHINE);
+
+    for (const slice of tuna)
+    {
+        slice.material = paint;
+    }
+
+    return pieces;
+}
+
 function pieceOnBoard(cut: Cut, nth: number)
 {
     const { model, top } = PIECES_OF[cut];
-    const piece          = pieceOf(model, NTH[nth]);
+    const piece          = pieceOf(model, NTH[nth]) as Mesh;
     piece.userData = { y: BOARD_TOP, top, sinks: HALF_A_PIECE };
 
     return piece;
