@@ -615,7 +615,7 @@ describe('the rooms', () =>
             expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
         }
 
-        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.denRocks, ground.denRocksShut, ground.kerb, ground.growKerb, ground.denKerb, ground.shutKerb])
+        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.denRocks, ground.denRocksShut, ground.kerb, ground.growKerb, ground.growGlow, ground.growRocks, ground.denKerb, ground.shutKerb])
         {
             expect((mesh2.material as import('three').Material).type).toBe('MeshBasicMaterial');
         }
@@ -628,6 +628,7 @@ describe('the rooms', () =>
         }
 
         expect(down(layout2.GROW.x1 + 0.35, -5, ground.growKerb)).toBeNull();
+        expect(down(layout2.GROW.x1 + 1.5, -5, ground.growGlow)).toBeNull();
         // in front of the rooms, toward the camera, the rock rises a few metres out, with crags on it ...
         expect(down(-7, layout2.VIP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
         expect(down(16, layout2.PREP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
@@ -691,6 +692,7 @@ describe('the rooms', () =>
         expect(down(layout2.GROW.x1 + 0.1, -5)).toBeCloseTo(low[0], 5);
         expect(down(13, layout2.PREP.z0 - 0.3)).toBeCloseTo(low[0], 5);
         expect(down(layout2.GROW.x1 + 0.35, -5, ground.growKerb)! - low[0]).toBeGreaterThan(0);
+        expect(down(layout2.GROW.x1 + 1.5, -5, ground.growGlow)).toBeCloseTo(down(layout2.GROW.x1 + 1.5, -5, ground.open)!, 5);
 
         const stall = { x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 };
         expect(down(stall.x, stall.z)).toBeGreaterThan(low[0] + 0.6);

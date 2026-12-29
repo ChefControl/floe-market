@@ -177,4 +177,4 @@ export const dug = (radius: Rect): Box =>
 };
 
 export const within = (second: Box, x: number, z: number) => x > second.x0 && x < second.x1 && z > second.z0 && z < second.z1;
-export const ground = {} as Record<'open' | 'nearDen' | 'nearDenShut' | 'hidden' | 'denHidden' | 'rocks' | 'denRocks' | 'denRocksShut' | 'kerb' | 'growKerb' | 'denKerb' | 'shutKerb', Mesh>;
+export const ground = {} as Record<'open' | 'nearDen' | 'nearDenShut' | 'hidden' | 'denHidden' | 'rocks' | 'denRocks' | 'denRocksShut' | 'kerb' | 'growKerb' | 'growGlow' | 'growRocks' | 'denKerb' | 'shutKerb', Mesh>;

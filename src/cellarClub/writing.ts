@@ -1,3 +1,4 @@
+import { SIGN_PAINT } from '../cellarWalls/signPaint';
 import { FACE } from '../icons/bosses';
 import { canvasTex, type Draw, FONT } from '../render';
 
@@ -139,11 +140,9 @@ function nameplate(name: string): Draw
 {
     return (context, width, height) =>
     {
-        context.fillStyle = '#B9C6C2';
+        context.fillStyle = SIGN_PAINT.board;
         context.fillRect(0, 0, width, height);
-        context.fillStyle = 'rgba(255,255,255,.25)';
-        context.fillRect(0, 0, width, height / 2);
-        centred(context, GOLD);
+        centred(context, SIGN_PAINT.letters);
         context.font = `800 22px ${FONT}`;
         context.fillText(name, width / 2, height / 2 + 1);
     };

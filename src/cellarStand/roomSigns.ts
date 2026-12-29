@@ -2,6 +2,7 @@ import { type Material, MeshBasicMaterial, type Object3D } from 'three';
 import { cellar, CY, parts, type Rect } from '../cellarFloor';
 import { DEN_BAR } from '../ecs/cellarPlan';
 import { ARENA, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LOANS, PREP } from '../layout';
+import { SIGN_PAINT } from '../cellarWalls/signPaint';
 import { copyOf, partOf } from '../models';
 import { castNone, placed, still } from '../models/places';
 import { type Cells, written } from '../models/words';
@@ -39,8 +40,6 @@ function signs(): RoomSign[]
 }
 
 const PIXELS = { width: 384, height: 86, letters: 64, edge: 16 };
-const BLACK  = '#15181D';
-const GOLD   = '#F2C14E';
 
 // Each room's name over its way in, all of them on one picture.
 export function hangRoomSigns()
@@ -71,9 +70,9 @@ function namesOf(all: RoomSign[])
 
     return canvasTex(width, height * all.length, context =>
     {
-        context.fillStyle = BLACK;
+        context.fillStyle = SIGN_PAINT.board;
         context.fillRect(0, 0, width, height * all.length);
-        context.fillStyle = GOLD;
+        context.fillStyle = SIGN_PAINT.letters;
         context.font = `800 ${PIXELS.letters}px ${FONT}`;
         context.textAlign = 'center';
         context.textBaseline = 'middle';

@@ -6,10 +6,12 @@ import { CELLAR_DISTANCE_THRESHOLD, CELLAR_DISTANCE_THRESHOLD_2, CELLAR_HEIGHT_T
 import { GROUND, bake, dug, ground, type Box, within } from './cellarGround';
 import { boulder, crag } from './cellarRock/crags';
 import { kerbStone } from './cellarRock/kerb';
+import { shining } from './cellarRock/shining';
 import { type Stone, stonesOf } from './cellarRock/stones';
 import { pictureOf } from './models';
 
 const DIRT_METRES = 6;
+const STONE_LIGHT = 1.3;
 
 later(() =>
 {
@@ -226,19 +228,19 @@ later(() =>
             const lift = ({ x, z, height, inGrow = false }: { x: number; z: number; height: number; inGrow?: boolean }) =>
                 height === GROUND.cut ? height + (inGrow ? roughHidden(x, z) : rough(x, z)) * (lumps(x, z) - 0.32) * 1.1 + (inGrow ? 0 : rise(x, z)) : height;
 
-            const DARK    = 4;
-            const fromLit = (x: number, z: number, found: boolean) => nearest(found ? lit : litShut, x, z);
-            const shading = (found: boolean) => once((x, z) =>
+            const DARK      = 4;
+            const shadingBy = (lightRooms: Box[]) => once((x, z) =>
             {
-                const factor = 1 - ease(0, DARK, fromLit(x, z, found));
+                const factor = 1 - ease(0, DARK, nearest(lightRooms, x, z));
                 const time   = before(x, z);
                 const near   = factor * factor * (0.75 + 0.5 * lumps(x + 9, z - 4)) * 0.45;
 
                 return time === Infinity ? near : Math.max(near, 0.2 * ease(1.5, 4, time) * (0.7 + 0.6 * lumps(x - 3, z + 8)));
             });
-            const shadeShut  = shading(false);
-            const shadeFound = shading(true);
-            const shade      = (x: number, z: number, found = false) => (found ? shadeFound : shadeShut)(x, z);
+            // The rock beside the grow room stays black while that's a secret. `grown` is how it looks once it's found.
+            const shades     = { shut: shadingBy(litShut), found: shadingBy(lit), grown: shadingBy([...litShut, grow]) };
+            const shade      = (x: number, z: number, found = false) => (found ? shades.found : shades.shut)(x, z);
+            const glowOnRock = (x: number, z: number) => shades.grown(x, z) - shades.shut(x, z);
 
             const STEP  = 0.5;
             const NEAR  = DARK + 1;
@@ -265,7 +267,7 @@ later(() =>
             const xs = edges([...holes, ...bores, ...banks].flatMap(second => [second.x0, second.x1]).concat(RINGS.flatMap(distance2 => [bb.x0 - distance2, bb.x1 + distance2]), every(bb.x0, bb.x1)));
             const zs = edges([...holes, ...bores, ...banks].flatMap(second => [second.z0, second.z1]).concat(RINGS.flatMap(distance2 => [bb.z0 - distance2, bb.z1 + distance2]), every(bb.z0, bb.z1)));
 
-            const sheet = ({ inGrow = false, denFound = false }: { inGrow?: boolean; denFound?: boolean } = {}) =>
+            const sheet = ({ inGrow = false, light = shades.shut }: { inGrow?: boolean; light?: (x: number, z: number) => number } = {}) =>
             {
                 const pos: number[] = [];
                 const uv: number[]  = [];
@@ -276,7 +278,7 @@ later(() =>
                     for (const i of [0, 1, 2, 0, 2, 3])
                     {
                         const [x, y, z] = other[i];
-                        const factor    = shade(x, z, denFound);
+                        const factor    = light(x, z);
                         pos.push(x, y, z);
                         col.push(factor, factor, factor);
                         uv.push((count2[0] ? z : x) / DIRT_METRES, (count2[1] ? z : y) / DIRT_METRES);
@@ -314,13 +316,24 @@ later(() =>
             function drawKerb()
             {
                 const far     = sheet();
-                const lit2    = sheet({ inGrow: false, denFound: true });
-                const dark2   = sheet();
+                const club    = { lit: sheet({ light: shades.found }), dark: sheet() };
+                const glow    = sheet({ light: glowOnRock });
                 const nearDen = (x: number, z: number) => nearest(den, x, z) < DARK + 0.5;
-                const open    = {
+
+                const sheetsAt = (x: number, z: number) =>
+                {
+                    if (nearDen(x, z))
+                    {
+                        return [club.lit, club.dark];
+                    }
+
+                    return glowOnRock(x, z) > 0 ? [far, glow] : [far];
+                };
+
+                const open = {
                     flat: ({ x0, x1, z0, z1, height }: { x0: number; x1: number; z0: number; z1: number; height: number }) =>
                     {
-                        for (const sh of nearDen((x0 + x1) / 2, (z0 + z1) / 2) ? [lit2, dark2] : [far])
+                        for (const sh of sheetsAt((x0 + x1) / 2, (z0 + z1) / 2))
                         {
                             sh.flat({ x0, x1, z0, z1, height });
                         }
@@ -329,7 +342,7 @@ later(() =>
                     {
                         const [x, z] = onX ? [at, (a0 + a1) / 2] : [(a0 + a1) / 2, at];
 
-                        for (const sh of nearDen(x, z) ? [lit2, dark2] : [far])
+                        for (const sh of sheetsAt(x, z))
                         {
                             sh.face({ onX, at, a0, a1, y0, y1, scale: scale2 });
                         }
@@ -443,7 +456,7 @@ later(() =>
 
                 const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, stones]) => add(parent, stonesOf('rockKerb', stones)));
                 const [hidden, denHidden]                 = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
-                Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, ...rocks, kerb, growKerb, denKerb, shutKerb });
+                Object.assign(ground, { open: far.mesh(cellar), nearDen: club.lit.mesh(parts.den), nearDenShut: club.dark.mesh(parts.denHidden), growGlow: shining(glow.mesh(parts.grow)), hidden, denHidden, ...rocks, kerb, growKerb, denKerb, shutKerb });
 
                 function makeRocks()
                 {
@@ -498,8 +511,8 @@ later(() =>
                         }
                     }
 
-                    const stones   = { far: [] as Stone[], lit: [] as Stone[], dark: [] as Stone[] };
-                    const asDarkAs = (x: number, z: number, { found }: { found: boolean }) => Math.min(1, shade(x, z, found) * 1.3);
+                    const stones   = { far: [] as Stone[], lit: [] as Stone[], dark: [] as Stone[], glow: [] as Stone[] };
+                    const asDarkAs = (x: number, z: number, { found }: { found: boolean }) => Math.min(1, shade(x, z, found) * STONE_LIGHT);
 
                     // Near the Undertow a rock lies there twice, as the ground does: in the dark, and in its light once it's found.
                     const lay = (x: number, z: number, rockIn: (ground: number) => Stone) =>
@@ -512,7 +525,14 @@ later(() =>
                             return;
                         }
 
-                        stones.far.push(rockIn(asDarkAs(x, z, { found: false })));
+                        const dark = asDarkAs(x, z, { found: false });
+                        const glow = Math.min(1 - dark, glowOnRock(x, z) * STONE_LIGHT);
+                        stones.far.push(rockIn(dark));
+
+                        if (glow > 0)
+                        {
+                            stones.glow.push(rockIn(glow));
+                        }
                     };
 
                     drawRound2();
@@ -522,6 +542,7 @@ later(() =>
                         rocks:        add(cellar, stonesOf('cellarCrags', stones.far)),
                         denRocks:     add(parts.den, stonesOf('cellarCrags', stones.lit)),
                         denRocksShut: add(parts.denHidden, stonesOf('cellarCrags', stones.dark)),
+                        growRocks:    shining(add(parts.grow, stonesOf('cellarCrags', stones.glow))),
                     };
 
                     function drawRound2()
