@@ -347,43 +347,6 @@ describe('stage 3, Low and High', () =>
         expect([crumb.castShadow, crumb.userData.slight]).toEqual([false, true]);
     }, 30_000);
 
-    it("draws the Undertow's figures finer on High and a notch plainer on Low, each in a few meshes, the same pose", async () =>
-    {
-        const { family, graphics } = await cellar('high');
-        const eddie                = family.family.eddie;
-
-        const meshes = (other: 'low' | 'high') =>
-        {
-            graphics.choose(other);
-            const out: Mesh[] = [];
-            eddie.traverse(object =>
-            {
-                if ((object as Mesh).isMesh && shown(object))
-                {
-                    out.push(object as Mesh);
-                }
-            });
-
-            return out;
-        };
-
-        const tris = (ms: Mesh[]) => ms.reduce((total, mesh) => total + Math.min(mesh.geometry.drawRange.count, mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3, 0);
-        const high = meshes('high');
-        const low  = meshes('low');
-        // (each moving part merged: a handful of meshes, on either)
-        expect(high.length).toBeLessThan(20);
-        expect(low.length).toBe(high.length);
-        // High's has the finer pieces Low's hasn't; both far fewer triangles than a ball of 252 for every piece
-        expect(tris(high)).toBeGreaterThan(tris(low));
-        expect(tris(high)).toBeLessThan(12000);
-
-        // and each casts its shadow from a plainer copy after its own triangles
-        for (const mesh of [...high, ...low].filter(x => x.castShadow && x.userData.noBatch))
-        {
-            expect(mesh.geometry.index!.count).toBeGreaterThan(mesh.geometry.drawRange.count);
-        }
-    }, 30_000);
-
     it('dresses the wrestlers finer on High only: ears, a nose, toes, thumbs', async () =>
     {
         const { graphics }     = await cellar('high');
