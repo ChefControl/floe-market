@@ -326,7 +326,7 @@ function drawBook(second: Built, dt: number)
     else if (book.visible)
     {
         const along = ease(Math.min(1, doorSceneState.bookT / 0.6));
-        book.position.set(OFFICE.x + 0.2, boss.position.y + 0.85, OFFICE.z - 0.3 + 0.7 * along);
+        book.position.set(OFFICE.x + 0.2, boss.position.y + 0.86, OFFICE.z - 0.3 + 0.7 * along);
         book.rotation.y = 0.3 - 0.25 * along;
     }
 }

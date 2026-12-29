@@ -3,7 +3,7 @@ import { pictureOf } from '../models';
 
 const PICTURE_METRES = 6;
 
-export type FloorPicture = 'boards' | 'denBoards' | 'earth' | 'flags' | 'looTiles' | 'parquet' | 'stoneTiles';
+export type FloorPicture = 'boards' | 'denBoards' | 'earth' | 'flags' | 'looTiles' | 'parquet' | 'stone' | 'stoneTiles';
 
 interface Area { x0: number; x1: number; z0: number; z1: number }
 

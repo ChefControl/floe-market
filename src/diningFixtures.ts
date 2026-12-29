@@ -1,10 +1,10 @@
 import { DoubleSide, Group, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { CY, WALL } from './cellar';
-import { STALL_DOOR, STALLS } from './ecs/cellarPlan';
 import { contactShadows } from './contact';
-import { LOO, RESTO, WING } from './layout';
-import { canvasTex, FONT } from './render';
-import { WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, cyl, sign } from './diningRoom';
+import { RESTO, WING } from './layout';
+import { canvasTex } from './render';
+import { WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, cyl } from './diningRoom';
+import { restroomSigns } from './dining/signs';
 import type { Ruin } from './resto';
 import { counterSheet } from './dining/counter';
 import { CRATE_TABLES, crateTables } from './dining/hall';
@@ -93,30 +93,5 @@ function hangCobwebs(wreck: Object3D)
 
 export function buildLoo(base: Object3D)
 {
-    base.add(restroom());
-    // the WC sign, on the wing's side by the door
-    sign({ object: base, x:      WING.x0 - 0.222, y:      0.78, z:      LOO.z0 + 0.8, width:  0.36, height: 0.36, ry:     Math.PI / 2, draw:   (context, width, height2) =>
-    {
-        context.fillStyle = '#2E7A78';
-        context.fillRect(0, 0, width, height2);
-        context.fillStyle = '#F2EEE2';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height2 * 0.42)}px ${FONT}`;
-        context.fillText('WC', width / 2, height2 / 2 + 3);
-    } });
-    // (a cardboard sign stuck on crooked, on the second's front)
-    const card = sign({ object: base, x:      STALLS.x + 0.03, y:      1.15, z:      (STALL_DOOR.z1 + STALLS.b.z1) / 2, width:  0.42, height: 0.3, ry:     Math.PI / 2, draw:   (context, width, height2) =>
-    {
-        context.fillStyle = '#C8A472';
-        context.fillRect(0, 0, width, height2);
-        context.fillStyle = '#2A1A10';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height2 * 0.26)}px ${FONT}`;
-        context.fillText('OUT OF', width / 2, height2 * 0.34);
-        context.fillText('ORDER!!', width / 2, height2 * 0.68);
-    } });
-    card.rotation.z = 0.18;
-    (card.material).emissive.setHex(0x302418);
+    base.add(restroom(), ...restroomSigns());
 }

@@ -190,25 +190,6 @@ const tin         = (base: string, rust: string) => tiles(128, (context, width, 
 });
 export const TIN = [tin('#8A9096', '#8E4A22'), tin('#9A7A5E', '#6E3416')];
 
-export const stoneTiles = tiles(256, (context, width, height) =>
-{
-    context.fillStyle = '#3A3836';
-    context.fillRect(0, 0, width, height);
-    const count  = 4;
-    const scale2 = width / count;
-
-    for (let i = 0; i < count; i++)
-    {
-        for (let j = 0; j < count; j++)
-        {
-            const group = 118 + Math.floor(hash(i * 7 + j * 13) * 26);
-            context.fillStyle = `rgb(${group},${group - 2},${group - 6})`;
-            context.fillRect(i * scale2 + 2, j * scale2 + 2, scale2 - 4, scale2 - 4);
-            context.fillStyle = 'rgba(255,255,255,.06)';
-            context.fillRect(i * scale2 + 4, j * scale2 + 4, scale2 - 8, 4);
-        }
-    }
-});
 let sawdustTex: CanvasTex | null = null;
 
 export const sawdust = () => (sawdustTex ??= canvasTex(128, 128, (context, width, height) =>
