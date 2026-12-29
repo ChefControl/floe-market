@@ -1,6 +1,7 @@
 import { Box3, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderTarget } from 'three';
 import type { Kind } from './creatures';
 import { apart, dice } from './kit';
+import { isMissing } from './models';
 import { renderer } from './render';
 import { CHAMP_BELT, LOCAL_BELTS, pose, RikishiModel } from './rikishi';
 
@@ -136,7 +137,7 @@ export function portrait(who: Who): string | null
 
     let pic: string | null = null;
 
-    if (able())
+    if (able() && !isMissing('sumoWrestler'))
     {
         try
         {

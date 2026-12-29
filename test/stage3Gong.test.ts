@@ -67,7 +67,14 @@ describe('the gong', () =>
 
     it("the faces are rendered once from each wrestler's own model, close up", async () =>
     {
+        vi.doMock('../src/models', async original =>
+        {
+            const models = await original<typeof import('../src/models')>();
+
+            return { ...models, isMissing: (name: string) => name !== 'sumoWrestler' && models.isMissing(name) };
+        });
         await ring({ level: 0 });
+        vi.doUnmock('../src/models');
         const { renderer } = await import('../src/render');
         const portraits    = await import('../src/portraits');
         // (a renderer that can draw off the screen and read it back, as a real one can)

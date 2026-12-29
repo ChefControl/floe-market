@@ -9,7 +9,7 @@ export const cellar: ModelList = {
         'curedFish', 'cutCabbage', 'cutCarrot', 'cutTofu', 'cutTuna', 'deskThings', 'diningRedLantern', 'diningStool', 'diningTable', 'dockLadder',
         'donabePots', 'dumbwaiterShaft', 'dustSheet', 'familyPhoto', 'fireNotice', 'fishBanner', 'fishChute', 'fishIceBox', 'fishSmokehouse',
         'fishTank', 'floorRepairs', 'foodShowcase', 'fuguSafe', 'glowToadstools', 'growGate', 'growPipes', 'guestChair', 'hearthStove',
-        'kanjiBoard', 'luckyCat', 'mamaBackWall', 'mamaCounter', 'mamaMoray', 'mamaTill', 'misoTub', 'mushroom', 'mushroomLogBed',
+        'luckyCat', 'mamaBackWall', 'mamaCounter', 'mamaMoray', 'mamaTill', 'misoTub', 'mushroom', 'mushroomLogBed',
         'mushroomShelves', 'nabePot', 'officeClock', 'officeDais', 'officeFiling', 'officePlant', 'officeRug', 'officeWall', 'porcelainCrates',
         'potRiceBall', 'potTally', 'prepBoardCounter', 'prepPendantLamp', 'prepStoneFloor', 'prepWainscot', 'pufferPortrait', 'receivingTray',
         'redThroneChair', 'restroomBasin', 'restroomMirror', 'restroomSigns', 'restroomStalls', 'restroomToilet', 'restroomWall', 'riceBales',

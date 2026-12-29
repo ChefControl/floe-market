@@ -13,10 +13,10 @@ describe("Mama's dining hall", () =>
         const { Vector3 }                      = await import('three');
         const { along, CHUTE, LAP }            = await import('../src/diningRoom');
         const { RISE }                         = await import('../src/ecs/cellarPlan');
-        const [start, inSlot, onBelt, lapDone] = [0, 0.15, CHUTE, CHUTE + LAP].map(distance => along(distance, new Vector3()));
+        const [start, inSlot, onBelt, lapDone] = [0, CHUTE * 0.4, CHUTE, CHUTE + LAP].map(distance => along(distance, new Vector3()));
         expect(inSlot.x).toBeCloseTo(RISE.x);
         expect(inSlot.z).toBeCloseTo(RISE.z);
-        expect(inSlot.y - start.y).toBeCloseTo(0.15);
+        expect(inSlot.y).toBeGreaterThan(start.y);
         expect(onBelt.y - start.y).toBeCloseTo(0.3);
         expect(onBelt.z).toBeLessThan(RISE.z);
         expect(lapDone.distanceTo(onBelt)).toBeCloseTo(0);

@@ -8,7 +8,7 @@ import { FURNITURE, RUGS, onFloor, PLACES_FOR_WORDS, type Row } from './places';
 import { CELLS, clubWriting, type Sheet, SHEETS, vipSign } from './writing';
 
 // How much of a tube's colour comes from the lamps, and how much is its own.
-const NEON = { lit: 0.3, own: 0.85 };
+const NEON = { lit: 0.3, own: 1.3 };
 
 export function clubFurniture()
 {

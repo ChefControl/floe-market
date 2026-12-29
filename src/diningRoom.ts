@@ -145,17 +145,18 @@ const LZ0        = kitShapes.z0 + 0.2;
 export const LZ1 = kitShapes.z1 - 0.2;
 const FOOT       = compute(RISE.x, CY + TOP, LZ0);
 // Up through the slot, then back to the belt.
-const WAY_UP       = [compute(RISE.x, CY + TOP - 0.3, RISE.z), compute(RISE.x, CY + TOP, RISE.z), FOOT];
-const LOOP         = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
-const lengthOf     = (way: Vector3[]) => way.slice(1).reduce((total, vector, i) => total + vector.distanceTo(way[i]), 0);
-export const CHUTE = lengthOf(WAY_UP);
+const WAY_UP   = [compute(RISE.x, CY + TOP - 0.3, RISE.z), compute(RISE.x, CY + TOP, RISE.z), FOOT];
+const LOOP     = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
+const lengthOf = (way: Vector3[]) => way.slice(1).reduce((total, vector, i) => total + vector.distanceTo(way[i]), 0);
+// (as long as a straight way up would take, so the bowls come round when they always did)
+export const CHUTE = WAY_UP[0].distanceTo(FOOT);
 export const LAP   = lengthOf(LOOP);
 
 export function along(distance: number, out: Vector3)
 {
     if (distance < CHUTE)
     {
-        return pointOn(WAY_UP, distance, out);
+        return pointOn(WAY_UP, distance / CHUTE * lengthOf(WAY_UP), out);
     }
 
     return pointOn(LOOP, (distance - CHUTE) % LAP, out);

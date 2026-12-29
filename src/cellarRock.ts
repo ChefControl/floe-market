@@ -555,7 +555,7 @@ later(() =>
                                     continue;
                                 }
 
-                                const light = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
+                                const light = 0.16 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
                                 stones.push(crag({ x: px, y: CY + base, z: pz, turn: radius2 * 11, roll: hash2(Math.round(px * 10), 5), light, half: width2, highest: height2 }));
                             }
                         }
