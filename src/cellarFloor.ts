@@ -72,7 +72,6 @@ export const BANQUETTE_POSITION_COUNT    = 7;
 export const CELLAR_SCALE_COUNT_5        = 5;
 export const CELLAR_ROTATION_COUNT       = 6;
 export const CELLAR_SCALE_COUNT_6        = 7;
-export const CELLAR_INDEX_LIMIT_2        = 15;
 export const CELLAR_STEP_COUNT_5         = 6;
 export const CELLAR_INDEX_LIMIT_3        = 4;
 export const CELLAR_THRESHOLD_VALUE      = 6;
