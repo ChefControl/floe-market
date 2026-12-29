@@ -205,7 +205,7 @@ The DOM interface (the HUD, menus, toasts) isn't drawn in three.js and isn't par
 
 ## Stage 3 (the cellar)
 
-Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for weaker computers: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`, and the wrestlers and referee): their old look is Low's, and High is finer.
+Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for weaker computers: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`): their old look is Low's, and High is finer. The wrestlers, the bosses and the referee are Blender models, the same on every setting: each is one mesh for each material, moved by the bones the poses turn (`src/models/jointed.ts`).
 
 What Low leaves out down there:
 
@@ -213,7 +213,7 @@ What Low leaves out down there:
 - **Small shadows:** anything under half a metre, or rod-thin, casts none (cellar.ts `sweepShadows`); the fans cast none (swarm.ts); the figures cast only their bigger pieces (family.ts `castAs`); people drawn as one cast from their body's pieces only, not their arms' and legs' (`limbShadows`, set by the same sweep).
 - **The figures** are a notch plainer: their balls have fewer sides (family.ts `shapeFor`), and High's finer pieces (`fine`, `finePiece`) aren't drawn.
 
-On every setting, the figures' merged meshes (family.ts `flatten`, used for the Undertow, the casino's tables and band, the wrestlers) keep each corner once, by index, with their normals and colours in a byte a channel (kit.ts `compact`), as the kit's baked meshes do. Merged as plain floats with every corner of every triangle, the cellar's figures took 54 MB while hidden upstairs; now 12 MB. `flatten` copies each shape with `new BufferGeometry().copy(geo)`, one new geometry as `toNonIndexed` made, so the luck is what it was. On Potato, the figures' High copies give up their shapes too.
+On every setting, the figures' merged meshes (family.ts `flatten`, used for the Undertow, the casino's tables and band) keep each corner once, by index, with their normals and colours in a byte a channel (kit.ts `compact`), as the kit's baked meshes do. Merged as plain floats with every corner of every triangle, the cellar's figures took 54 MB while hidden upstairs; now 12 MB. `flatten` copies each shape with `new BufferGeometry().copy(geo)`, one new geometry as `toNonIndexed` made, so the luck is what it was. On Potato, the figures' High copies give up their shapes too.
 - **The hatch's smoke:** half the puffs (hatchFx.ts).
 
 On both settings, while the player's down there (levelCull.ts):
