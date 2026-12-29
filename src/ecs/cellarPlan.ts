@@ -18,11 +18,12 @@ export const CHUTE = { from: LIFTS.rice.x - 0.48, to: STORES.rice.x + 0.17, y0: 
 
 export const chuteY = (x: number) => CHUTE.y1 + ((x - CHUTE.to) / (CHUTE.from - CHUTE.to)) * (CHUTE.y0 - CHUTE.y1);
 
-// The ladder up to the dock: its middle, the pad that climbs it, and where they stand when they've come down.
+// The ladder up to the dock: its middle, the pad in front that climbs it, and where they stand when they've come down.
 export const LADDER_BEAM = 1.0;
-export const LADDER      = { x: LANDING.x1 - LADDER_BEAM - 0.2, z: (LANDING.z0 + LANDING.z1) / 2 };
-export const LADDER_PAD  = pad(LADDER.x - 0.75, LADDER.z, 0.6);
-export const LADDER_FOOT = { x: LADDER_PAD.x - 0.9, y: CELLAR_Y, z: LADDER_PAD.z + 0.4 };
+// (far enough back that the kitchen's wall and sign don't hide the pad)
+export const LADDER      = { x: LANDING.x1 - LADDER_BEAM - 0.2, z: LANDING.z0 + 1.2 };
+export const LADDER_PAD  = pad(LADDER.x, LADDER.z + 0.75, 0.6);
+export const LADDER_FOOT = { x: LADDER.x - 1.65, y: CELLAR_Y, z: (LANDING.z0 + LANDING.z1) / 2 + 0.4 };
 
 export const MAX_MACHINES = 6;
 

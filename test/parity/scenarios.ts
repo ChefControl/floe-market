@@ -1,5 +1,5 @@
-import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
-import { CELLAR_Y, HATCH_AT, LANDING } from '../../src/layout';
+import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, LADDER_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
+import { CELLAR_Y, HATCH_AT } from '../../src/layout';
 import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../helpers';
 
 export interface Stop { x: number; z: number; y?: number }
@@ -38,8 +38,6 @@ export interface Scenario {
     // Also records the waiter and the restroom on the yacht, the coin toss, and what's in the player's arms.
     withYacht?:  boolean;
 }
-
-const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
 
 export const ON_PAD     = { x: -4.5, z: -5.2 };
 export const AT_PILE    = { x: 2.1, z: -3.9 };
@@ -137,7 +135,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'quiet cellar route': {
         save:       { money: 3700, tiles: bought('sushi', 'dohyo'), fugu: 2, level: 1, ring: { quiet: true }, learnt: [] },
-        stops:      [...[BIN_PADS.rice, machinePad('rice', 0, 1), LADDER].map(inCellar), HATCH_AT],
+        stops:      [...[BIN_PADS.rice, machinePad('rice', 0, 1), LADDER_PAD].map(inCellar), HATCH_AT],
         ticks:      600,
         quietFor:   120,
         standStill: true,

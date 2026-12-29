@@ -1,6 +1,6 @@
 // Draws what the player's hands do down in the cellar (src/ecs/cellarHands.ts), and the tips where they stand.
 import type { Vector3 } from 'three';
-import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, type Pad, POT_PAD, WATCH } from './ecs/cellarPlan';
+import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, LADDER_PAD, type Pad, POT_PAD, WATCH } from './ecs/cellarPlan';
 import { CY, KITCHEN_BINS } from './cellar';
 import type { Place } from './ecs/cellar';
 import { machineHere } from './ecs/cellarHands';
@@ -139,6 +139,11 @@ export function cellarTip(point: XZ): TipContent | null
         if (at(point, WATCH))
         {
             return { name: 'The watch spot 👁️', desc: 'Watch the fight up close' };
+        }
+
+        if (at(point, LADDER_PAD))
+        {
+            return { name: 'The ladder 🪜', desc: 'Up to the dock' };
         }
 
         return null;
