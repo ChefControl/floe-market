@@ -1,5 +1,5 @@
 export interface ModelList {
-    folder:    'dock' | 'street' | 'yacht' | 'people' | 'sushi' | 'farm' | 'beach' | 'wild';
+    folder:    'dock' | 'street' | 'yacht' | 'people' | 'sushi' | 'farm' | 'beach' | 'wild' | 'arena' | 'cellar' | 'club';
     models:    string[];
     // More paint jobs for a model's one shape, each called <model>-<paint>.
     paints:    string[];
