@@ -443,7 +443,7 @@ later(() =>
 
                 const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, stones]) => add(parent, stonesOf('rockKerb', stones)));
                 const [hidden, denHidden]                 = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
-                Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, rocks, kerb, growKerb, denKerb, shutKerb });
+                Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, ...rocks, kerb, growKerb, denKerb, shutKerb });
 
                 function makeRocks()
                 {
@@ -498,12 +498,31 @@ later(() =>
                         }
                     }
 
-                    const stones: Stone[] = [];
+                    const stones   = { far: [] as Stone[], lit: [] as Stone[], dark: [] as Stone[] };
+                    const asDarkAs = (x: number, z: number, { found }: { found: boolean }) => Math.min(1, shade(x, z, found) * 1.3);
+
+                    // Near the Undertow a rock lies there twice, as the ground does: in the dark, and in its light once it's found.
+                    const lay = (x: number, z: number, rockIn: (ground: number) => Stone) =>
+                    {
+                        if (nearDen(x, z))
+                        {
+                            stones.lit.push(rockIn(asDarkAs(x, z, { found: true })));
+                            stones.dark.push(rockIn(asDarkAs(x, z, { found: false })));
+
+                            return;
+                        }
+
+                        stones.far.push(rockIn(asDarkAs(x, z, { found: false })));
+                    };
 
                     drawRound2();
                     drawRound3();
 
-                    return add(cellar, stonesOf('cellarCrags', stones));
+                    return {
+                        rocks:        add(cellar, stonesOf('cellarCrags', stones.far)),
+                        denRocks:     add(parts.den, stonesOf('cellarCrags', stones.lit)),
+                        denRocksShut: add(parts.denHidden, stonesOf('cellarCrags', stones.dark)),
+                    };
 
                     function drawRound2()
                     {
@@ -523,9 +542,7 @@ later(() =>
 
                                 const size = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
                                 const y    = CY + lift({ x: px, z: pz, height: GROUND.cut });
-                                // (as dark as the ground it lies on)
-                                const light = Math.min(1, shade(px, pz) * 1.3);
-                                stones.push(boulder({ x: px, y, z: pz, turn: radius * 9, roll: hash2(Math.round(px * 10), 3), light, width: size * 2.5 }));
+                                lay(px, pz, light => boulder({ x: px, y, z: pz, turn: radius * 9, roll: hash2(Math.round(px * 10), 3), light, width: size * 2.5 }));
                             }
                         }
                     }
@@ -555,8 +572,9 @@ later(() =>
                                     continue;
                                 }
 
-                                const light = 0.16 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
-                                stones.push(crag({ x: px, y: CY + base, z: pz, turn: radius2 * 11, roll: hash2(Math.round(px * 10), 5), light, half: width2, highest: height2 }));
+                                const above = 0.16 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
+                                // (never darker than the ground it stands on, or it looks like a hole)
+                                lay(px, pz, light => crag({ x: px, y: CY + base, z: pz, turn: radius2 * 11, roll: hash2(Math.round(px * 10), 5), light: Math.max(light, above), half: width2, highest: height2 }));
                             }
                         }
                     }

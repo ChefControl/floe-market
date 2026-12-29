@@ -29,7 +29,7 @@ later(() =>
 // ---------- the ladder up to the dock, in the daylight coming down through the hatch ----------
 later(() =>
 {
-    cellar.add(standing('dockLadder', [LADDER]));
+    cellar.add(standing('dockLadder', [{ ...LADDER, turn: Math.PI / 2 }]));
     const beam = add(cellar, mesh({ geo: new ConeGeometry(BEAM_R, 7.2, 20, 1, true), material: new MeshBasicMaterial({ color: 0xBFE3FF, transparent: true, opacity: 0.09, blending: AdditiveBlending, depthWrite: false }) }));
     beam.position.set(LADDER.x, CY + 3.6, LADDER.z);
     beam.renderOrder = 2;

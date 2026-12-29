@@ -16,9 +16,8 @@ const SHADES = 0x15181D;
 
 const HEAD_R = 0.3;
 const HEAD_Y = 1.13;
-// How much bigger his head gets when he puffs up, and how much longer his spines get besides.
-const PUFF    = 0.38;
-const BRISTLE = 0.3;
+// How much bigger his head gets when he puffs up.
+const PUFF = 0.38;
 
 // The light on his shades: a little all over, and a streak across the glass (it sweeps over them when they glint).
 const shine = canvasTex(64, 32, (context, width, height) =>
@@ -158,7 +157,7 @@ export class Fugu extends Group
 
         const placeVoice = () =>
         {
-            this.figure.spines.scale.setScalar(1 + BRISTLE * puff2);
+            this.figure.spikes(puff2);
             this.voice = Math.max(0, this.voice - dt);
 
             if (this.voice > 0)

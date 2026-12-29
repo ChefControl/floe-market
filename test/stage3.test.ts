@@ -615,7 +615,7 @@ describe('the rooms', () =>
             expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
         }
 
-        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.kerb, ground.growKerb, ground.denKerb, ground.shutKerb])
+        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.denRocks, ground.denRocksShut, ground.kerb, ground.growKerb, ground.denKerb, ground.shutKerb])
         {
             expect((mesh2.material as import('three').Material).type).toBe('MeshBasicMaterial');
         }
@@ -666,10 +666,10 @@ describe('the rooms', () =>
                             const to  = spot.clone().sub(cam.position);
                             const far = to.length();
 
-                            for (const mesh3 of [ground.open, ground.nearDen, ground.rocks])
+                            for (const mesh3 of [ground.open, ground.nearDen, ground.rocks, ground.denRocks])
                             {
                                 const hit = plain(mesh3) ? cast({ mesh: mesh3, from: cam.position, dir: to.normalize(), far: far - 0.05 }) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, !INCLUDE_CHILDREN)[0];
-                                expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
+                                expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks || mesh3 === ground.denRocks ? 'a crag' : 'the rise'}`).toBeUndefined();
                             }
                         }
                     }
