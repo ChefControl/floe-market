@@ -40,6 +40,16 @@ export function jointed(model: Object3D, hung: Hung, { home, fit, reach = REACH 
     });
 }
 
+// What only this creature holds: its joined shapes, and its bones as the graphics chip has them.
+export function letGoOf(whole: Group)
+{
+    for (const skin of whole.children as SkinnedMesh[])
+    {
+        skin.geometry.dispose();
+        skin.skeleton.dispose();
+    }
+}
+
 function shapesByMaterial(model: Object3D, parts: string[], fit?: Fit)
 {
     model.updateMatrixWorld(true);

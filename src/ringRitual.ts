@@ -76,9 +76,7 @@ export const ease                             = (factor: number) => factor * fac
 export const clamp01                          = (factor: number) => Math.min(1, Math.max(0, factor));
 export const lerp                             = (first: number, second: number, factor: number) => first + (second - first) * factor;
 export const PARTNER_BELT                     = 0x6B4A2C;
-export const [champ, rival, partner]          = quietly(() => [new RikishiModel(CHAMP_BELT), new RikishiModel(LOCAL_BELTS[0]), new RikishiModel(PARTNER_BELT)]);
-champ.setWeight(170);
-partner.setWeight(140);
+export const [champ, rival, partner]          = quietly(() => [new RikishiModel(CHAMP_BELT, 170, 'head'), new RikishiModel(LOCAL_BELTS[0], 150), new RikishiModel(PARTNER_BELT, 140)]);
 
 for (const rikishiModel of [champ, rival, partner])
 {

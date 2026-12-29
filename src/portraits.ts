@@ -1,5 +1,5 @@
-import { Box3, DirectionalLight, HemisphereLight, type Mesh, type Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderTarget } from 'three';
-import { type Kind, LOOKS } from './creatures';
+import { Box3, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderTarget } from 'three';
+import type { Kind } from './creatures';
 import { apart, dice } from './kit';
 import { renderer } from './render';
 import { CHAMP_BELT, LOCAL_BELTS, pose, RikishiModel } from './rikishi';
@@ -19,30 +19,6 @@ const at                                                                        
 const fwd                                                                                                = new Vector3();
 const size                                                                                               = new Vector3();
 const box                                                                                                = new Box3();
-const part                                                                                               = new Box3();
-
-function boxOf(object: Object3D)
-{
-    box.makeEmpty();
-    object.traverseVisible(object2 =>
-    {
-        const geometry2 = (object2 as Mesh).isMesh ? (object2 as Mesh).geometry : null;
-
-        if (!geometry2)
-        {
-            return;
-        }
-
-        if (!geometry2.boundingBox)
-        {
-            geometry2.computeBoundingBox();
-        }
-
-        box.union(part.copy(geometry2.boundingBox!).applyMatrix4(object2.matrixWorld));
-    });
-
-    return box;
-}
 
 const able = () => typeof (renderer as { readRenderTargetPixels?: unknown }).readRenderTargetPixels === 'function';
 
@@ -56,7 +32,7 @@ function setUp()
         const key = new DirectionalLight(0xFFF1DC, 0.5 * Math.PI);
         key.position.set(-1.5, 2.5, 3);
         scene.add(key);
-        const model = new RikishiModel(CHAMP_BELT);
+        const model = new RikishiModel(CHAMP_BELT, 170, 'head');
         scene.add(model);
         const cam    = new PerspectiveCamera(30, 1, 0.05, 20);
         const target = new WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
@@ -73,15 +49,15 @@ function draw(who: Who): string | null
     {
         if (who === 'champ')
         {
-            model.dressAs({ skin: 0xF3C9A4, belt: CHAMP_BELT }, 170);
+            model.dress(CHAMP_BELT, 170, 'head');
         }
         else if (who === 'local')
         {
-            model.dressAs({ skin: 0xF3C9A4, belt: LOCAL_BELTS[0] }, 140);
+            model.dress(LOCAL_BELTS[0], 140);
         }
         else
         {
-            model.dressAs(LOOKS[who], who === 'puffer' ? 200 : 170);
+            model.dressAs(who);
         }
     }, dice(0xFACE5 + who.length));
     model.apply(pose(), 0);
@@ -101,7 +77,7 @@ function draw(who: Who): string | null
 
     function placeBox()
     {
-        boxOf(model.neck);
+        model.headBox(box);
         const [lo, hi] = FACE[who] ?? [0, 1];
         const y0       = box.min.y;
         const height2  = box.max.y - y0;

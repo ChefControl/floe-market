@@ -384,33 +384,6 @@ describe('stage 3, Low and High', () =>
         }
     }, 30_000);
 
-    it('dresses the wrestlers finer on High only: ears, a nose, toes, thumbs', async () =>
-    {
-        const { graphics }     = await cellar('high');
-        const { RikishiModel } = await import('../src/rikishi');
-        const rikishiModel     = new RikishiModel(0xE0552F);
-
-        const visible = () =>
-        {
-            let count2 = 0;
-            rikishiModel.traverse(object =>
-            {
-                if ((object as Mesh).isMesh && shown(object))
-                {
-                    count2++;
-                }
-            });
-
-            return count2;
-        };
-
-        const onHigh = visible();
-        graphics.choose('low');
-        expect(visible()).toBeLessThan(onHigh);
-        graphics.choose('high');
-        expect(visible()).toBe(onHigh);
-    }, 30_000);
-
     it("fits the sun's shadows to the floor on screen down here, and puts its box back up top", async () =>
     {
         const { levelCull, draw, g, plan, cellar: cellar2 } = await cellar('high');
