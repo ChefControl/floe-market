@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, FrontSide, Material, Mesh, MeshLambertMaterial, type Object3D, type ShaderMaterial, Vector3 } from 'three';
+import { hasOwnShader } from './models/underground';
 import { painted, type Placed as PlaceRecord } from './render';
 import type { Placed } from './batch';
 
@@ -54,7 +55,7 @@ export function fits(object: Object3D): object is Mesh
 
     function finishCopy()
     {
-        if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile)
+        if ((mat as ShaderMaterial).isShaderMaterial || hasOwnShader(mat))
         {
             return false;
         }

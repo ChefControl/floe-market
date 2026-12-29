@@ -1,8 +1,9 @@
 import type { ModelList } from './list';
 
 export const club: ModelList = {
-    folder: 'club',
-    models: [
+    folder:      'club',
+    underground: true,
+    models:      [
         'anglerBarman', 'bandstand', 'banquette', 'bentwoodChair', 'brassFloorLamp', 'champagneStand', 'clubBackBar', 'clubBar', 'clubDrinks',
         'clubFish', 'clubPendant', 'clubRug', 'clubStool', 'clubWall', 'cornerBarrels', 'crabBassist', 'danceFloor', 'deskHangLamp', 'docFlask',
         'docSquid', 'drumKit', 'drumMallets', 'eddieEel', 'eddieTable', 'fishHats', 'frostedDoorPlate', 'fuguMatchbook', 'grandPiano',

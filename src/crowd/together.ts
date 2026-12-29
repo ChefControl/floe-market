@@ -2,6 +2,7 @@ import { type Bone, Box3, BufferAttribute, type BufferGeometry, Color, DetachedB
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { copyOf, meshesOf, partOf } from '../models';
 import { tintGlow } from '../models/glow';
+import { stayAsSoftAs } from '../models/underground';
 
 const WHITE     = 0xFFFFFF;
 const FULL      = 255;
@@ -100,8 +101,13 @@ function paintOf(material: Material)
 {
     const paint = material.clone();
     paint.vertexColors = true;
-    paint.onBeforeCompile = tintGlow;
-    paint.customProgramCacheKey = () => 'together';
+    paint.customProgramCacheKey = () => `together ${material.customProgramCacheKey()}`;
+
+    paint.onBeforeCompile = shader =>
+    {
+        tintGlow(shader);
+        stayAsSoftAs(material, shader);
+    };
 
     return paint;
 }

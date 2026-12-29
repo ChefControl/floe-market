@@ -1,5 +1,6 @@
 import { type Material, MeshDepthMaterial, type MeshLambertMaterial, type WebGLProgramParametersWithUniforms } from 'three';
 import { tintGlow } from '../models/glow';
+import { stayAsSoftAs } from '../models/underground';
 
 // A corner's `hinge` is the limb it's on (0 is the body) and how high that limb hangs. `limbs` is how far each of the fan's four is swung.
 const TURN = `
@@ -46,9 +47,10 @@ export function fanPaint(cloth: Material)
         turnLimbs(shader);
         shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', COLOUR);
         tintGlow(shader);
+        stayAsSoftAs(cloth, shader);
     };
 
-    paint.customProgramCacheKey = () => 'fan';
+    paint.customProgramCacheKey = () => `fan ${cloth.customProgramCacheKey()}`;
 
     return paint;
 }

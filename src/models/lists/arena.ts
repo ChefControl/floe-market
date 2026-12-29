@@ -1,8 +1,9 @@
 import type { ModelList } from './list';
 
 export const arena: ModelList = {
-    folder: 'arena',
-    models: [
+    folder:      'arena',
+    underground: true,
+    models:      [
         'arenaBoard', 'arenaCladding', 'arenaClutter', 'arenaPatches', 'barFloorBoards', 'catfishBoss', 'ceilingBeam', 'cellarCrags',
         'chankoCounter', 'chipsCashier', 'crabBoss', 'crateStand', 'crestBanner', 'dohyoRing', 'doorFrame', 'fanClothes',
         'fanTunnel', 'fightGong', 'fuguChipPile', 'gyoji', 'kitchenNoren', 'octopusBoss', 'paperLantern', 'plankWalkway', 'plankWall', 'pufferBoss',

@@ -1,8 +1,9 @@
 import type { ModelList } from './list';
 
 export const cellar: ModelList = {
-    folder: 'cellar',
-    models: [
+    folder:      'cellar',
+    underground: true,
+    models:      [
         'banzukeSheet', 'bareBulb', 'beltHood', 'bossDesk', 'bowlConveyor', 'bowlCounter', 'bowlHopper', 'bowlLineMotor', 'bowlStack',
         'brokenPlanks', 'broomAndBucket', 'cautionTape', 'chankoMenuStand', 'chankoNameBoard', 'chankoNoren', 'chankoPot', 'coatRack', 'cookKnife',
         'cookLadle', 'cookStand', 'cookwareCounter', 'cookwareRack', 'counterThings', 'crateTable', 'crewCrestCloth', 'crockeryShelves',

@@ -17,6 +17,7 @@ import { street } from './models/lists/street';
 import { sushi } from './models/lists/sushi';
 import { wild } from './models/lists/wild';
 import { yacht } from './models/lists/yacht';
+import { shineKept, undergroundPaint } from './models/underground';
 
 export const FOLDER = 'models/';
 
@@ -142,7 +143,7 @@ async function loadModel(list: ModelList, name: string)
     for (const mesh of meshesOf(scene))
     {
         const from     = mesh.material as MeshStandardMaterial;
-        const material = made.get(from) ?? finished(from);
+        const material = made.get(from) ?? finished(from, list);
         made.set(from, material);
         mesh.material = material;
         mesh.castShadow = !FINISHES[mesh.material.name]?.noShadow;
@@ -152,11 +153,11 @@ async function loadModel(list: ModelList, name: string)
     models.set(name, scene);
 }
 
-function finished(from: MeshStandardMaterial): Finished
+function finished(from: MeshStandardMaterial, list: ModelList): Finished
 {
-    const finish                              = FINISHES[from.name] ?? {};
+    const finish                              = finishIn(list, from.name);
     const { map, side, transparent, opacity } = from;
-    const made                                = finish.shine ? new MeshPhongMaterial({ shininess: finish.sharp }) : new MeshLambertMaterial();
+    const made                                = list.underground ? undergroundPaint(from.name, !!finish.shine) : paintFor(finish);
     made.name = from.name;
     made.color.copy(from.color);
     Object.assign(made, { map, side, transparent, opacity });
@@ -164,6 +165,7 @@ function finished(from: MeshStandardMaterial): Finished
 
     if (made instanceof MeshPhongMaterial)
     {
+        made.shininess = finish.sharp ?? made.shininess;
         shine(made.specular, finish);
     }
 
@@ -174,6 +176,15 @@ function finished(from: MeshStandardMaterial): Finished
 
     return made;
 }
+
+function finishIn({ underground }: ModelList, name: string): Finish
+{
+    const finish = FINISHES[name] ?? {};
+
+    return underground ? { ...finish, shine: (finish.shine ?? 0) * shineKept(name) } : finish;
+}
+
+const paintFor = ({ shine: strength }: Finish) => (strength ? new MeshPhongMaterial() : new MeshLambertMaterial());
 
 function shine(specular: Color, { shine: strength = 0, shineColour = 0xFFFFFF }: Finish)
 {
