@@ -1,9 +1,10 @@
 import { AdditiveBlending, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, TubeGeometry } from 'three';
-import { BAND, BANDSTAND, BOOTHS, DESKS, LEDGER, STAGE } from './ecs/cellarPlan';
+import { BANDSTAND, BOOTHS, DESKS, LEDGER, STAGE } from './ecs/cellarPlan';
 import { DEN, DOORS, LOANS, VIP } from './layout';
 import { type CanvasTex, canvasTex, FONT, G, mesh } from './render';
-import { BANQUETTE_POSITION_COUNT, CELLAR_INDEX_LIMIT_2, CELLAR_INDEX_LIMIT_3, CELLAR_ROTATION_COUNT, CELLAR_SCALE_COUNT_5, CELLAR_SCALE_COUNT_6, CELLAR_STEP_COUNT_5, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_THRESHOLD_VALUE, CY, WOOD_DARK, add, box, compute, glow } from './cellarFloor';
+import { BANQUETTE_POSITION_COUNT, CELLAR_INDEX_LIMIT_3, CELLAR_ROTATION_COUNT, CELLAR_SCALE_COUNT_5, CELLAR_SCALE_COUNT_6, CELLAR_STEP_COUNT_5, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_THRESHOLD_VALUE, CY, WOOD_DARK, add, box, compute, glow } from './cellarFloor';
 import { FRAME_H, line } from './cellarWalls';
+import { instrumentsOn } from './band/instruments';
 
 export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSign, theCard, GOLD_FOIL, PINK, drumHead, AMBER, iouBoard, face }: { LEATHER: number; IRONS: number; MAHOGANY: number; point: Group; BRASS: number; vipSign: CanvasTex; theCard: CanvasTex; GOLD_FOIL: MeshLambertMaterial; PINK: MeshLambertMaterial; drumHead: CanvasTex; AMBER: MeshLambertMaterial; iouBoard: CanvasTex; face: number })
 {
@@ -73,152 +74,11 @@ export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSig
                 add(point, mesh({ geo: new CylinderGeometry(0.11, 0.11, 0.02, 12), material: IRONS, x: mic.x, y: top + 0.01, z: mic.z, cast: false }));
                 add(point, mesh({ geo: G.cyl, material: 0xB9C2C9, x: mic.x, y: top + 0.55, z: mic.z })).scale.set(0.012, 1.1, 0.012);
                 add(point, mesh({ geo: G.sphere, material: 0x2A2A2E, x: mic.x, y: top + 1.13, z: mic.z })).scale.set(0.045, 0.06, 0.045);
-
-                const PIANO = 0x141216;
-                const P0    = BAND.piano;
-                const pg    = add(point, new Group());
-                pg.position.set(P0.x, top, P0.z);
-                const keysX = 0.3;
-                const len   = 1.05;
-                const wide  = 0.74;
-                const cy    = 0.78;
-                box({ parent: pg, color: PIANO, x: keysX + 0.35, y: cy, z: 0, sx: 0.7, sy: 0.24, sz: wide });
-                const tail = add(pg, mesh({ geo: new CylinderGeometry(wide / 2, wide / 2, 0.24, 24), material: PIANO, x: keysX + 0.7, y: cy, z: 0 }));
-                tail.scale.x = (len - 0.7) / (wide / 2);
-                box({ parent: pg, color: 0x0C0A0E, x: keysX + 0.62, y: cy + 0.125, z: 0, sx: len - 0.12, sy: 0.01, sz: wide - 0.06, cast: false });
-
-                const addLid2 = () =>
-                {
-                    for (const [x, z] of [[keysX + 0.08, -wide / 2 + 0.06], [keysX + 0.08, wide / 2 - 0.06], [keysX + len - 0.15, 0]])
-                    {
-                        add(pg, mesh({ geo: G.cyl, material: PIANO, x, y: (cy - 0.12) / 2, z })).scale.set(0.035, cy - 0.12, 0.035);
-                        add(pg, mesh({ geo: G.sphere, material: BRASS, x, y: 0.02, z, cast: false })).scale.setScalar(0.03);
-                    }
-
-                    box({ parent: pg, color: PIANO, x: keysX - 0.06, y: cy - 0.07, z: 0, sx: 0.14, sy: 0.1, sz: wide });
-                    box({ parent: pg, color: 0xF4F1EA, x: keysX - 0.08, y: cy - 0.01, z: 0, sx: 0.12, sy: 0.025, sz: wide - 0.08, cast: false });
-
-                    for (let index3 = 0; index3 < CELLAR_INDEX_LIMIT_2; index3++)
-                    {
-                        if (![2, 6, 9, 13].includes(index3 % 14))
-                        {
-                            box({ parent: pg, color: 0x111114, x: keysX - 0.05, y: cy + 0.01, z: -wide / 2 + 0.08 + index3 * (wide - 0.16) / 14, sx: 0.07, sy: 0.02, sz: 0.022, cast: false });
-                        }
-                    }
-
-                    box({ parent: pg, color: PIANO, x: keysX + 0.06, y: cy + 0.2, z: 0, sx: 0.02, sy: 0.18, sz: wide * 0.6 }).rotation.z = 0.2;
-                    const lid = add(pg, new Group());
-                    lid.position.set(keysX + 0.05, cy + 0.13, -wide / 2);
-                    lid.rotation.x = -0.6;
-                    box({ parent: lid, color: PIANO, x: len / 2 - 0.02, y: 0.01, z: wide / 2, sx: len - 0.05, sy: 0.02, sz: wide });
-                    const prop = add(pg, mesh({ geo: G.cyl, material: 0x2A2420, x: keysX + 0.6, y: cy + 0.32, z: wide / 2 - 0.2 }));
-                    prop.scale.set(0.012, 0.42, 0.012);
-                    prop.rotation.x = 0.45;
-                    // (his bench)
-                    box({ parent: pg, color: PIANO, x: 0, y: 0.44, z: 0, sx: 0.32, sy: 0.06, sz: 0.6 });
-
-                    for (const scale3 of [-1, 1])
-                    {
-                        box({ parent: pg, color: PIANO, x: 0, y: 0.21, z: scale3 * 0.24, sx: 0.26, sy: 0.42, sz: 0.04, cast: false });
-                    }
-                };
-
-                addLid2();
             };
 
             addMic();
 
-            // (the drums, the octopus behind them on his stool, facing out a little turned)
-            const D0 = BAND.drums;
-            const dg = add(point, new Group());
-            dg.position.set(D0.x, top, D0.z);
-            dg.rotation.y = D0.face;
-            const SHELL  = 0x7A1E2E;
-            const CHROME = 0xC9CDD2;
-            const CYMBAL = 0xD9B45A;
-
-            const addDrum = () =>
-            {
-                add(dg, mesh({ geo: new CylinderGeometry(0.17, 0.2, 0.04, 14), material: IRONS, x: 0, y: 0.47, z: 0 }));
-                add(dg, mesh({ geo: G.cyl, material: IRONS, x: 0, y: 0.23, z: 0 })).scale.set(0.03, 0.46, 0.03);
-                const kick = add(dg, mesh({ geo: new CylinderGeometry(0.27, 0.27, 0.32, 24), material: SHELL, x: 0.05, y: 0.28, z: 0.6 }));
-                kick.rotation.x = Math.PI / 2;
-
-                for (const z of [0.44, 0.76])
-                {
-                    const hoop = add(dg, mesh({ geo: new TorusGeometry(0.27, 0.015, 5, 24), material: CHROME, x: 0.05, y: 0.28, z, cast: false }));
-                    hoop.rotation.y = 0;
-                }
-
-                const head = add(dg, new Mesh(new CircleGeometry(0.26, 24), new MeshLambertMaterial({ map: drumHead.tex })));
-                head.position.set(0.05, 0.28, 0.765);
-
-                const drum = ({ x, y, z, radius: radius2, height, tilt = 0 }: { x: number; y: number; z: number; radius: number; height: number; tilt?: number }) =>
-                {
-                    const group3 = add(dg, new Group());
-                    group3.position.set(x, y, z);
-                    group3.rotation.x = tilt;
-                    add(group3, mesh({ geo: new CylinderGeometry(radius2, radius2, height, 20), material: SHELL, x: 0, y: 0, z: 0 }));
-                    add(group3, mesh({ geo: new CylinderGeometry(radius2 - 0.01, radius2 - 0.01, 0.01, 20), material: 0xEDE6D6, x: 0, y: height / 2 + 0.003, z: 0, cast: false }));
-                    const rim = add(group3, mesh({ geo: new TorusGeometry(radius2, 0.012, 5, 20), material: CHROME, x: 0, y: height / 2, z: 0, cast: false }));
-                    rim.rotation.x = Math.PI / 2;
-                };
-
-                drum({ x: -0.24, y: 0.6, z: 0.36, radius: 0.17, height: 0.13, tilt: 0.15 });
-                add(dg, mesh({ geo: G.cyl, material: CHROME, x: -0.24, y: 0.27, z: 0.36 })).scale.set(0.012, 0.54, 0.012);
-                drum({ x: 0.12, y: 0.72, z: 0.5, radius: 0.12, height: 0.16, tilt: 0.35 });
-                drum({ x: 0.4, y: 0.42, z: 0.34, radius: 0.19, height: 0.34 });
-
-                const cymbal = ({ x, z, height, radius: radius2, tilt }: { x: number; z: number; height: number; radius: number; tilt: number }) =>
-                {
-                    add(dg, mesh({ geo: G.cyl, material: CHROME, x, y: height / 2, z })).scale.set(0.012, height, 0.012);
-                    add(dg, mesh({ geo: new CylinderGeometry(0.1, 0.13, 0.02, 12), material: IRONS, x, y: 0.01, z, cast: false }));
-                    const mesh2 = add(dg, mesh({ geo: new CylinderGeometry(radius2 * 0.15, radius2, 0.02, 24), material: CYMBAL, x, y: height + 0.01, z }));
-                    mesh2.rotation.x = tilt;
-
-                    return mesh2;
-                };
-
-                cymbal({ x: -0.5, z: 0.3, height: 0.88, radius: 0.17, tilt: 0 });
-                add(dg, mesh({ geo: new CylinderGeometry(0.025, 0.17, 0.015, 24), material: CYMBAL, x: -0.5, y: 0.86, z: 0.3, cast: false }));
-                cymbal({ x: 0.55, z: 0.62, height: 1.02, radius: 0.25, tilt: -0.2 });
-
-                const addVlen = () =>
-                {
-                    const V0 = BAND.vibes;
-                    const vg = add(point, new Group());
-                    vg.position.set(V0.x, top, V0.z);
-                    vg.rotation.y = V0.face;
-                    const VLEN = 0.95;
-                    const vy   = 0.82;
-
-                    for (const scale4 of [-1, 1])
-                    {
-                        box({ parent: vg, color: IRONS, x: 0, y: vy / 2, z: scale4 * (VLEN / 2 + 0.03), sx: 0.42, sy: 0.03, sz: 0.04 });
-                        box({ parent: vg, color: IRONS, x: -0.15, y: vy / 2, z: scale4 * (VLEN / 2 + 0.03), sx: 0.03, sy: vy, sz: 0.04 });
-                        box({ parent: vg, color: IRONS, x: 0.15, y: vy / 2, z: scale4 * (VLEN / 2 + 0.03), sx: 0.03, sy: vy, sz: 0.04 });
-                        box({ parent: vg, color: IRONS, x: scale4 * 0.13, y: vy - 0.03, z: 0, sx: 0.025, sy: 0.025, sz: VLEN + 0.06, cast: false });
-                    }
-
-                    const BAR_GOLD = glow(0xE8C46A, 0x3A2A08);
-
-                    for (const [row, count2, x, up] of [[0, 11, -0.09, 0], [1, 8, 0.12, 0.025]] as const)
-                    {
-                        for (let i = 0; i < count2; i++)
-                        {
-                            const factor = i / (count2 - 1);
-                            const z      = -VLEN / 2 + 0.04 + factor * (VLEN - 0.08);
-                            const long   = 0.2 - 0.08 * factor;
-                            box({ parent: vg, color: BAR_GOLD, x, y: vy + up, z, sx: long, sy: 0.018, sz: 0.05 - row * 0.008 });
-                            add(vg, mesh({ geo: G.cyl, material: CHROME, x, y: vy - 0.06 - (0.32 - 0.18 * factor) / 2, z, cast: false })).scale.set(0.017, 0.32 - 0.18 * factor, 0.017);
-                        }
-                    }
-                };
-
-                addVlen();
-            };
-
-            addDrum();
+            add(point, instrumentsOn(top, drumHead));
         };
 
         addSing();

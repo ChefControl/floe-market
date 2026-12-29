@@ -176,7 +176,7 @@ const barPad = gamePad({ seat, at:    DRINK_PAD, icon:  '🍸', panel: barPanel,
 }, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 } });
 
 const gus     = BAR_STOOLS[3];
-const gusView = { at: V(gus.x, CY + 1.2, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
+const gusView = { at: V(gus.x, CY + 1.4, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
 let gusOpen   = false;
 // (Esc, as moving off: he turns back to his mug)
 kitPanel(gusPanel, { place: 'card', skin: 'casino', close: () => openGus({ open: false }) });

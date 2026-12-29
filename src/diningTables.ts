@@ -2,7 +2,7 @@ import { AdditiveBlending, DoubleSide, Group, type Material, Mesh, MeshBasicMate
 import { CY, WALL } from './cellar';
 import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES, TILL } from './ecs/cellarPlan';
 import { belowGround, crowdModel } from './characters';
-import { flatten, mama, settle } from './family';
+import { flatten, mama } from './family';
 import { ARENA, CRAFT, DOORS, LOO, RESTO, WING } from './layout';
 import { canvasTex, FONT, G, MINCHO, mesh } from './render';
 import { bubble } from './speech';
@@ -289,7 +289,6 @@ export function build(): Built
             function finishTables()
             {
                 mm.position.set(MAMA.x, CY, MAMA.z);
-                settle({ hood: mm });
                 base.add(mm);
                 // stools along the front
                 const stools = add(base, new Group());

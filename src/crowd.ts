@@ -3,12 +3,13 @@ import { groove } from './band';
 import { CY, parts } from './cellar';
 import { AUDIENCE_CHAIRS, BAR_STOOLS, BOOTH_SEATS, CHAT, DANCERS, STAGE, WAITER_ROUND } from './ecs/cellarPlan';
 import { Hood, settle } from './family';
+import { wear } from './family/wear';
+import { quietly } from './kit';
 import { eye } from './regulars';
 import { G, mesh } from './render';
 
 const LOCAL_STEP_COUNT             = 5;
 const LOCAL_STEP_COUNT_2           = 9;
-const SHRIMP_SCALE_COUNT           = 4;
 const CROWD_THRESHOLD              = 1.1;
 const UPD_CROWD_LAST_BAR_VALUE     = 15;
 const UPD_CROWD_DISTANCE_THRESHOLD = 0.05;
@@ -223,44 +224,10 @@ function local(fish2: Fish)
 
 function shrimp()
 {
-    const PINK  = 0xF08A6A;
-    const PALE  = 0xF8C8B0;
-    const hood  = new Hood({ coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0xF2EEE6, hand: PINK });
-    const head2 = hood.head;
-    put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: -0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
-    put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
+    const hood                = new Hood();
+    const [legLeft, legRight] = hood.legs;
 
-    addSpike();
-
-    const tray = put(hood.arms[0], new Group());
-    tray.position.set(0, -0.4, 0.02);
-    put(tray, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.015, 20), material: 0xC9CDD2, x: 0, y: 0, z: 0 }));
-    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: DRINK, x: 0.06, y: 0.05, z: 0.03 }));
-    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: WINE, x: -0.05, y: 0.05, z: -0.04 }));
-
-    return { g: hood, tray };
-
-    function addSpike()
-    {
-        for (let i = 0; i < SHRIMP_SCALE_COUNT; i++)
-        {
-            put(head2, mesh({ geo: G.sphere, material: i % 2 ? PINK : PALE, x: 0, y: 0.12 + i * 0.07, z: 0.04 - i * 0.03, cast: true })).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
-        }
-
-        const spike = put(head2, mesh({ geo: G.cone, material: PINK, x: 0, y: 0.36, z: 0.2 }));
-        spike.scale.set(0.02, 0.2, 0.02);
-        spike.rotation.x = 1.3;
-
-        for (const sx of [-1, 1])
-        {
-            const stalk = put(head2, mesh({ geo: G.cyl, material: PINK, x: sx * 0.07, y: 0.36, z: 0.1 }));
-            stalk.scale.set(0.012, 0.08, 0.012);
-            put(head2, mesh({ geo: G.sphere, material: 0x111114, x: sx * 0.07, y: 0.41, z: 0.11 })).scale.setScalar(0.028);
-            const feeler = put(head2, mesh({ geo: G.cyl, material: PINK, x: sx * 0.06, y: 0.55, z: -0.15 }));
-            feeler.scale.set(0.005, 0.5, 0.005);
-            feeler.rotation.set(-0.9, 0, -sx * 0.25);
-        }
-    }
+    return wear(hood, 'shrimpWaiter', { head: hood.head, armRight: hood.arms[1], legLeft, legRight });
 }
 
 const holding = (group: Group, mat: MeshLambertMaterial) => put(group, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: mat, x: 0, y: -0.42, z: 0.04 }));
@@ -393,11 +360,9 @@ for (const dancer of dancers)
 }
 
 // (the waiter)
-const waiter = shrimp();
-settle({ hood: waiter.g, walks: true });
-waiter.g.position.set(WAITER_ROUND[0].x, CY, WAITER_ROUND[0].z);
-parts.den.add(waiter.g);
-waiter.g.arms[0].rotation.set(-1.45, 0, 0.2);
+const waiter = quietly(shrimp);
+waiter.position.set(WAITER_ROUND[0].x, CY, WAITER_ROUND[0].z);
+parts.den.add(waiter);
 let leg   = 0;
 let next  = 1;
 let pause = 0;
@@ -414,7 +379,7 @@ const collectMap = () =>
     return result;
 };
 
-export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: collectMap(), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter: waiter.g };
+export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: collectMap(), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter };
 
 let time    = 0;
 let clap    = 0;
@@ -530,7 +495,7 @@ export function updCrowd(dt: number)
         }
     });
     // the waiter: from the bar round the tables and the booths, a pause at each
-    const hood     = waiter.g;
+    const hood     = waiter;
     const to       = WAITER_ROUND[next];
     const dx       = to.x - hood.position.x;
     const dz       = to.z - hood.position.z;
