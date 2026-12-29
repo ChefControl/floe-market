@@ -4,7 +4,7 @@ import { K, quietly, shadowsOf } from './kit';
 import { G, mat } from './render';
 import './cellarFloor';
 
-export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, VAULT, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
+export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
 export { WALL } from './cellarWalls';
 export { GROUND, ground } from './cellarGround';
 import './cellarRock';

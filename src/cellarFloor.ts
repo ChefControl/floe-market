@@ -1,4 +1,4 @@
-import { RING as RING_SPOT, VAULT as VAULT_SPOT } from './ecs/cellarFurniture';
+import { RING as RING_SPOT } from './ecs/cellarFurniture';
 import { CELLAR_BINS } from './ecs/bins';
 import * as floorPlan from './ecs/cellarPlan';
 import { Group, type Material, MeshLambertMaterial, type Object3D, Vector3 } from 'three';
@@ -64,7 +64,6 @@ export const BEAM_R       = floorPlan.LADDER_BEAM;
 export const LADDER       = compute(floorPlan.LADDER.x, CY, floorPlan.LADDER.z);
 export const KITCHEN_BINS = CELLAR_BINS.map(({ x, y, z }) => compute(x, y, z));
 export const OFFICE       = compute(OFFICE_MIDDLE.x, CY, OFFICE_MIDDLE.z);
-export const VAULT        = compute(VAULT_SPOT.x, CY, VAULT_SPOT.z);
 export const LIFT_H       = 4.6;
 export const LIFT_LOOP    = { front: 0.25, back: -0.25, bottom: 1.6, top: LIFT_H - 0.45 };
 export const POT_TOP      = 1.43;
