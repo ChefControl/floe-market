@@ -36,7 +36,7 @@ export interface TopCut { pts: Float32Array; tri: Uint16Array; mid: Float32Array
 // ---------- the set ----------
 export interface Set {
     g: Group; knife: Group; row: Group; pieces: Object3D[]; guides: Group[];
-    target: Group; shakers: Group[]; ladle: Group; bubbles: Mesh[]; mush: Object3D; rice: Object3D; broth: Mesh; fat: Mesh[];
+    target: Group; shakers: Group[]; mouths: Vector3[]; ladle: Group; bubbles: Mesh[]; mush: Object3D; rice: Object3D; broth: Mesh; fat: Mesh[];
     // What's being thrown, held together; and the dotted arc it'll fly along, while it's aimed.
     hand: Group; dots: Mesh[];
 }
@@ -165,7 +165,7 @@ function seasonStep(values: Set, { season }: Show): Step
     {
         const group = values.shakers[drawn2];
 
-        return effectOrigin.set(0, 0.13, 0).applyEuler(group.rotation).add(group.position);
+        return effectOrigin.copy(values.mouths[drawn2]).applyEuler(group.rotation).add(group.position);
     }
 
     function drawPour(dt: number)
@@ -287,7 +287,7 @@ export function startShow()
             potMesh.getObjectByName('potFill')!.visible = false;
             updStew(0);
 
-            for (const label of ['potLadle', 'potTally', 'potCord'])
+            for (const label of ['potLadle', 'potTally'])
             {
                 const object2 = potMesh.getObjectByName(label);
 
@@ -395,7 +395,7 @@ export function gone()
     const values = soupSurfaceState.set!;
     values.g.visible = false;
 
-    for (const label of ['potLadle', 'potTally', 'potCord'])
+    for (const label of ['potLadle', 'potTally'])
     {
         const object = potMesh.getObjectByName(label);
 

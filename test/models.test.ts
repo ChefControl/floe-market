@@ -206,6 +206,21 @@ describe('putting models down (models/places.ts)', () =>
         expect(mesh.geometry.drawRange.start).toBe(own);
     });
 
+    it('throws the shadows of things in several materials in one draw', async () =>
+    {
+        const { copyOf }           = await withModels({ models: ['pineTree', 'iceberg'] });
+        const { castAsOne, still } = await import('../src/models/places');
+        const whole                = still([copyOf('pineTree'), copyOf('iceberg')]);
+        const thrown               = (whole.children as Mesh[]).filter(mesh => mesh.castShadow);
+        const shapes               = thrown.map(mesh => mesh.geometry.index!.count);
+        const all                  = shapes.reduce((sum, count) => sum + count, 0);
+        const casting              = (castAsOne(whole).children as Mesh[]).filter(mesh => mesh.castShadow);
+        expect(shapes.length).toBeGreaterThan(1);
+        expect(casting).toHaveLength(1);
+        expect(casting[0].geometry.drawRange.count).toBe(shapes[0]);
+        expect(casting[0].geometry.index!.count - shapes[0]).toBe(all);
+    });
+
     it('makes many copies that move by themselves in one draw, with a material of their own', async () =>
     {
         const { pieceOf } = await withModels({ models: ['iceberg'] });

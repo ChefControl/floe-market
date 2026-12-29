@@ -6,7 +6,7 @@ import { FOOD, type Look } from './items/food';
 import { roundSlice } from './items/roundSlice';
 import { quietly } from './kit';
 import { pooled } from './pooled';
-import { canvasTex, type Draw, G, mesh, scene } from './render';
+import { canvasTex, type Draw, mesh, scene } from './render';
 import { rand } from './util';
 import type { CargoData } from './ecs/goods';
 import { valueOf } from './ecs/money';
@@ -89,76 +89,6 @@ function looks<Item extends Mesh>(model: Item, low: Look, high: Look)
 }
 
 onQuality(() => scene.traverse(object => wearing.get(object)?.()));
-
-const filletFace = ({ flesh, deep, line, skin, sheen }: { flesh: string; deep: string; line: string; skin: string; sheen: string }) => (context: CanvasRenderingContext2D, width: number, height: number) =>
-{
-    context.save();
-    context.beginPath();
-    context.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
-    context.clip();
-    const canvasGradient = context.createLinearGradient(0, 0, width, 0);
-    canvasGradient.addColorStop(0, deep);
-    canvasGradient.addColorStop(0.55, flesh);
-    canvasGradient.addColorStop(1, deep);
-    context.fillStyle = canvasGradient;
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = line;
-    context.lineWidth = 2.5;
-    context.lineCap = 'round';
-    const mid = width * 0.58;
-
-    drawFillStyle();
-
-    function drawFillStyle()
-    {
-        for (let y = -20; y < height + 40; y += 15)
-        {
-            context.beginPath();
-            context.moveTo(width * 0.22, y + 18);
-            context.quadraticCurveTo(mid - 14, y + 4, mid, y);
-            context.quadraticCurveTo(mid + 14, y + 6, width, y + 20);
-            context.stroke();
-        }
-
-        context.lineWidth = 1.5;
-        context.beginPath();
-        context.moveTo(mid, 0);
-        context.lineTo(mid, height);
-        context.stroke();
-        context.fillStyle = 'rgba(255,240,242,.85)';
-        context.fillRect(width * 0.17, 0, width * 0.05, height);
-        context.fillStyle = sheen;
-        context.fillRect(width * 0.14, 0, width * 0.035, height);
-        context.fillStyle = skin;
-        context.fillRect(0, 0, width * 0.145, height);
-        context.restore();
-    }
-};
-
-function asFillet(geo: BufferGeometry, radius = 0.19)
-{
-    const geometry2 = geo.clone();
-    const point     = geometry2.attributes.position;
-    const normal2   = geometry2.attributes.normal;
-
-    for (let i = 0; i < point.count; i++)
-    {
-        const x     = point.getX(i);
-        const width = 0.85 * (1 - 0.38 * Math.max(0, x / radius));
-        point.setXYZ(i, x * 1.12, point.getY(i), point.getZ(i) * width);
-        normal2.setXYZ(i, normal2.getX(i) / 1.12, normal2.getY(i), normal2.getZ(i) / width);
-    }
-
-    geometry2.normalizeNormals();
-
-    return geometry2;
-}
-
-const cured = oneSkin({ geo: asFillet(G.fillet), top: [1, 2], side: '#7A4626', width: 128, height: 128, draw: filletFace({ flesh: '#AE6A3E', deep: '#8A4E2C', line: 'rgba(242,214,178,.7)', skin: '#2B2622', sheen: '#8A7A6A' }) });
-
-const ROUND = quietly(() => ({
-    cured: cured.fit(asFillet(roundSlice({ radius: 0.19, height: 0.08, second: 0.022 }))),
-}));
 
 const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasRenderingContext2D, width: number, height: number) =>
 {
@@ -294,25 +224,14 @@ export function newBowl({ mush = false }: { mush?: boolean } = {})
     return pooled(labelCargo(mesh2, { kind: 'bowl', mush }));
 }
 
-const stemGeo   = new CylinderGeometry(0.035, 0.04, 0.08, 7);
-const bigCapGeo = new CylinderGeometry(0.04, 0.13, 0.07, 10);
-
 export const newReadyRice = () => pooled(labelCargo(shown(FOOD.riceBall), { kind: 'rrice' }));
 
 export function newCuredFish()
 {
-    const mesh2 = looks(mesh({ geo: cured.geo, material: cured.mat, x: 0, y: 0, z: 0, cast: true }), cured, { geo: ROUND.cured, mat: cured.mat });
-
-    return pooled(labelCargo(mesh2, { kind: 'cfish' }));
+    return pooled(labelCargo(looks(shown(FOOD.cured), FOOD.plainCured, FOOD.cured), { kind: 'cfish' }));
 }
 
-export function newMushroom()
-{
-    const mesh2 = mesh({ geo: stemGeo, material: 0xEDE2CC, x: 0, y: 0, z: 0, cast: true });
-    mesh2.add(mesh({ geo: bigCapGeo, material: 0x8C6542, x: 0, y: 0.06, z: 0 }));
-
-    return pooled(labelCargo(mesh2, { kind: 'mush' }));
-}
+export const newMushroom = () => pooled(labelCargo(shown(FOOD.mushroom), { kind: 'mush' }));
 
 export function newBill(value2: number)
 {

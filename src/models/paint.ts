@@ -1,4 +1,4 @@
-import type { Material, Object3D, Texture } from 'three';
+import { type Material, MeshPhongMaterial, type Object3D, type Texture } from 'three';
 import { type Finished, meshesOf, pictureOf } from '../models';
 import { blendK, onBlend, onSeason, season } from '../season';
 
@@ -55,6 +55,19 @@ function fadeBetween(material: Finished, pictureBefore: { value: Texture }, seas
     };
 
     material.customProgramCacheKey = () => 'followSeasons';
+}
+
+// A copy that keeps `share` of its shine, for something flat under a strong lamp, which would turn white all over.
+export function lessShiny(material: Finished, share: number)
+{
+    const copy = material.clone();
+
+    if (copy instanceof MeshPhongMaterial)
+    {
+        copy.specular.multiplyScalar(share);
+    }
+
+    return copy;
 }
 
 // Every material that fades with a building, and how solid each is when it's all there.

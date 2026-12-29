@@ -4,10 +4,11 @@ import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, S
 import { belowGround, crowdModel } from './characters';
 import { flatten, mama } from './family';
 import { ARENA, CRAFT, DOORS, LOO, RESTO, WING } from './layout';
+import { castNone, standing } from './models/places';
 import { canvasTex, FONT, G, MINCHO, mesh } from './render';
 import { bubble } from './speech';
 import { crowdStyle } from './wardrobe';
-import { BUILD_ROTATION_COUNT, BUILD_STEP_COUNT, BUILD_STEP_COUNT_2, LOOP, LX0, LX1, NOREN_OF_STEP_COUNT, ORDER, SEATS, SHOP_NOREN_OF_STEP_COUNT, add, ball, bowlModel, box, compute, cyl, gingham, lam, lantern, matrix, nabe, panelling, plane, resto, sag, sign, slats, stool, tapeMat, type Built, type Diner, wire } from './diningRoom';
+import { BUILD_ROTATION_COUNT, BUILD_STEP_COUNT_2, LOOP, LX0, LX1, NOREN_OF_STEP_COUNT, ORDER, SEATS, SHOP_NOREN_OF_STEP_COUNT, add, ball, bowlModel, box, compute, cyl, gingham, lam, lantern, matrix, nabe, panelling, plane, resto, sag, sign, slats, stool, tapeMat, type Built, type Diner, wire } from './diningRoom';
 import { buildLoo, buildRuin } from './diningFixtures';
 
 export function build(): Built
@@ -280,10 +281,7 @@ export function build(): Built
                     mesh2.rotation.set(0.5, 0, (i - 2) * 0.2);
                 }
 
-                for (let i = 0; i < BUILD_STEP_COUNT; i++)
-                {
-                    cyl({ object: still, material: matrix.bowl, x: LX0 + 0.45, y: kitShapes.h + 0.07 + i * 0.045, z: TILL.z, radius: 0.08 - i * 0.002, height: 0.05 });
-                }
+                base.add(castNone(standing('bowlStack', [{ x: LX0 + 0.45, y: CY + kitShapes.h + 0.04, z: TILL.z }])));
             }
 
             function finishTables()

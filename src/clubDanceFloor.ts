@@ -1,44 +1,8 @@
 import { CylinderGeometry, Group, TorusGeometry } from 'three';
 import { AUDIENCE, AUDIENCE_CHAIRS, CHAT, DANCE } from './ecs/cellarPlan';
-import { GROW } from './layout';
 import { G, mesh } from './render';
 import type { XZ } from './util';
-import { CELLAR_SCALE_COUNT, CY, IRON, STEEL_DARK, WOOD, add, box, glow, later, parts } from './cellarFloor';
-
-// ---------- the grow room: dark earth, damp walls, and glowing toadstools in the corners ----------
-later(() =>
-{
-    const SPORE = glow(0x9CE6C8, 0x2E9C7A);
-
-    for (const [x, z] of [[GROW.x0 + 0.4, GROW.z0 + 0.5], [GROW.x1 - 0.4, GROW.z0 + 0.5], [GROW.x1 - 0.4, GROW.z1 - 0.6], [GROW.x0 + 0.5, GROW.z1 - 2.2]])
-    {
-        for (let i = 0; i < CELLAR_SCALE_COUNT; i++)
-        {
-            const angle  = i * 1.7;
-            const radius = 0.15 + i * 0.07;
-            add(parts.grow, mesh({ geo: G.cyl, material: 0xE6DCC8, x: x + Math.cos(angle) * radius, y: CY + 0.08 + i * 0.03, z: z + Math.sin(angle) * radius })).scale.set(0.03, 0.16 + i * 0.05, 0.03);
-            add(parts.grow, mesh({ geo: G.sphere, material: SPORE, x: x + Math.cos(angle) * radius, y: CY + 0.18 + i * 0.06, z: z + Math.sin(angle) * radius })).scale.set(0.09, 0.05, 0.09);
-        }
-    }
-
-    const z = GROW.z0 + 0.15;
-
-    for (const x of [GROW.x0 + 1.2, GROW.x1 - 1.2])
-    {
-        add(parts.grow, mesh({ geo: G.cyl, material: STEEL_DARK, x, y: CY + 2.2, z })).scale.set(0.05, 3.7, 0.05);
-        add(parts.grow, mesh({ geo: G.cyl, material: STEEL_DARK, x, y: CY + 4.05, z: z - 0.25, cast: false })).rotation.x = Math.PI / 2;
-        parts.grow.children[parts.grow.children.length - 1].scale.set(0.05, 0.5, 0.05);
-
-        for (const y of [1.2, 2.4, 3.6])
-        {
-            add(parts.grow, mesh({ geo: G.cyl, material: IRON, x, y: CY + y, z, cast: false })).scale.set(0.075, 0.06, 0.075);
-        }
-
-        add(parts.grow, mesh({ geo: G.sphere, material: STEEL_DARK, x, y: CY + 4.05, z, cast: false })).scale.setScalar(0.07);
-        add(parts.grow, mesh({ geo: G.cyl, material: WOOD, x, y: CY + 0.13, z: z + 0.02, cast: true })).scale.set(0.16, 0.26, 0.16);
-        add(parts.grow, mesh({ geo: G.cyl, material: 0x3E5A66, x, y: CY + 0.255, z: z + 0.02, cast: false })).scale.set(0.14, 0.01, 0.14);
-    }
-});
+import { CY, add, box, glow } from './cellarFloor';
 
 export function buildDanceFloor({ ironTable, point, BRASS }: { ironTable: (at: XZ, radius2?: number, height?: number) => void; point: Group; BRASS: number })
 {
