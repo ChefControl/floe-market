@@ -222,7 +222,12 @@ On both settings, while the player's down there (levelCull.ts):
 - **The Undertow's figures cast their shadows only while they, or their shadow, could be on screen** (`castsWhenSeen`).
 - **`eachDrawing(f)`** runs `f` each time the cellar's drawn, whatever the game's doing (a scene, a menu): Low's lamps are set there.
 
-The fans cast their shadow from a copy of themselves snapped to a 4 cm grid (swarm.ts `withShadow`), and what isn't merged is looked at one frame in eight (batch.ts `TURNS`). The fans draw with their own copies of `peoplePaint` (fanPaths.ts `fanPaint`), one for the shirts coloured each and one for the rest: three.js keys a material's shader on whether what it draws is instanced or coloured each, so an instanced mesh sharing a material with plain meshes has the shader looked up again at every switch (50 times a frame in the cellar, when they shared one with the plain meshes). Give anything instanced a material of its own.
+The crowds down there are each a handful of drawings. What isn't merged is looked at one frame in eight (batch.ts `TURNS`).
+
+- **The fans** (src/swarm/) are twelve kinds (`kinds.ts`), half people and half sea creatures, each one instanced mesh with everything that kind wears. A corner's `hinge` says which arm or leg it's on, a fan's `limbs` how far each of the four is swung, and the graphics chip turns them, in the shadow's material as well (`paint.ts`). A corner's alpha says whether it's in the fan's own colour. Set `pose` and call `drawFan`: what hasn't changed isn't sent.
+- **The club's guests** (src/crowd/) are pieces of models hung on the bones of a `Hood` each, all of them in one `SkinnedMesh` for each material (`together.ts`). Not a `BatchedMesh`: that looks like one drawing, but the graphics chip still gets one for every piece.
+- **A copy in its own colour glows in that colour** with `tintGlow` (src/models/glow.ts). Otherwise a finish's own glow makes it pale.
+- **Give anything instanced a material of its own:** three.js keys a material's shader on whether what it draws is instanced or coloured each, so one shared with plain meshes has the shader looked up again at every switch.
 
 ### One level at a time
 

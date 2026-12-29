@@ -1,8 +1,7 @@
 import { cellarRules } from './cellarRules';
-import { BoxGeometry, type InstancedMesh, Mesh, type Object3D, type PointLight } from 'three';
+import { BoxGeometry, Mesh, type Object3D, type PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
-import { withPeople } from './peopleShapes';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
@@ -272,61 +271,25 @@ describe('stage 3, Low and High', () =>
         expect(casters()).toBe(onHigh);
         expect(hire.limbShadows).toBe(true);
         hire.removeFromParent();
-        await withPeople();
-        // a boss's crowd: their shadows from a plainer copy on High (after their own shape), none on Low
+        // a boss's crowd: every kind of fan casts his shadow on High, none on Low
         const { ringGong } = await cellarRules();
         ringGong();
         g.run(8);
-
-        const fans = () =>
-        {
-            const out: InstancedMesh[] = [];
-            render.scene.traverse(object =>
-            {
-                if ((object as InstancedMesh).isInstancedMesh && object.userData.casts !== undefined)
-                {
-                    out.push(object as InstancedMesh);
-                }
-            });
-
-            return out;
-        };
+        const { figuresNow } = await import('../src/swarm/figures');
+        const fans           = () => figuresNow().map(({ drawn }) => drawn);
 
         expect(fans().length).toBeGreaterThan(0);
-        const casting = fans().filter(instancedMesh => instancedMesh.userData.casts);
-        expect(casting.every(instancedMesh => instancedMesh.castShadow && instancedMesh.userData.shadowFrom === instancedMesh.geometry.drawRange.count)).toBe(true);
-        expect(casting.every(instancedMesh => instancedMesh.geometry.attributes.position.count > instancedMesh.userData.shadowFrom)).toBe(true);
-        // (the trim, the small things on them, never casts)
-        expect(fans().filter(instancedMesh => !instancedMesh.userData.casts).every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
-
-        const mats = (shirts: boolean) =>
-        {
-            const collectMap = () =>
-            {
-                const result = [];
-
-                for (const instancedMesh of fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts))
-                {
-                    result.push(instancedMesh.material);
-                }
-
-                return result;
-            };
-
-            return new Set(collectMap());
-        };
-
-        expect([mats(true).size, mats(false).size]).toEqual([1, 1]);
-        expect([...mats(true), ...mats(false)]).not.toContain(render.painted);
-        expect([...mats(true)][0]).not.toBe([...mats(false)][0]);
+        expect(fans().every(drawn => drawn.castShadow && drawn.parent === render.scene)).toBe(true);
+        // One paint for all of them, which nothing else wears: three.js would look its shader up again at every switch.
+        expect(new Set(fans().map(drawn => drawn.material)).size).toBe(1);
         graphics.choose('low');
         g.run(0.5);
-        expect(fans().every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
+        expect(fans().every(drawn => !drawn.castShadow)).toBe(true);
         // Potato looks the same to them as Low: nothing's made again between the two
         const onLow = fans();
         graphics.choose('potato');
         g.run(0.5);
-        expect(fans().length === onLow.length && fans().every((instancedMesh, i) => instancedMesh === onLow[i])).toBe(true);
+        expect(fans().length === onLow.length && fans().every((drawn, i) => drawn === onLow[i])).toBe(true);
     }, 30_000);
 
     it("doesn't sweep the small things' shadows on Potato, which casts none, and catches up on the change to Low", async () =>

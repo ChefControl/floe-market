@@ -7,12 +7,25 @@ import { player } from './player';
 import { camera, ctx2d, FONT, rr } from './render';
 import type { XZ } from './util';
 import { viewSize } from './viewSize';
-import { ARMS_THRESHOLD, CHARGE_BOUT2_T_THRESHOLD, LOOKS, OURS, PER, SWARM_FAN2_Y_THRESHOLD, TALK_FANS_SIZE_LIMIT, TALK_MOVES_LIMIT, UPD_SWARM_DISTANCE_THRESHOLD, UPD_SWARM_FAN2_PH_THRESHOLD, UPD_SWARM_FANS_SIZE_LIMIT, UPD_SWARM_LOOK_THRESHOLD, fanPathsState, makeLooks, setShadows } from './fanPaths';
+import { ARMS_THRESHOLD, CHARGE_BOUT2_T_THRESHOLD, OURS, SWARM_FAN2_Y_THRESHOLD, TALK_FANS_SIZE_LIMIT, TALK_MOVES_LIMIT, UPD_SWARM_DISTANCE_THRESHOLD, UPD_SWARM_FAN2_PH_THRESHOLD, UPD_SWARM_FANS_SIZE_LIMIT, UPD_SWARM_LOOK_THRESHOLD } from './fanPaths';
 
 export { MAX_FANS, BOSS_COLOR, OURS } from './fanPaths';
-import { HOME_PACE, LEAST_PX, LINES, ROUTES_A_FRAME, RUN, SAY_FOR, SIT_LEGS, SIT_RATE, bubbleAt, fans, limb, lineFor, m4, out, pos, rnd, rotation, route, scl, shot, speech, sync, turned, type Fan, up, wayLeft } from './fanSeats';
+import { HOME_PACE, LEAST_PX, LINES, ROUTES_A_FRAME, RUN, SAY_FOR, SIT_LEGS, SIT_RATE, bubbleAt, fans, lineFor, rnd, route, shot, speech, sync, turned, type Fan, wayLeft } from './fanSeats';
+import { castShadows, clearFigures, drawFan, makeFigures, pose, setShadows } from './swarm/figures';
 
 export { figures, shot } from './fanSeats';
+
+const ARM_LEFT      = 0;
+const ARM_RIGHT     = 1;
+const LEG_LEFT      = 2;
+const LEG_RIGHT     = 3;
+const ARMS_UP       = -2.7;
+const ARMS_WAVE     = 0.25;
+const WAVE_PACE     = 0.9;
+const WAVES_APART   = 1.3;
+const ARMS_ON_KNEES = -0.35;
+const ARM_STRIDE    = 0.5;
+const LEG_STRIDE    = 0.7;
 
 // Frame times while the swarm's big, to see whether it should drop its shadows.
 let slow              = 0;
@@ -40,15 +53,14 @@ export function updSwarm(dt: number)
     sync();
     const on = level.down;
 
-    if (on && fans.size && !fanPathsState.looks)
+    if (on && fans.size)
     {
-        makeLooks();
+        makeFigures();
     }
 
     const right = currentFight().rush;
 
-    const bout2  = currentFight().bout;
-    const counts = Array<number>(LOOKS).fill(0);
+    const bout2 = currentFight().bout;
 
     // (a boss's crowd floods in, and everyone hurries to their seats when the bout's about to start)
     const choosePace = () =>
@@ -73,6 +85,7 @@ export function updSwarm(dt: number)
     const ahead = bout2.phase === 'fight' ? bout2.tug >= 0 : bout2.win;
     let routes  = 0;
 
+    clearFigures();
     animateCrowd();
 
     advanceFans();
@@ -202,7 +215,7 @@ export function updSwarm(dt: number)
             let bounce = 0;
             let turn: number;
 
-            const makeActiveLooks = () =>
+            const chooseTurn = () =>
             {
                 if (moving)
                 {
@@ -223,129 +236,35 @@ export function updSwarm(dt: number)
                     turn = Math.atan2(at.x - fan2.x, at.z - fan2.z) + (look > UPD_SWARM_LOOK_THRESHOLD ? (look - 0.6) * 2.2 : 0) * (fan2.ph > UPD_SWARM_FAN2_PH_THRESHOLD ? 1 : -1);
                 }
 
-                const activeLooks = fanPathsState.looks;
-
-                return activeLooks;
+                return turn;
             };
 
-            const activeLooks = makeActiveLooks();
+            pose.turn = chooseTurn();
 
-            if (!activeLooks || shot.hide?.(fan2.x, fan2.z))
+            if (!on || shot.hide?.(fan2.x, fan2.z))
             {
                 continue;
             }
 
             const arms = cheer || (!fan2.seat && right && Math.sin(currentFight().t * 0.8 + fan2.ph * 4) > ARMS_THRESHOLD);
-            // a look with room for them (a crowd's looks are uneven, so one can fill up)
-            let look2 = fan2.look;
+            rest(fan2, bounce);
 
-            const advanceUpdSwarm = () =>
+            if (moving)
             {
-                for (let index2 = 0; index2 < LOOKS && counts[look2] >= PER; index2++)
-                {
-                    look2 = (look2 + 1) % LOOKS;
-                }
-            };
-
-            advanceUpdSwarm();
-
-            if (counts[look2] >= PER)
-            {
-                continue;
+                stride(fan2);
             }
 
-            const animateFan = () =>
+            if (arms)
             {
+                wave(fan2);
+            }
 
-                const look3   = activeLooks[look2];
-                const j       = counts[look2]++;
-                const height2 = look3.height;
-                // (sat down, the hips come down onto the seat)
-                pos.set(fan2.x, CY + fan2.y + bounce - 0.3 * height2 * fan2.sit + 0.02 * fan2.sit, fan2.z);
-                rotation.setFromAxisAngle(up, turn);
-                m4.compose(pos, rotation, scl.setScalar(height2));
-
-                const advanceSwing = () =>
-                {
-                    for (const piece of look3.parts.body)
-                    {
-                        piece.im.setMatrixAt(j, m4);
-
-                        if (piece.shirt)
-                        {
-                            piece.im.setColorAt(j, fan2.c);
-                        }
-                    }
-
-                    const swing = Math.sin(fan2.step);
-
-                    for (let side = 0; side < 2; side++)
-                    {
-                        const scale2 = side ? 1 : -1;
-
-                        // arms: swinging with the stride, up in the air cheering (waving), or on the knees sat down
-                        const chooseFirst2 = () =>
-                        {
-                            if (arms)
-                            {
-                                return -2.7 + Math.sin(currentFight().t * fan2.beat * 0.9 + fan2.ph + side * 1.3) * 0.25;
-                            }
-
-                            if (moving)
-                            {
-                                return -scale2 * swing * 0.5;
-                            }
-
-                            return -0.35 * fan2.sit;
-                        };
-
-                        const first2 = chooseFirst2();
-                        out.multiplyMatrices(m4, limb.makeRotationX(first2).setPosition(look3.armAt[side]));
-
-                        const arm = look3.parts.arm[side].im;
-                        arm.setMatrixAt(j, out);
-                        arm.setColorAt(j, fan2.c);
-
-                        const left = moving ? scale2 * swing * 0.7 : SIT_LEGS * fan2.sit;
-                        out.multiplyMatrices(m4, limb.makeRotationX(left).setPosition(look3.legAt[side]));
-
-                        for (const piece3 of look3.parts.leg)
-                        {
-                            piece3.im.setMatrixAt(j * 2 + side, out);
-
-                            if (piece3.shirt)
-                            {
-                                piece3.im.setColorAt(j * 2 + side, fan2.c);
-                            }
-                        }
-                    }
-                };
-
-                advanceSwing();
-            };
-
-            animateFan();
+            drawFan(fan2.look);
         }
     }
 
     function advanceFans()
     {
-        fanPathsState.looks?.forEach((look4, index3) =>
-        {
-            for (const [part, count2] of [['body', 1], ['arm', 1], ['leg', 2]] as const)
-            {
-                for (const piece4 of look4.parts[part])
-                {
-                    piece4.im.count = on ? counts[index3] * count2 : 0;
-                    piece4.im.instanceMatrix.needsUpdate = true;
-
-                    if (piece4.im.instanceColor)
-                    {
-                        piece4.im.instanceColor.needsUpdate = true;
-                    }
-                }
-            }
-        });
         talk(dt);
 
         // the shadow fallback: a big swarm on a slow device stops casting shadows (and casts them again once it's gone)
@@ -353,17 +272,46 @@ export function updSwarm(dt: number)
         {
             slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * 0.5);
 
-            if (slow > 2 && fanPathsState.shadows)
+            if (slow > 2 && castShadows())
             {
                 setShadows(false);
             }
         }
-        else if (!fans.size && !fanPathsState.shadows)
+        else if (!fans.size && !castShadows())
         {
             slow = 0;
             setShadows(true);
         }
     }
+}
+
+function rest({ x, y, z, sit, c: colour }: Fan, bounce: number)
+{
+    pose.x = x;
+    pose.y = y + bounce;
+    pose.z = z;
+    pose.sit = sit;
+    colour.toArray(pose.colour);
+    pose.limbs[ARM_LEFT] = pose.limbs[ARM_RIGHT] = ARMS_ON_KNEES * sit;
+    pose.limbs[LEG_LEFT] = pose.limbs[LEG_RIGHT] = SIT_LEGS * sit;
+}
+
+function stride({ step }: Fan)
+{
+    const swing = Math.sin(step);
+
+    pose.limbs[ARM_LEFT] = swing * ARM_STRIDE;
+    pose.limbs[ARM_RIGHT] = -swing * ARM_STRIDE;
+    pose.limbs[LEG_LEFT] = -swing * LEG_STRIDE;
+    pose.limbs[LEG_RIGHT] = swing * LEG_STRIDE;
+}
+
+function wave({ beat, ph }: Fan)
+{
+    const swing = currentFight().t * beat * WAVE_PACE + ph;
+
+    pose.limbs[ARM_LEFT] = ARMS_UP + Math.sin(swing) * ARMS_WAVE;
+    pose.limbs[ARM_RIGHT] = ARMS_UP + Math.sin(swing + WAVES_APART) * ARMS_WAVE;
 }
 
 export interface Speech { s: Sprite; c: HTMLCanvasElement; tex: CanvasTexture; fan: Fan | null; t: number; text: string }
@@ -558,7 +506,7 @@ export const swarm = () =>
     const all = [...fans.values()].filter(fan2 => !fan2.out);
     const sat = all.filter(fan2 => fan2.seat && fan2.routed && !fan2.way.length);
 
-    return { n: all.length, ours: all.filter(fan2 => fan2.c === OURS).length, seated: sat.length, benched: sat.filter(fan2 => fan2.y > SWARM_FAN2_Y_THRESHOLD).length, shadows: fanPathsState.shadows };
+    return { n: all.length, ours: all.filter(fan2 => fan2.c === OURS).length, seated: sat.length, benched: sat.filter(fan2 => fan2.y > SWARM_FAN2_Y_THRESHOLD).length, shadows: castShadows() };
 };
 
 export const inHall      = () => fans.size;
