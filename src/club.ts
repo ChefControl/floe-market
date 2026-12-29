@@ -253,7 +253,7 @@ export function updClub(dt: number)
     {
         const factor = Math.min(1, tables.pour.t / SLIDE_S);
         const entry  = 1 - (1 - factor) ** 3;
-        glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * entry, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * entry);
+        glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * entry, glass.position.y, DEN_BAR.front - 0.2 + 0.08 * entry);
     }
 
     // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)

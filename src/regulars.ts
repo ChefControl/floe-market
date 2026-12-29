@@ -4,6 +4,8 @@ import { CY } from './cellar';
 import { BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './ecs/cellarPlan';
 import { angler } from './angler';
 import { flatten, Hood, settle } from './family';
+import { quietly } from './kit';
+import { meshesOf, pieceOf } from './models';
 import { G, mesh } from './render';
 
 const SQUID_SCALE_COUNT      = 6;
@@ -607,9 +609,15 @@ const bubbles = Array.from({ length: 4 }, (_, i) =>
     return second;
 });
 
-export const glass = mesh({ geo: new CylinderGeometry(0.04, 0.035, 0.11, 10), material: glowing(0xFFC86A, 0x7A4010, 0.85), x: 0, y: 0, z: 0 });
+export const glass = quietly(() => pieceOf('clubDrinks', 'barGlass'));
+
+for (const piece of meshesOf(glass))
+{
+    piece.castShadow = false;
+}
+
 glass.visible = false;
-glass.position.set(BARMAN.x, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2);
+glass.position.set(BARMAN.x, CY + DEN_BAR.h + 0.005, DEN_BAR.front - 0.2);
 
 export const regulars: Record<Exclude<Regular, 'velvet'>, Hood> = { al: al.g, gus, coat, doc, inky: inky.g };
 export const regularParts: Object3D[]                           = [al.g, gus, coat, doc, velvet.g, flask, glass, inky.g, swivel];

@@ -1,4 +1,5 @@
 import { type Material, MeshDepthMaterial, type MeshLambertMaterial, type WebGLProgramParametersWithUniforms } from 'three';
+import { tintGlow } from '../models/glow';
 
 // A corner's `hinge` is the limb it's on (0 is the body) and how high that limb hangs. `limbs` is how far each of the fan's four is swung.
 const TURN = `
@@ -35,12 +36,6 @@ vColor = vec4( color.rgb, 1.0 );
 #endif
 `;
 
-// Cloth glows a little by itself: in its own colour, or a crowd's coats turn pale.
-const GLOW = `
-#include <emissivemap_fragment>
-totalEmissiveRadiance *= vColor.rgb;
-`;
-
 export function fanPaint(cloth: Material)
 {
     const paint = cloth.clone() as MeshLambertMaterial;
@@ -50,7 +45,7 @@ export function fanPaint(cloth: Material)
     {
         turnLimbs(shader);
         shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', COLOUR);
-        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', GLOW);
+        tintGlow(shader);
     };
 
     paint.customProgramCacheKey = () => 'fan';
