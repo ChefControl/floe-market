@@ -1,44 +1,21 @@
-import { CatmullRomCurve3, DoubleSide, Group, type Material, Matrix4, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, Group, type Material, Matrix4, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellar, CY, type Place } from './cellar';
+import { hooksAlong } from './cellarWalls/lanterns';
 import { apart, dice, K } from './kit';
 import { ARENA } from './layout';
 import { canvasTex, type CanvasTex, type Draw, MINCHO, mesh } from './render';
 
-const TIN_STEP_COUNT                  = 26;
-const SAWDUST_STEP_COUNT              = 700;
-export const PALLET_BUILD_COUNT       = 5;
-export const BUILD_BOWLS_BUILD_COUNT  = 3;
-export const STRINGS_STEP_COUNT       = 10;
-export const BUILD_BOWLS_SECOND_COUNT = 4;
-export const ALONG_X_THRESHOLD        = 0.1;
-export const BUILD_BOWLS_LIT_COUNT    = 3;
-export const BUILD_BOWLS_FINS_COUNT   = 14;
-export const UNIFORM_COUNT            = 6;
-export const BANDCOLLAR_COUNT         = 8;
-export const UNIFORM_COUNT_2          = 8;
-export const DRESSED_AT_COUNT         = 6;
-export const DRESSED_AT_COUNT_2       = 8;
-export const cellarLooks              = apart(() => new Group(), dice(0x100C4));
+const SAWDUST_STEP_COUNT        = 700;
+export const UNIFORM_COUNT      = 6;
+export const BANDCOLLAR_COUNT   = 8;
+export const UNIFORM_COUNT_2    = 8;
+export const DRESSED_AT_COUNT   = 6;
+export const DRESSED_AT_COUNT_2 = 8;
+export const cellarLooks        = apart(() => new Group(), dice(0x100C4));
 cellar.add(cellarLooks);
 export const compute = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const glow    = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
-
-function tiles(px: number, draw: Draw)
-{
-    let canvasTex2: CanvasTex | null = null;
-
-    return (width: number, height: number) =>
-    {
-        canvasTex2 ??= canvasTex(px, px, draw);
-        const tex = canvasTex2.tex.clone();
-        tex.wrapS = tex.wrapT = 1000;
-        tex.repeat.set(width, height);
-        tex.needsUpdate = true; // RepeatWrapping
-
-        return tex;
-    };
-}
 
 // The same number for the same i, between 0 and 1 (never the game's luck).
 export const hash = (i: number) =>
@@ -157,38 +134,6 @@ export const sag = ({ vector, second, drop, count }: { vector: Vector3; second: 
     return vector2;
 });
 export const wire = ({ object, pts, radius, color: color2 }: { object: Object3D; pts: Vector3[]; radius: number; color: number }) => add(object, mesh({ geo: new TubeGeometry(new CatmullRomCurve3(pts), pts.length * 2, radius, 4), material: color2 }));
-const tin         = (base: string, rust: string) => tiles(128, (context, width, height) =>
-{
-    context.fillStyle = base;
-    context.fillRect(0, 0, width, height);
-
-    for (let x = 0; x < width; x += 8)
-    {
-        context.fillStyle = 'rgba(255,255,255,.14)';
-        context.fillRect(x, 0, 3, height);
-        context.fillStyle = 'rgba(0,0,0,.18)';
-        context.fillRect(x + 5, 0, 2, height);
-    }
-
-    for (let i = 0; i < TIN_STEP_COUNT; i++)
-    {
-        context.fillStyle = rust;
-        context.globalAlpha = 0.25 + hash(i) * 0.45;
-        context.beginPath();
-        context.ellipse(hash(i + 50) * width, hash(i + 90) * height, 3 + hash(i + 7) * 10, 6 + hash(i + 3) * 22, 0, 0, Math.PI * 2);
-        context.fill();
-    }
-
-    context.globalAlpha = 1;
-    context.fillStyle = '#2E2A26';
-
-    for (let x = 6; x < width; x += 20)
-    {
-        context.fillRect(x, 4, 3, 3);
-        context.fillRect(x, height - 7, 3, 3);
-    }
-});
-export const TIN = [tin('#8A9096', '#8E4A22'), tin('#9A7A5E', '#6E3416')];
 
 let sawdustTex: CanvasTex | null = null;
 
@@ -220,51 +165,11 @@ export const banner = (field: string, band: string, ink: string) => canvasTex(64
 });
 export const board = (width: number, height: number, draw: Draw) => new MeshLambertMaterial({ map: canvasTex(width, height, draw).tex });
 
-function crest({ context, x, y, radius, ink }: { context: CanvasRenderingContext2D; x: number; y: number; radius: number; ink: string })
-{
-    context.strokeStyle = ink;
-    context.fillStyle = ink;
-    context.lineWidth = radius * 0.12;
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.stroke();
-    context.beginPath();
-    context.ellipse(x - radius * 0.08, y, radius * 0.5, radius * 0.4, 0, 0, Math.PI * 2);
-    context.fill();
-    context.beginPath();
-    context.moveTo(x + radius * 0.35, y);
-    context.lineTo(x + radius * 0.72, y - radius * 0.3);
-    context.lineTo(x + radius * 0.72, y + radius * 0.3);
-    context.fill();
-}
-
-let indigoCloth: MeshLambertMaterial | null = null;
-
-export const crestCloth = () => (indigoCloth ??= new MeshLambertMaterial({
-    side: DoubleSide,
-    map:  canvasTex(128, 160, (context, width, height) =>
-    {
-        context.fillStyle = '#26345E';
-        context.fillRect(0, 0, width, height);
-        context.fillStyle = 'rgba(255,255,255,.06)';
-
-        for (let y = 0; y < height; y += 6)
-        {
-            context.fillRect(0, y, width, 1);
-        }
-
-        crest({ context, x: width / 2, y: height * 0.5, radius: width * 0.3, ink: '#F4F1EA' });
-    }).tex,
-}));
-
 // ---------- Fix up the arena ----------
 export const onBack = ({ side, first2, y, out }: { side: 'n' | 'w'; first2: number; y: number; out: number }): [number, number, number, number] =>
     side === 'n' ? [first2, CY + y, ARENA.z0 - 0.135 + out, 0] : [ARENA.x0 - 0.135 + out, CY + y, first2, Math.PI / 2];
 
-export const LANTERNS = {
-    n: Array.from({ length: Math.floor((ARENA.x1 - 1 - ARENA.x0 - 1.5) / 2.4) + 1 }, (_, i) => ARENA.x0 + 1.5 + i * 2.4),
-    w: Array.from({ length: Math.floor((ARENA.z1 - 1 - ARENA.z0 - 1.5) / 2.4) + 1 }, (_, i) => ARENA.z0 + 1.5 + i * 2.4),
-};
+export const LANTERNS = { n: hooksAlong(ARENA.x0, ARENA.x1), w: hooksAlong(ARENA.z0, ARENA.z1) };
 
 export const BANNERS: { side: 'n' | 'w'; a: number }[] = [
     ...[-10.75, -8.4, -3.45, -1.2, 1.2, 3.1].map(first2 => ({ side: 'n' as const, a: first2 })),

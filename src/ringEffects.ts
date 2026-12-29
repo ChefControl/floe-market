@@ -384,13 +384,14 @@ export function warmUp(time: number): At
     return { ...WARM_UP, yaw: 0, p: point, air: 0 };
 }
 
-const TEPPO_SLAP = pose({ bend: 0.25, l0x: 0.3, l0z: 0.35, l0k: 0.45, l1x: -0.2, l1z: 0.3, l1k: 0.15, head: -0.2 });
+const TEPPO_REACH = 1;
+const TEPPO_SLAP  = pose({ bend: 0.25, a0z: -0.55, a1z: -0.55, l0x: 0.3, l0z: 0.35, l0k: 0.45, l1x: -0.2, l1z: 0.3, l1k: 0.15, head: -0.2 });
 
 export function spar(dt: number)
 {
     // (off to the ring for his practice fight)
     partner.visible = !sparring();
-    partner.position.set(TEPPO.x - 0.75, CY, TEPPO.z);
+    partner.position.set(TEPPO.x - TEPPO_REACH, CY, TEPPO.z);
     partner.rotation.y = Math.PI / 2;
     const sine = Math.sin(currentFight().t * 5);
     partner.apply({ ...TEPPO_SLAP, a0x: 1.45 - Math.max(0, sine) * 0.5, a0e: 0.2 + Math.max(0, sine) * 0.9, a1x: 1.45 - Math.max(0, -sine) * 0.5, a1e: 0.2 + Math.max(0, -sine) * 0.9 }, dt);

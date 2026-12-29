@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import type { Object3D } from 'three';
 import { CY } from '../cellar';
 import { withoutShadow } from '../cellarWalls/pieces';
 import { STOOLS, TABLE_SEAT, TABLES } from '../ecs/cellarPlan';
@@ -38,7 +38,7 @@ export const crateTables = () => joinedPieces(() => CRATE_TABLES.flatMap(table =
 
 export const tableCloths = () => withoutShadow(piecesAt(TABLE_CLOTH, TABLES.map(table => onFloor(table))));
 
-export function meals(newBowl: () => Group)
+export function meals(newBowl: () => Object3D)
 {
     const group = quietly(() => still(TABLES.map(potOn)));
 

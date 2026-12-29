@@ -74,7 +74,7 @@ The dock and what's on it, the people, the street with her house and the village
 - `followSeasons(material, name)` (`src/models/paint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
 - Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/ground/paint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/ground/roadPieces.ts`) for the road.
 - Pines come from `pineAt` (`src/woods/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
-- Words are never part of a model. The game writes them on top (`src/dock/signs.ts`, `src/casino/ship.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
+- Words are never part of a model. The game writes them on top (`src/dock/signs.ts`, `src/casino/ship.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part. `written(part, picture, cells)` (`src/models/words.ts`) puts them on the flat part itself, one word or several from the same picture.
 - Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/madeUpModels.ts` makes stand-ins for what does need testing.
 
 ### Luck

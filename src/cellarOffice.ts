@@ -1,5 +1,5 @@
 import { DAIS, DRUMS as DRUM_SPOTS } from './ecs/cellarFurniture';
-import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PointLight, type Side as Facing } from 'three';
+import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PointLight, type Side as Facing } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
 import { Fugu } from './fugu';
@@ -7,14 +7,14 @@ import { apart, dice, quietly } from './kit';
 import { ARENA, DEN, GROW, PREP, RESTO } from './layout';
 import { standing } from './models/places';
 import { copyGeo, mesh, paint, scene } from './render';
-import { BEAM_R, CY, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, RING, SHOW_VENUE_TIME_LIMIT, WOOD_DARK, add, box, cellar, compute, later, log, parts } from './cellarFloor';
+import { BEAM_R, CY, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, RING, SHOW_VENUE_TIME_LIMIT, add, cellar, compute, later, parts } from './cellarFloor';
 import { tankFish } from './cellarOffice/fish';
 import { officeFurniture } from './cellarOffice/furniture';
 
 // ---------- the teppo post, where the sparring partner slaps ----------
 later(() =>
 {
-    log({ parent: cellar, color: 0x7A5236, x: TEPPO.x, y: CY + 1.3, z: TEPPO.z, radius: 2.2, height: 2.6 });
+    cellar.add(standing('teppoPost', [{ x: TEPPO.x, y: CY, z: TEPPO.z }]));
 });
 export { swimTank, tankFish } from './cellarOffice/fish';
 
@@ -38,20 +38,7 @@ later(() =>
 export const DRUMS = DRUM_SPOTS.map(({ x, z }) => compute(x, CY, z));
 later(() =>
 {
-    for (const at of DRUMS)
-    {
-        const group = add(parts.drums, new Group());
-        group.position.set(at.x, CY, at.z);
-        const mesh2 = add(group, mesh({ geo: new CylinderGeometry(0.42, 0.42, 0.55, 16), material: 0x7A3B2E, x: 0, y: 0.75, z: 0, cast: true }));
-        mesh2.rotation.z = Math.PI / 2;
-
-        for (const scale2 of [-1, 1])
-        {
-            add(group, mesh({ geo: new CylinderGeometry(0.43, 0.43, 0.02, 16), material: 0xF2E6CC, x: scale2 * 0.28, y: 0.75, z: 0 })).rotation.z = Math.PI / 2;
-        }
-
-        box({ parent: group, color: WOOD_DARK, x: 0, y: 0.3, z: 0, sx: 0.5, sy: 0.6, sz: 0.5 });
-    }
+    parts.drums.add(standing('ringDrum', DRUMS));
 });
 
 export function showVenue(time: number)

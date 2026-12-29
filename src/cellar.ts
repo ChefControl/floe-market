@@ -12,9 +12,14 @@ import './cellarStand';
 
 export { PIT_STEPS, type Place, places } from './cellarStand';
 import './cellarGate';
+import './soupBar';
 
-export { placeBuilt, barFrame, drawBarFlap } from './cellarGate';
-export { gongDisc, gongMaterial, potStew, potMesh, bowlTable } from './cellarHearth';
+export { placeBuilt } from './cellarGate';
+export { barFrame, drawBarFlap } from './soupBar';
+import './chipPiles/cashier';
+
+export { gongDisc, gongMaterial } from './gong/model';
+export { potStew, potMesh, bowlTable } from './cellarHearth';
 import './cellarMachines';
 import './cellarShop';
 import './clubDanceFloor';

@@ -1,13 +1,14 @@
 import { BufferGeometry, Mesh, Vector3 } from 'three';
-import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
+import { CLUB_WAY } from './ecs/cellarPlan';
 import { ARENA, CARDS, CRAFT, DEN, GROW, KITCHEN, LANDING, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, VIP, WING } from './layout';
-import { CY, WOOD_DARK, add, box, cellar, floor, later, parts, type Rect } from './cellarFloor';
-import { FRAME_H, TALL, WALL, denWall, lantern, line, reach, stands, stoneWall, tallWall, wall } from './cellarWalls';
+import { CY, add, box, cellar, floor, later, parts, type Rect } from './cellarFloor';
+import { TALL, WALL, denWall, line, reach, stands, stoneWall, tallWall, wall } from './cellarWalls';
 import { raiseFrames } from './cellarWalls/frames';
 import { openGate } from './cellarWalls/gate';
 import { lowWall, raiseLowWalls } from './cellarWalls/low';
 import { officeWall } from './cellarWalls/office';
 import { withoutShadow } from './cellarWalls/pieces';
+import { digTunnels } from './cellarWalls/tunnels';
 import { beamSpots } from './cellarWalls/timber';
 import { standing } from './models/places';
 
@@ -134,34 +135,7 @@ later(() =>
 
         add(cellar, withoutShadow(standing('ceilingBeam', beamSpots())));
 
-        for (const time2 of TUNNELS)
-        {
-            const west = time2.side === 'w';
-            const edge = west ? ARENA.x0 : ARENA.z0;
-
-            const put = ({ object, y, first2, so, sy, sa, color: color2, cast = false }: { object: number; y: number; first2: number; so: number; sy: number; sa: number; color: number; cast?: boolean }) =>
-                west ? box({ parent: cellar, color: color2, x: edge - object, y: CY + y, z: first2, sx: so, sy, sz: sa, cast }) : box({ parent: cellar, color: color2, x: first2, y: CY + y, z: edge - object, sx: sa, sy, sz: so, cast });
-            const distance2 = TUNNEL_D;
-            const winner    = TUNNEL_W;
-            put({ object: distance2 / 2, y: 0.01, first2: time2.at, so: distance2, sy: 0.02, sa: winner + 0.4, color: 0x2A1A12 });
-
-            for (const scale2 of [-1, 1])
-            {
-                put({ object: distance2 / 2 + 0.1, y: 1.3, first2: time2.at + scale2 * (winner / 2 + 0.15), so: distance2, sy: 2.6, sa: 0.3, color: 0x2A201A });
-            }
-
-            put({ object: distance2 + 0.1, y: 1.3, first2: time2.at, so: 0.2, sy: 2.6, sa: winner + 0.6, color: 0x2A201A });
-            put({ object: distance2 / 2 + 0.15, y: 2.7, first2: time2.at, so: distance2 + 0.1, sy: 0.2, sa: winner + 0.6, color: 0x2A201A });
-            put({ object: 0.7, y: (FRAME_H + TALL - 0.2) / 2, first2: time2.at, so: 1.2, sy: TALL - 0.2 - FRAME_H, sa: winner + 0.1, color: 0x2A201A });
-
-            for (const scale3 of [-1, 1])
-            {
-                put({ object: 0.05, y: FRAME_H / 2, first2: time2.at + scale3 * (winner / 2 + 0.05), so: 0.16, sy: FRAME_H, sa: 0.16, color: WOOD_DARK, cast: true });
-            }
-
-            put({ object: 0.05, y: FRAME_H, first2: time2.at, so: 0.2, sy: 0.2, sa: winner + 0.4, color: WOOD_DARK, cast: true });
-            west ? lantern({ parent: cellar, x: edge + 0.2, y: CY + 2.75, z: time2.at, red: true }) : lantern({ parent: cellar, x: time2.at, y: CY + 2.75, z: edge + 0.2, red: true });
-        }
+        digTunnels();
     }
 });
 export const GROUND = { cut: WALL + 0.06, bank: TALL - 0.02 };

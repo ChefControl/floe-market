@@ -1,17 +1,20 @@
-import { CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TubeGeometry, Vector3 } from 'three';
 import { cellar, CY } from './cellar';
 import { MAMA_COUNTER as kitShapes, RISE, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import type { Person } from './characters';
 import type { Hood } from './family';
+import { FOOD } from './items/food';
 import { apart, dice } from './kit';
+import { pooled } from './pooled';
 import { canvasTex, G, mesh } from './render';
 import { bubble } from './speech';
 import type { Ruin } from './resto';
 import type { Front } from './dining/counter';
+import { LANTERNS } from './diningRoom/lanterns';
+
+export { lantern } from './diningRoom/lanterns';
 
 const PANELLING_STEP_COUNT                       = 18;
-export const NOREN_OF_STEP_COUNT                 = 6;
-export const SHOP_NOREN_OF_STEP_COUNT            = 7;
 export const BUILD_STEP_COUNT_2                  = 12;
 export const WEB_ANGLE_LIMIT                     = 8;
 export const WEB_FIRST_LIMIT                     = 8;
@@ -99,18 +102,6 @@ export function repeat(px: number, draw: (context: CanvasRenderingContext2D, wid
     };
 }
 
-export function lantern({ object, material: material2, x, y, z, cord = 0.4 }: { object: Object3D; material: Material; x: number; y: number; z: number; cord?: number })
-{
-    ball({ object, material: material2, x, y, z, sx: 0.15, sy: 0.2, sz: 0.15 });
-
-    for (const scale2 of [-1, 1])
-    {
-        cyl({ object, material: 0x1B1A1E, x, y: y + scale2 * 0.19, z, radius: 0.07, height: 0.035, cast: false });
-    }
-
-    cyl({ object, material: 0x1B1A1E, x, y: y + 0.2 + cord / 2, z, radius: 0.008, height: cord, cast: false });
-}
-
 export const sag = ({ vector, second, drop, count }: { vector: Vector3; second: Vector3; drop: number; count: number }) => Array.from({ length: count + 1 }, (_, i) =>
 {
     const time    = i / count;
@@ -124,8 +115,8 @@ export const wire = ({ object, pts, radius, color: color2 }: { object: Object3D;
 // ---------- what it's made of ----------
 export const matrix = {
     woodDark: lam(0x4A2C1E), stew:     lam(0xC9803A), tofu:     lam(0xF4F0E6), cabbage:  lam(0x7FB850), bowl:     lam(0xEDE6D8),
-    paper:    new MeshLambertMaterial({ color: 0xFFF1D6, emissive: 0xFFC46A, emissiveIntensity: 0.9 }),
-    red:      new MeshLambertMaterial({ color: 0xE0392B, emissive: 0xB0250F }),
+    paper:    LANTERNS.paper,
+    red:      LANTERNS.red,
 };
 
 export const panelling = repeat(128, (context, width, height) =>
@@ -144,22 +135,8 @@ export const panelling = repeat(128, (context, width, height) =>
     context.strokeRect(12, 14, width - 24, height - 28);
 });
 
-export function bowlModel()
-{
-    const group = new Group();
-    const plate = add(group, mesh({ geo: G.cyl, material: matrix.bowl, x: 0, y: 0.008, z: 0 }));
-    plate.scale.set(0.1, 0.016, 0.1);
-    const second = add(group, mesh({ geo: new CylinderGeometry(0.08, 0.05, 0.07, 12), material: matrix.bowl, x: 0, y: 0.05, z: 0, cast: true }));
-    second.castShadow = true;
-    const mesh2 = add(group, mesh({ geo: G.cyl, material: matrix.stew, x: 0, y: 0.083, z: 0 }));
-    mesh2.scale.set(0.07, 0.005, 0.07);
-    const tofu = add(group, mesh({ geo: G.box, material: matrix.tofu, x: 0.02, y: 0.088, z: 0.01 }));
-    tofu.scale.set(0.035, 0.02, 0.035);
-    const leaf = add(group, mesh({ geo: G.box, material: matrix.cabbage, x: -0.025, y: 0.088, z: -0.01 }));
-    leaf.scale.set(0.04, 0.012, 0.03);
-
-    return group;
-}
+// Drawn all in one go, on the belt and on the tables.
+export const bowlModel = () => pooled(mesh({ geo: FOOD.mamaBowl.geo, material: FOOD.mamaBowl.mat, cast: true }));
 
 const TOP        = kitShapes.h + 0.065;
 export const LX0 = kitShapes.x0 + 0.2;
@@ -220,11 +197,11 @@ export const ORDER = [1, 3, 5, 6, 0, 2, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 
 export interface Diner { p: Person; seat: Seat; eat: number; t: number }
 
 export interface Built {
-    diners: Diner[]; mama: Hood; bowls: { o: Group; d: number }[]; looks: Group[];
+    diners: Diner[]; mama: Hood; bowls: { o: Object3D; d: number }[]; looks: Group[];
     plain: Front;
     stallB: Group; tapeWhole: Object3D; tapeTorn: Object3D; bulb: Mesh; bulbOn: Material; bulbOff: Material; leak: Mesh;
 
-    tables: { proper: Group; others: Group; meals: Group }; stools: Group; noren: Mesh; norens: Material[]; shopNoren: Mesh; shopNorens: Material[]; ruin: Ruin;
+    tables: { proper: Group; others: Group; meals: Group }; stools: Group; norens: Object3D[]; shopNorens: Object3D[]; ruin: Ruin;
     says: ReturnType<typeof bubble>; opened: boolean;
 
     middle: Object3D;

@@ -1,12 +1,13 @@
 import { type BufferGeometry, Group, type Material, type Mesh, type Object3D } from 'three';
 import { dice, quietly } from '../kit';
-import { copyIn, copyOf, joined, partOf } from '../models';
+import { copyIn, copyOf, joined, partOf, pieceOf } from '../models';
 
 export interface Look { geo: BufferGeometry; mat: Material }
 
 const BESIDE                 = 0.05;
 const HALF_RICE_BALL         = 0.045;
 const HALF_FILLET            = 0.04;
+const HALF_BOWL              = 0.05;
 export const MUSHROOM_MIDDLE = 0.04;
 
 export const FOOD = quietly(() => ({
@@ -22,6 +23,11 @@ export const FOOD = quietly(() => ({
     mushroom:   lowered(partIn(copyOf('mushroom'), 'body'), MUSHROOM_MIDDLE),
     sack:       partIn(copyOf('riceSack'), 'body'),
     plainSack:  partIn(copyOf('riceSack'), 'low'),
+    fishBowl:   bowl('fishBowl'),
+    mushBowl:   bowl('mushBowl'),
+    mamaBowl:   together([pieceOf('stewBowl', 'mamaBowl')]),
+    pinkChip:   partIn(copyOf('fuguChipPile'), 'body'),
+    goldChip:   partIn(copyIn('fuguChipPile', 'gold'), 'body'),
 }), dice(0xF00D));
 
 function partIn(model: Object3D, part: string)
@@ -59,4 +65,12 @@ function threePieces()
 function lowered({ geo, mat }: Look, by: number): Look
 {
     return { geo: geo.translate(0, -by, 0), mat };
+}
+
+// (stacked and carried by its middle too)
+function bowl(part: string)
+{
+    const { geo, mat } = together([pieceOf('stewBowl', part)]);
+
+    return { geo: geo.translate(0, -HALF_BOWL, 0), mat };
 }

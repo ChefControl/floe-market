@@ -3,13 +3,14 @@ import { CY, WALL } from './cellar';
 import { contactShadows } from './contact';
 import { RESTO, WING } from './layout';
 import { canvasTex } from './render';
-import { WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, cyl } from './diningRoom';
+import { WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add } from './diningRoom';
 import { restroomSigns } from './dining/signs';
 import type { Ruin } from './resto';
 import { counterSheet } from './dining/counter';
 import { CRATE_TABLES, crateTables } from './dining/hall';
 import { restroom } from './dining/restroom';
 import { clearedUp, mendedParts, underStacks, underWreckage, wreckage } from './dining/ruin';
+import { wireBulbs } from './diningFixtures/bulbs';
 
 export function buildRuin(base: Object3D): Ruin
 {
@@ -26,15 +27,7 @@ export function buildRuin(base: Object3D): Ruin
     mended.add(mendedParts());
     closed.add(counterSheet());
 
-    // bare bulbs on wires as it reopens
-    const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
-
-    for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
-    {
-        cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
-        ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
-    }
-
+    patched.add(wireBulbs());
     hangCobwebs(wreck);
 
     return { wreck, clearing, patched, mended, closed };
