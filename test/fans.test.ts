@@ -1,118 +1,115 @@
-// The fans at a fight, who are all drawn from a few looks: their two arms are each other's mirror image.
-import { type InstancedMesh, Matrix4, Vector3 } from 'three';
+// The fans at a fight: each is one drawing's copy, whose arms and legs the graphics chip swings by its angles.
+import { Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { withPeople } from './peopleShapes';
 import { ring } from './stage3Ring';
 
-type Look = NonNullable<typeof import('../src/fanPaths').fanPathsState.looks>[number];
-
-const HANGING  = 0;
 const CHEERING = -2.7;
 const WAVE     = 0.25;
+const SITTING  = -1.45;
 
 async function crowd()
 {
-    const { g: game, fight } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-    await withPeople();
-    const { fans }          = await import('../src/fanSeats');
-    const { fanPathsState } = await import('../src/fanPaths');
-    const { updSwarm }      = await import('../src/swarm');
+    const { g: game, fight, swarm } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
+    const { fans }                  = await import('../src/fanSeats');
+    const { figuresNow }            = await import('../src/swarm/figures');
     game.runUntil(() => [...fans.values()].some(fan => fan.t > 0), 20);
     const { bout } = fight.currentFight();
 
     bout.fed = bout.came;
 
-    // All fed, so all have a seat, and on their feet in it: arms down, or up.
-    function stand({ cheering }: { cheering: boolean })
+    // All fed, so all have a seat, and hold still in it.
+    function hold({ sit, phase }: { sit: number; phase: typeof bout.phase })
     {
-        bout.phase = cheering ? 'fight' : 'prep';
+        bout.phase = phase;
         bout.t = 1;
-        updSwarm(0);
+        swarm.updSwarm(0);
 
         for (const fan of fans.values())
         {
-            Object.assign(fan, { way: [], t: 1, routed: true, out: false, react: 0, sit: 0, beat: 0, ph: 0 });
+            Object.assign(fan, { way: [], t: 1, routed: true, out: false, react: 0, sit, beat: 0, ph: 0 });
         }
 
-        updSwarm(0);
+        swarm.updSwarm(0);
     }
 
-    return { stand, looks: () => fanPathsState.looks!.filter(look => look.parts.arm[0].im.count > 0) };
+    return { fans, hold, updSwarm: swarm.updSwarm, shown: () => figuresNow().filter(({ drawn }) => drawn.count > 0) };
 }
 
-// Where one arm of the first fan with this look is, from the middle between their feet, and how far it's swung.
-function armOf(look: Look, side: number)
+type Shown = ReturnType<Awaited<ReturnType<typeof crowd>>['shown']>[number];
+
+const limbsOf = ({ limbs }: Shown) => [...limbs.array].slice(0, 4);
+
+function placeOf({ drawn }: Shown)
 {
-    const fan = matrixOf(look.parts.body[0].im).invert();
-    const at  = fan.multiply(matrixOf(look.parts.arm[side].im));
+    const place = new Matrix4();
+    drawn.getMatrixAt(0, place);
 
-    return { swing: Math.atan2(at.elements[6], at.elements[5]), corners: cornersOf(look.parts.arm[side].im, at) };
+    return new Vector3().setFromMatrixPosition(place);
 }
-
-function matrixOf(drawn: InstancedMesh)
-{
-    const matrix = new Matrix4();
-    drawn.getMatrixAt(0, matrix);
-
-    return matrix;
-}
-
-function cornersOf({ geometry }: InstancedMesh, at: Matrix4)
-{
-    const corners: Vector3[] = [];
-
-    for (let i = 0; i < geometry.drawRange.count; i++)
-    {
-        corners.push(new Vector3().fromBufferAttribute(geometry.attributes.position, i).applyMatrix4(at));
-    }
-
-    return corners;
-}
-
-const sorted = (corners: Vector3[]) => corners.map(({ x, y, z }) => [x, y, z].map(value => (Math.round(value * 1000) / 1000 + 0).toFixed(3)).join()).sort();
-const across = (corners: Vector3[]) => corners.map(({ x, y, z }) => new Vector3(-x, y, z));
 
 describe('the fans at a fight', () =>
 {
-    it('have a left arm that is the mirror of the right one, hanging and cheering', async () =>
+    it('have both arms up to cheer, and hang them otherwise', async () =>
     {
-        const { stand, looks } = await crowd();
+        const { hold, shown } = await crowd();
+        hold({ sit: 0, phase: 'fight' });
+        expect(shown().length).toBeGreaterThan(0);
 
-        for (const { cheering, swing } of [{ cheering: false, swing: HANGING }, { cheering: true, swing: CHEERING }])
+        for (const [armLeft, armRight, legLeft, legRight] of shown().map(limbsOf))
         {
-            stand({ cheering });
-            expect(looks().length).toBeGreaterThan(0);
+            expect(Math.abs(armLeft - CHEERING)).toBeLessThanOrEqual(WAVE);
+            expect(Math.abs(armRight - CHEERING)).toBeLessThanOrEqual(WAVE);
+            expect([legLeft, legRight].map(Math.abs)).toEqual([0, 0]);
+        }
 
-            for (const look of looks())
-            {
-                const [left, right] = [armOf(look, 0), armOf(look, 1)];
-                expect(Math.abs(left.swing - swing)).toBeLessThanOrEqual(WAVE);
-                expect(Math.abs(right.swing - swing)).toBeLessThanOrEqual(WAVE);
-                // (they wave a little apart, so each is let down first)
-                expect(sorted(across(lowered(left, look, 0)))).toEqual(sorted(lowered(right, look, 1)));
-                expect(Math.max(...left.corners.map(({ x }) => x))).toBeLessThan(0);
-                expect(Math.min(...right.corners.map(({ x }) => x))).toBeGreaterThan(0);
-            }
+        hold({ sit: 0, phase: 'prep' });
+        expect(shown().flatMap(limbsOf).every(angle => Math.abs(angle) === 0)).toBe(true);
+    });
+
+    it('sit down with their legs forward, lower than they stand', async () =>
+    {
+        const { hold, shown } = await crowd();
+        hold({ sit: 0, phase: 'prep' });
+        const standing = placeOf(shown()[0]).y;
+        hold({ sit: 1, phase: 'prep' });
+        const [, , legLeft, legRight] = limbsOf(shown()[0]);
+        expect(legLeft).toBeCloseTo(SITTING);
+        expect(legRight).toBeCloseTo(SITTING);
+        expect(placeOf(shown()[0]).y).toBeLessThan(standing);
+    });
+
+    it('are at most one drawing a kind, each fan once, in their own colour', async () =>
+    {
+        const { fans, hold, shown } = await crowd();
+        const { KINDS }             = await import('../src/swarm/kinds');
+        hold({ sit: 1, phase: 'fight' });
+        expect(shown().length).toBeLessThanOrEqual(KINDS.length);
+        expect(shown().reduce((total, { drawn }) => total + drawn.count, 0)).toBe(fans.size);
+        const { OURS } = await import('../src/swarm');
+
+        for (const { drawn } of shown())
+        {
+            [OURS.r, OURS.g, OURS.b].forEach((value, i) => expect(drawn.instanceColor!.array[i]).toBeCloseTo(value));
         }
     });
 
-    it('are drawn in as few pieces as before: an arm is one, its sleeve in the fan\'s own colour', async () =>
+    it('send nothing to the graphics chip while nobody moves', async () =>
     {
-        const { stand, looks } = await crowd();
-        stand({ cheering: false });
-
-        for (const { parts } of looks())
-        {
-            expect(parts.arm).toHaveLength(2);
-            expect(parts.arm.every(({ im, shirt }) => shirt && im.instanceColor)).toBe(true);
-        }
+        const { hold, shown, updSwarm } = await crowd();
+        hold({ sit: 1, phase: 'prep' });
+        const sent   = () => shown().map(({ drawn, limbs }) => [drawn.instanceMatrix.version, drawn.instanceColor!.version, limbs.version]);
+        const before = sent();
+        updSwarm(0);
+        expect(sent()).toEqual(before);
     });
 });
 
-function lowered({ swing, corners }: ReturnType<typeof armOf>, look: Look, side: number)
+describe('the twelve kinds of fan', () =>
 {
-    const shoulder = look.armAt[side];
-    const back     = new Matrix4().makeRotationX(-swing);
-
-    return corners.map(corner => corner.clone().sub(shoulder).applyMatrix4(back).add(shoulder));
-}
+    it('are half people and half sea creatures', async () =>
+    {
+        const { KINDS } = await import('../src/swarm/kinds');
+        expect(KINDS.filter(({ hands }) => hands === 'fin')).toHaveLength(KINDS.length / 2);
+        expect(new Set(KINDS.map(({ head }) => head)).size).toBe(KINDS.length);
+    });
+});
