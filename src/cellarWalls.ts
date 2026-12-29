@@ -1,9 +1,10 @@
-import { Group, type Material, type MeshLambertMaterial, type Object3D } from 'three';
+import { type Material, type MeshLambertMaterial, type Object3D } from 'three';
 import { LIFTS, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, DEN, DOORS, LOANS, PREP, VIP } from './layout';
 import { G, mesh } from './render';
-import { CY, LANTERN_PAPER, LANTERN_RED, ON_THRESHOLD, add, box, cellar, glow, parts, type Rect, type Side } from './cellarFloor';
+import { CY, ON_THRESHOLD, add, box, cellar, glow, parts, type Rect, type Side } from './cellarFloor';
 import { GATE_X, shutGate } from './cellarWalls/gate';
+import { lantern } from './cellarWalls/lanterns';
 import { lowWall } from './cellarWalls/low';
 import { pileWall } from './cellarWalls/timber';
 
@@ -229,18 +230,3 @@ export function denWall(radius: Rect, side: Side)
 // The lamps on the club's low walls (made when it's built, not as the game loads).
 let wallLampMat: MeshLambertMaterial | null = null;
 const wallLamp                              = () => (wallLampMat ??= glow(0xFFE2B0, 0xE0A040));
-
-// ---------- lanterns along the walls ----------
-export function lantern({ parent, x, y, z, red }: { parent: Object3D; x: number; y: number; z: number; red: boolean })
-{
-    const group = add(parent, new Group());
-    group.position.set(x, y, z);
-    add(group, mesh({ geo: G.sphere, material: red ? LANTERN_RED : LANTERN_PAPER })).scale.set(0.24, 0.31, 0.24);
-
-    for (const scale2 of [-1, 1])
-    {
-        add(group, mesh({ geo: G.cyl, material: 0x1B2430, x: 0, y: scale2 * 0.29, z: 0 })).scale.set(0.13, 0.05, 0.13);
-    }
-
-    add(group, mesh({ geo: G.rope, material: 0x1B2430, x: 0, y: 0.6, z: 0 })).scale.y = 0.6;
-}

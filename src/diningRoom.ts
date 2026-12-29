@@ -1,17 +1,20 @@
-import { CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TorusGeometry, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { cellar, CY } from './cellar';
 import { MAMA_COUNTER as kitShapes, RISE, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import type { Person } from './characters';
 import type { Hood } from './family';
+import { FOOD } from './items/food';
 import { apart, dice } from './kit';
+import { pooled } from './pooled';
 import { canvasTex, FONT, G, mesh } from './render';
 import { bubble } from './speech';
 import type { Ruin } from './resto';
+import { LANTERNS } from './diningRoom/lanterns';
+
+export { lantern } from './diningRoom/lanterns';
 
 const GINGHAM_STEP_COUNT                         = 4;
 const PANELLING_STEP_COUNT                       = 18;
-export const NOREN_OF_STEP_COUNT                 = 6;
-export const SHOP_NOREN_OF_STEP_COUNT            = 7;
 export const BUILD_ROTATION_COUNT                = 5;
 export const BUILD_STEP_COUNT                    = 6;
 export const BUILD_STEP_COUNT_2                  = 12;
@@ -105,18 +108,6 @@ export function repeat(px: number, draw: (context: CanvasRenderingContext2D, wid
     };
 }
 
-export function lantern({ object, material: material2, x, y, z, cord = 0.4 }: { object: Object3D; material: Material; x: number; y: number; z: number; cord?: number })
-{
-    ball({ object, material: material2, x, y, z, sx: 0.15, sy: 0.2, sz: 0.15 });
-
-    for (const scale2 of [-1, 1])
-    {
-        cyl({ object, material: 0x1B1A1E, x, y: y + scale2 * 0.19, z, radius: 0.07, height: 0.035, cast: false });
-    }
-
-    cyl({ object, material: 0x1B1A1E, x, y: y + 0.2 + cord / 2, z, radius: 0.008, height: cord, cast: false });
-}
-
 export const sag = ({ vector, second, drop, count }: { vector: Vector3; second: Vector3; drop: number; count: number }) => Array.from({ length: count + 1 }, (_, i) =>
 {
     const time    = i / count;
@@ -134,8 +125,8 @@ export const matrix = {
     carrot:    lam(0xE07A2A), tuna:      lam(0x8A4A2A), mush:      lam(0xD8C4A0), bowl:      lam(0xEDE6D8), iron:      lam(0x2E2E33),
     porcelain: lam(0xF2F0EA), teal:      lam(0x2A7068), tape:      lam(0xE8C43A, 0x3A2A00), brass:     lam(0xC9A23A, 0x2A1A00),
     flame:     new MeshLambertMaterial({ color: 0x8AC0FF, emissive: 0x3A7AFF }),
-    paper:     new MeshLambertMaterial({ color: 0xFFF1D6, emissive: 0xFFC46A, emissiveIntensity: 0.9 }),
-    red:       new MeshLambertMaterial({ color: 0xE0392B, emissive: 0xB0250F }),
+    paper:     LANTERNS.paper,
+    red:       LANTERNS.red,
     steam:     new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.2, depthWrite: false }),
     lacquer:   lam(0x22140F), purple:    lam(0x5B2A86), gold:      lam(0xD2AA4A, 0x3A2A00),
 };
@@ -239,22 +230,8 @@ export function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D;
     return group;
 }
 
-export function bowlModel()
-{
-    const group = new Group();
-    const plate = add(group, mesh({ geo: G.cyl, material: matrix.bowl, x: 0, y: 0.008, z: 0 }));
-    plate.scale.set(0.1, 0.016, 0.1);
-    const second = add(group, mesh({ geo: new CylinderGeometry(0.08, 0.05, 0.07, 12), material: matrix.bowl, x: 0, y: 0.05, z: 0, cast: true }));
-    second.castShadow = true;
-    const mesh2 = add(group, mesh({ geo: G.cyl, material: matrix.stew, x: 0, y: 0.083, z: 0 }));
-    mesh2.scale.set(0.07, 0.005, 0.07);
-    const tofu = add(group, mesh({ geo: G.box, material: matrix.tofu, x: 0.02, y: 0.088, z: 0.01 }));
-    tofu.scale.set(0.035, 0.02, 0.035);
-    const leaf = add(group, mesh({ geo: G.box, material: matrix.cabbage, x: -0.025, y: 0.088, z: -0.01 }));
-    leaf.scale.set(0.04, 0.012, 0.03);
-
-    return group;
-}
+// Drawn all in one go, on the belt and on the tables.
+export const bowlModel = () => pooled(mesh({ geo: FOOD.mamaBowl.geo, material: FOOD.mamaBowl.mat, cast: true }));
 
 export function stool({ object, x, z, height }: { object: Object3D; x: number; z: number; height: number })
 {
@@ -314,11 +291,11 @@ export const ORDER = [1, 3, 5, 6, 0, 2, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 
 export interface Diner { p: Person; seat: Seat; eat: number; t: number }
 
 export interface Built {
-    diners: Diner[]; mama: Hood; bowls: { o: Group; d: number }[]; looks: Group[];
+    diners: Diner[]; mama: Hood; bowls: { o: Object3D; d: number }[]; looks: Group[];
     board: Mesh; boards: [Material, Material]; counter: Mesh; counters: [Material, Material];
     stallB: Group; tapeWhole: Group; tapeTorn: Group; bulb: Mesh; bulbOn: Material; bulbOff: Material; leak: Mesh;
 
-    tables: { g: Group; set: Group }[]; stools: Group; noren: Mesh; norens: Material[]; shopNoren: Mesh; shopNorens: Material[]; ruin: Ruin;
+    tables: { g: Group; set: Group }[]; stools: Group; norens: Object3D[]; shopNorens: Object3D[]; ruin: Ruin;
     says: ReturnType<typeof bubble>; opened: boolean;
 
     middle: Object3D;

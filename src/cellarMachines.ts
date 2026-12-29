@@ -5,7 +5,8 @@ import { BINS, CHUTE, chuteY, LIFTS, STORES } from './ecs/cellarPlan';
 import { PREP } from './layout';
 import { type CanvasTex, canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';
 import { CELLAR_SCALE_COUNT_4, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_3, CHALK_THRESHOLD_VALUE, CY, IRON, LIFT_H, LIFT_LOOP, SACKS, STRAW, WOOD, WOOD_DARK, add, box, cellar, later } from './cellarFloor';
-import { WALL, lantern } from './cellarWalls';
+import { WALL } from './cellarWalls';
+import { lantern } from './cellarWalls/lanterns';
 import { BAMBOO, BAMBOO_DARK, CEDAR, CEDAR_DARK, HINOKI, ICE, ROPE, SALT, inkBoard, spout } from './cellarHearth';
 
 later(() =>

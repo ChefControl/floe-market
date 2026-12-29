@@ -17,20 +17,10 @@ export const CELLAR_RADIUS_THRESHOLD_2   = 0.45;
 export const CELLAR_TIME_THRESHOLD       = 2.6;
 export const CELLAR_HEIGHT_THRESHOLD     = 0.5;
 export const CLEAR_THRESHOLD             = 0.2;
-export const BENCH_TOP_STEP_COUNT        = 3;
 export const CELLAR_STEP_COUNT           = 4;
 export const CELLAR_SCALE_COUNT          = 4;
 export const CELLAR_PLACES_COUNT         = 8;
-export const CELLAR_STEP_COUNT_2         = 8;
-export const FRESCO_STEP_COUNT           = 70;
 export const PUFFER_STEP_COUNT           = 18;
-export const WOOD_TOP_STEP_COUNT         = 9;
-export const CELLAR_SCALE_COUNT_2        = 3;
-export const CELLAR_INDEX_LIMIT          = 10;
-export const NAME_STEP_COUNT             = 6;
-export const WRAP_STEP_COUNT             = 90;
-export const CELLAR_X_THRESHOLD          = 1.06;
-export const CELLAR_SCALE_COUNT_3        = 6;
 export const TOFU_COLOR_VALUE            = 0xF4F1EA;
 export const CELLAR_STEP_COUNT_3         = 18;
 export const CELLAR_SCALE_COUNT_4        = 16;
@@ -83,9 +73,7 @@ export const STRAW      = 0xD9C47E;
 export const IRON       = 0x2E2E33;
 export const STEEL_DARK = 0x4B5257;
 // Glowing materials (lanterns, the hearth's fire, the hatch's daylight): lit only in the cellar's light.
-export const glow          = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
-export const LANTERN_RED   = glow(0xE0392B, 0xB0250F);
-export const LANTERN_PAPER = glow(0xFFF1D6, 0xFFC46A);
+export const glow = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
 
 export const add = <Item extends Object3D>(parent: Object3D, object: Item) =>
 {

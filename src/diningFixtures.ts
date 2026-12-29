@@ -4,8 +4,9 @@ import { BASINS, MAMA_COUNTER as kitShapes, STALL_DOOR, STALLS, STOOLS, TABLE_SE
 import { contactShadows, type Smudge } from './contact';
 import { LOO, RESTO, WING } from './layout';
 import { canvasTex, FONT, G, mesh } from './render';
-import { BUILD_RUIN_ROTATION_COUNT, BUILD_RUIN_STEP_COUNT, BUILD_RUIN_STEP_COUNT_2, CRATES, TILES_STEP_COUNT, WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, box, cyl, lam, matrix, repeat, sign, stool } from './diningRoom';
+import { BUILD_RUIN_ROTATION_COUNT, BUILD_RUIN_STEP_COUNT, BUILD_RUIN_STEP_COUNT_2, CRATES, TILES_STEP_COUNT, WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, box, cyl, lam, matrix, repeat, sign, stool } from './diningRoom';
 import type { Ruin } from './resto';
+import { wireBulbs } from './diningFixtures/bulbs';
 
 export function buildRuin(base: Object3D): Ruin
 {
@@ -140,13 +141,7 @@ export function buildRuin(base: Object3D): Ruin
             drawWing();
 
             // bare bulbs on wires as it reopens
-            const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
-
-            for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
-            {
-                cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
-                ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
-            }
+            patched.add(wireBulbs());
 
             function drawWing()
             {

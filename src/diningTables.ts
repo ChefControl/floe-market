@@ -3,12 +3,14 @@ import { CY, WALL } from './cellar';
 import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES, TILL } from './ecs/cellarPlan';
 import { belowGround, crowdModel } from './characters';
 import { flatten, mama } from './family';
-import { ARENA, CRAFT, DOORS, LOO, RESTO, WING } from './layout';
-import { canvasTex, FONT, G, MINCHO, mesh } from './render';
+import { ARENA, CRAFT, LOO, RESTO, WING } from './layout';
+import { canvasTex, FONT, G, mesh } from './render';
 import { bubble } from './speech';
 import { crowdStyle } from './wardrobe';
-import { BUILD_ROTATION_COUNT, BUILD_STEP_COUNT, BUILD_STEP_COUNT_2, LOOP, LX0, LX1, NOREN_OF_STEP_COUNT, ORDER, SEATS, SHOP_NOREN_OF_STEP_COUNT, add, ball, bowlModel, box, compute, cyl, gingham, lam, lantern, matrix, nabe, panelling, plane, resto, sag, sign, slats, stool, tapeMat, type Built, type Diner, wire } from './diningRoom';
+import { BUILD_ROTATION_COUNT, BUILD_STEP_COUNT, BUILD_STEP_COUNT_2, LOOP, LX0, LX1, ORDER, SEATS, add, bowlModel, box, compute, cyl, gingham, lam, lantern, matrix, nabe, panelling, plane, resto, sag, sign, slats, stool, tapeMat, type Built, type Diner, wire } from './diningRoom';
 import { buildLoo, buildRuin } from './diningFixtures';
+import { mamasCurtains, shopBackCurtains } from './cellarWalls/namedCurtains';
+import { stallBulb } from './diningFixtures/bulbs';
 
 export function build(): Built
 {
@@ -23,76 +25,11 @@ export function build(): Built
     });
     const [, l2, l3] = looks;
 
-    // ---- the front door, from the arena: a noren across it, a red lantern either side ----
+    // ---- the front door, from the arena: a red lantern either side ----
     const DOOR = { x0: -1.9, x1: -0.7 };
-    const DX   = (DOOR.x0 + DOOR.x1) / 2;
 
-    // (three of it: torn while it's a ruin, patched with a paper OPEN sign as it reopens, then whole)
-    const norenOf = ({ torn, open }: { torn: boolean; open: boolean }) => (context: CanvasRenderingContext2D, width: number, height: number) =>
-    {
-        const count = 3;
-        const sw    = width / count;
-
-        drawLineTo();
-
-        context.fillStyle = '#1A2444';
-        context.fillRect(0, 0, width, height * 0.14);
-        context.fillStyle = torn ? '#9A9488' : '#F2EEE2';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height * 0.4)}px ${MINCHO}`;
-        context.fillText('ちゃんこ', width / 2, height * 0.6);
-
-        drawFillStyle2();
-
-        function drawLineTo()
-        {
-            for (let i = 0; i < count; i++)
-            {
-                context.fillStyle = '#23305A';
-
-                if (!torn)
-                {
-                    context.fillRect(i * sw + 3, 0, sw - 6, height);
-                    continue;
-                }
-
-                // a ragged hem, one strip half gone
-                const end = i === 1 ? height * 0.45 : height * (0.78 + 0.08 * i);
-                context.beginPath();
-                context.moveTo(i * sw + 3, 0);
-                context.lineTo(i * sw + sw - 3, 0);
-
-                for (let index = 0; index <= NOREN_OF_STEP_COUNT; index++)
-                {
-                    context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 6, end - ((index * 7 + i * 3) % 5) * height * 0.035);
-                }
-
-                context.closePath();
-                context.fill();
-            }
-        }
-
-        function drawFillStyle2()
-        {
-            if (open)
-            {
-                context.save();
-                context.translate(width * 0.72, height * 0.72);
-                context.rotate(-0.12);
-                context.fillStyle = '#F4EEDC';
-                context.fillRect(-width * 0.16, -height * 0.13, width * 0.32, height * 0.26);
-                context.fillStyle = '#B0202E';
-                context.font = `800 ${Math.round(height * 0.16)}px ${FONT}`;
-                context.fillText('OPEN', 0, 2);
-                context.restore();
-            }
-        }
-    };
-
-    const NW     = DOOR.x1 - DOOR.x0 + 0.1;
-    const noren  = sign({ object: base, x: DX, y: 1.68, z: RESTO.z0 - 0.02, width: NW, height: 0.62, ry: 0, draw: norenOf({ torn: false, open: false }) });
-    const norens = [norenOf({ torn: true, open: false }), norenOf({ torn: true, open: true }), null].map(callback => callback ? new MeshLambertMaterial({ map: canvasTex(Math.round(NW * 220), Math.round(0.62 * 220), callback).tex, side: DoubleSide, alphaTest: 0.5 }) : noren.material as Material);
+    const norens = mamasCurtains();
+    base.add(...norens);
 
     return furnishDiningRoom();
 
@@ -103,71 +40,8 @@ export function build(): Built
             lantern({ object: base, material: matrix.red, x, y: 1.75, z: RESTO.z0 + 0.12, cord: 0.25 });
         }
 
-        const SD = DOORS.find(distance => distance.a === 'wing' && distance.b === 'craft')!;
-        const SW = SD.x1 - SD.x0 + 0.5;
-        const SH = 1.4;
-
-        const shopNorenOf = (torn: boolean) => (context: CanvasRenderingContext2D, width: number, height: number) =>
-        {
-            const count = 3;
-            const sw    = width / count;
-
-            drawFillStyle();
-
-            context.fillStyle = torn ? '#8E8A80' : '#F4F1EA';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.font = `800 ${Math.round(sw * 0.62)}px ${FONT}`;
-            context.fillText('道', sw / 2, height * 0.3);
-            context.fillText('具', sw * 2.5, height * 0.3);
-            context.lineWidth = sw * 0.07;
-            context.strokeStyle = context.fillStyle;
-            context.beginPath();
-            context.arc(width / 2, height * 0.24, sw * 0.17, 0, Math.PI * 2);
-            context.stroke();
-
-            function drawFillStyle()
-            {
-                for (let i = 0; i < count; i++)
-                {
-                    context.fillStyle = torn ? '#3B4363' : '#23305A';
-
-                    if (!torn)
-                    {
-                        context.fillRect(i * sw + 3, 0, sw - 6, height);
-                        continue;
-                    }
-
-                    // a ragged hem, each strip torn off at its own length, the middle one shortest
-                    const end = height * [0.82, 0.5, 0.68][i];
-                    context.beginPath();
-                    context.moveTo(i * sw + 3, 0);
-                    context.lineTo(i * sw + sw - 3, 0);
-
-                    for (let index = 0; index <= SHOP_NOREN_OF_STEP_COUNT; index++)
-                    {
-                        context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 7, end - ((index * 5 + i * 3) % 4) * height * 0.04);
-                    }
-
-                    context.closePath();
-                    context.fill();
-                }
-
-                context.fillStyle = torn ? '#2A3048' : '#1A2444';
-                context.fillRect(0, 0, width, height * 0.08);
-
-                if (torn)
-                {
-                    // a hole worn through the first strip, and a stain down the last
-                    context.clearRect(sw * 0.35, height * 0.5, sw * 0.25, height * 0.08);
-                    context.fillStyle = 'rgba(40, 30, 20, 0.45)';
-                    context.fillRect(sw * 2.3, height * 0.15, sw * 0.35, height * 0.35);
-                }
-            }
-        };
-
-        const shopNorens = [true, false].map(enabled => new MeshLambertMaterial({ map: canvasTex(Math.round(SW * 160), Math.round(SH * 160), shopNorenOf(enabled)).tex, side: DoubleSide, alphaTest: 0.5 }));
-        const shopNoren  = plane({ object: base, material: shopNorens[0], x: (SD.x0 + SD.x1) / 2, y: 1.93 - SH / 2, z: (SD.z0 + SD.z1) / 2 + 0.15, width: SW, height: SH });
+        const shopNorens = shopBackCurtains();
+        base.add(...shopNorens);
         // ---- the back wall behind Mama: a panel over the arena's low wall, the name board on it ----
         const BACK = { x0: kitShapes.x0 - 0.1, x1: RISE.x - 0.32 };
 
@@ -390,13 +264,10 @@ export function build(): Built
 
                         function finishPanel()
                         {
-                            const bulbOn  = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
-                            const bulbOff = lam(0x6A6450);
-                            const BX      = (LOO.x0 + STALLS.x) / 2;
-                            const BZ2     = (CLUB_DOOR.z0 + CLUB_DOOR.z1) / 2;
-                            cyl({ object: still, material: 0x1B1A1E, x: BX, y: 2.75, z: BZ2, radius: 0.008, height: 0.7, cast: false });
-                            cyl({ object: still, material: 0x2A2A2E, x: BX, y: 2.38, z: BZ2, radius: 0.025, height: 0.05, cast: false });
-                            const bulb = ball({ object: base, material: bulbOn, x: BX, y: 2.29, z: BZ2, sx: 0.055, sy: 0.07, sz: 0.055 });
+                            const BX    = (LOO.x0 + STALLS.x) / 2;
+                            const BZ2   = (CLUB_DOOR.z0 + CLUB_DOOR.z1) / 2;
+                            const light = stallBulb({ x: BX, y: CY + 2.36, z: BZ2 });
+                            base.add(light.holder);
                             // a pink light leaking out under the stall's back, once there's something behind it
                             const leak = add(base, new Mesh(new PlaneGeometry(0.16, CLUB_DOOR.z1 - CLUB_DOOR.z0 - 0.1), new MeshBasicMaterial({ color: 0xFF5FA8, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false })));
                             leak.rotation.x = -Math.PI / 2;
@@ -585,7 +456,7 @@ export function build(): Built
                                 const middle = add(base, new Group());
                                 middle.position.set(3.2, CY, 12.0);
 
-                                return { middle, says, opened: false, diners, mama: mm, bowls, looks, board, boards, counter, counters, stallB, tapeWhole, tapeTorn, bulb, bulbOn, bulbOff, leak, tables, stools, noren, norens, shopNoren, shopNorens, ruin };
+                                return { middle, says, opened: false, diners, mama: mm, bowls, looks, board, boards, counter, counters, stallB, tapeWhole, tapeTorn, bulb: light.bulb, bulbOn: light.on, bulbOff: light.off, leak, tables, stools, norens, shopNorens, ruin };
                             }
                         }
                     }

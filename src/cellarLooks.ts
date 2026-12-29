@@ -14,7 +14,8 @@ import { BANDCOLLAR_COUNT, DRESSED_AT_COUNT, DRESSED_AT_COUNT_2, UNIFORM_COUNT, 
 
 export { cellarLooks, looksOf } from './cellarMaterials';
 import { buildStreet } from './cellarStreet';
-import { RAGS, buildBowls, buildCrew } from './cellarCrew';
+import { RAGS, buildCrew } from './cellarCrew';
+import { buildBowls } from './soupBar/looks';
 
 function uniform(count: number): ((role: Role) => Person) | null
 {

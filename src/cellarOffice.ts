@@ -7,12 +7,12 @@ import { apart, dice, quietly } from './kit';
 import { ARENA, DEN, DOORS, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';
 import { standing } from './models/places';
 import { copyGeo, G, mesh, paint, scene } from './render';
-import { BEAM_R, CABINET, CELLAR_SCALE_COUNT, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_X_THRESHOLD_2, CELLAR_Y_THRESHOLD, CY, DAIS, GUESTS, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, PLANT, RACK, RING, SHOW_VENUE_TIME_LIMIT, STRAW, TANK, VAULT, WOOD, WOOD_DARK, add, box, cellar, compute, glow, later, log, parts } from './cellarFloor';
+import { BEAM_R, CABINET, CELLAR_SCALE_COUNT, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_X_THRESHOLD_2, CELLAR_Y_THRESHOLD, CY, DAIS, GUESTS, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, PLANT, RACK, RING, SHOW_VENUE_TIME_LIMIT, STRAW, TANK, VAULT, WOOD, WOOD_DARK, add, box, cellar, compute, glow, later, parts } from './cellarFloor';
 
 // ---------- the teppo post, where the sparring partner slaps ----------
 later(() =>
 {
-    log({ parent: cellar, color: 0x7A5236, x: TEPPO.x, y: CY + 1.3, z: TEPPO.z, radius: 2.2, height: 2.6 });
+    cellar.add(standing('teppoPost', [{ x: TEPPO.x, y: CY, z: TEPPO.z }]));
 });
 export const boss     = quietly(() => new Fugu(), dice(0xF0A2));
 export const tankFish = new Group();
@@ -286,20 +286,7 @@ later(() =>
 export const DRUMS = DRUM_SPOTS.map(({ x, z }) => compute(x, CY, z));
 later(() =>
 {
-    for (const at of DRUMS)
-    {
-        const group = add(parts.drums, new Group());
-        group.position.set(at.x, CY, at.z);
-        const mesh2 = add(group, mesh({ geo: new CylinderGeometry(0.42, 0.42, 0.55, 16), material: 0x7A3B2E, x: 0, y: 0.75, z: 0, cast: true }));
-        mesh2.rotation.z = Math.PI / 2;
-
-        for (const scale2 of [-1, 1])
-        {
-            add(group, mesh({ geo: new CylinderGeometry(0.43, 0.43, 0.02, 16), material: 0xF2E6CC, x: scale2 * 0.28, y: 0.75, z: 0 })).rotation.z = Math.PI / 2;
-        }
-
-        box({ parent: group, color: WOOD_DARK, x: 0, y: 0.3, z: 0, sx: 0.5, sy: 0.6, sz: 0.5 });
-    }
+    parts.drums.add(standing('ringDrum', DRUMS));
 });
 
 export function showVenue(time: number)

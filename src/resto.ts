@@ -14,10 +14,11 @@ import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { popText } from './ui';
-import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
+import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, type Built } from './diningRoom';
 
 export { resto, OPENING } from './diningRoom';
 import './diningFixtures';
+import { lightLanterns } from './diningRoom/lanterns';
 import { build } from './diningTables';
 import { simulation } from './simulation';
 
@@ -164,14 +165,11 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
             return 2;
         };
 
-        second.noren.material = second.norens[chooseMaterial()];
-        second.shopNoren.material = second.shopNorens[st < 2 ? 0 : 1];
+        showOnly(second.norens, chooseMaterial());
+        showOnly(second.shopNorens, st < 2 ? 0 : 1);
         second.board.rotation.z = st < 2 ? 0.1 : 0;
         // (the lanterns dark till it opens; her light out while it's a wreck, a little more light in each step it's cleared)
-        matrix.paper.emissiveIntensity = st < 2 ? 0 : 0.9;
-        matrix.red.emissiveIntensity = st < 2 ? 0 : 1;
-        matrix.paper.color.setHex(st < 2 ? 0x6E675A : 0xFFF1D6);
-        matrix.red.color.setHex(st < 2 ? 0x5A2620 : 0xE0392B);
+        lightLanterns(st >= 2);
 
         if (LIGHT < 0)
         {
@@ -206,6 +204,14 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
         {
             second.opened = true;
         }
+    }
+}
+
+function showOnly(looks: Object3D[], shown: number)
+{
+    for (const [i, look] of looks.entries())
+    {
+        look.visible = i === shown;
     }
 }
 
