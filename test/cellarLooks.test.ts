@@ -79,13 +79,15 @@ describe('the cellar upgrades\' looks', () =>
     it('dresses the arena a level at a time, scrap tin to a tournament dohyo, popping each in', async () =>
     {
         const { g, shown, buy } = await cellar();
-        expect(shown('street')).toEqual([]);
+        // (the ring of earth and bales, and its tin of salt, are there from the start)
+        expect(shown('street')).toEqual([0, 0]);
         buy('street');
-        expect(shown('street')).toEqual([1, 1]);
+        expect(shown('street')).toEqual([0, 0, 1, 1]);
         buy('street', 2);
         // (the tin's down at 3, the sawdust swept up, for plank walls, a walkway, cushions and a salt box; the bulbs stay)
-        expect(shown('street')).toEqual([1, 2, 3, 3, 3, 3]);
+        expect(shown('street')).toEqual([0, 1, 2, 3, 3, 3, 3]);
         buy('street', 5);
+        // (and the old ring makes room for the new one)
         expect(shown('street')).toEqual([1, 4, 5, 5, 6, 6, 7, 8]);
         expect(buyMod(g, 'street')).toBe(false); // (that's the last)
     }, 60_000);
