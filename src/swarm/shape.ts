@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { copyOf, partOf, type Solid } from '../models';
+import type { Look, Mood } from '../moods';
 import type { Kind } from './kinds';
 
 const MODEL = 'fanClothes';
@@ -9,18 +10,25 @@ const WHITE = 0xFFFFFF;
 const BODY  = 0;
 const LIMBS = { armLeft: 1, armRight: 2, legLeft: 3, legRight: 4 };
 
+const FAN_MOODS: Mood[] = ['happy', 'excited', 'sad', 'bored', 'angry'];
+
+// As the paint shader knows it: 0 is the fan's own face.
+export const numberOf = (look: Look) => (look === 'own' ? 0 : FAN_MOODS.indexOf(look) + 1);
+
 interface Piece {
     part:       string;
     limb:       number;
     colour:     number;
     inFanWear?: boolean;
+    // Shown only in this mood.
+    mood?:      Mood;
 }
 
 // Everything one fan wears as one shape: the paint shader colours it (swarm/paint.ts) and turns its arms and legs.
 export function shapeOfFan(kind: Kind)
 {
     const model  = copyOf(MODEL);
-    const pieces = [...bodyOf(kind), ...armsOf(kind), ...LEGS];
+    const pieces = [...bodyOf(kind), ...facesOf(kind), ...armsOf(kind), ...LEGS];
 
     return { shape: mergeGeometries(pieces.map(piece => shapeOf(model, piece))), material: clothOf(model, kind) };
 }
@@ -42,6 +50,16 @@ function bodyOf({ head, outfit }: Kind): Piece[]
     return pieces;
 }
 
+function facesOf({ faces }: Kind): Piece[]
+{
+    if (!faces)
+    {
+        return [];
+    }
+
+    return FAN_MOODS.map(mood => ({ part: faces + mood[0].toUpperCase() + mood.slice(1), limb: BODY, colour: WHITE, mood }));
+}
+
 function armsOf(kind: Kind)
 {
     return [...armOf(kind, 'Left', LIMBS.armLeft), ...armOf(kind, 'Right', LIMBS.armRight)];
@@ -61,7 +79,7 @@ function armOf({ outfit, hands, skin }: Kind, side: 'Left' | 'Right', limb: numb
 
 const clothOf = (model: Object3D, { outfit }: Kind) => (partOf(model, outfit) as Solid).material;
 
-function shapeOf(model: Object3D, { part, limb, colour, inFanWear = false }: Piece)
+function shapeOf(model: Object3D, { part, limb, colour, inFanWear = false, mood }: Piece)
 {
     const { geometry, position } = partOf(model, part) as Solid;
     const { x, y, z }            = position;
@@ -70,7 +88,7 @@ function shapeOf(model: Object3D, { part, limb, colour, inFanWear = false }: Pie
     const { r, g, b }            = new Color(colour);
 
     shape.setAttribute('color', new BufferAttribute(repeated([r * FULL, g * FULL, b * FULL, inFanWear ? FULL : 0], count, Uint8Array), 4, true));
-    shape.setAttribute('hinge', new BufferAttribute(repeated([limb, y], count, Float32Array), 2));
+    shape.setAttribute('hinge', new BufferAttribute(repeated([limb, y, mood ? numberOf(mood) : 0], count, Float32Array), 3));
 
     return shape;
 }

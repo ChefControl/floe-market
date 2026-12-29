@@ -1,5 +1,6 @@
 import { type Bone, Box3, BufferAttribute, BufferGeometry, Color, DetachedBindMode, Matrix3, Matrix4, Mesh, MeshDepthMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3, type Vector4 } from 'three';
 import { peoplePaint } from './models/people';
+import { MOODS } from './moods';
 import { scene } from './render';
 import type { Season } from './season';
 import { rng } from './wardrobe';
@@ -52,11 +53,14 @@ export interface Piece {
 
     bone: number;
 }
-export const BODY   = 0;
-export const TOQUE  = 5;
-export const PUFF   = 6;
-export const TIED   = 7;
-export const BONES  = 8;
+export const BODY  = 0;
+export const TOQUE = 5;
+export const PUFF  = 6;
+export const TIED  = 7;
+// Every face someone can pull hangs from a bone of its own, and only one of them shows.
+export const FACE   = 8;
+export const BONES  = FACE + 1 + MOODS.length;
+export const inMood = (second: number) => second > FACE;
 export const isLimb = (second: number) => second >= 1 && second <= IS_LIMB_SECOND_LIMIT;
 export const slight = (second: number) => isLimb(second) || second === TOQUE;
 export const casts  = (point: Piece) => isLimb(point.bone) || point.o.castShadow;

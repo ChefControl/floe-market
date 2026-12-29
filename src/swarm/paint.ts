@@ -2,11 +2,12 @@ import { type Material, MeshDepthMaterial, type MeshLambertMaterial, type WebGLP
 import { tintGlow } from '../models/glow';
 import { stayAsSoftAs } from '../models/underground';
 
-// A corner's `hinge` is the limb it's on (0 is the body) and how high that limb hangs. `limbs` is how far each of the fan's four is swung.
+// A corner's `hinge` is the limb it's on (0 is the body), how high that limb hangs, and the mood it's a face for (0 is none). `limbs` is how far each of the fan's four is swung.
 const TURN = `
 #include <common>
-attribute vec2 hinge;
+attribute vec3 hinge;
 attribute vec4 limbs;
+attribute float mood;
 
 vec3 swung( vec3 at )
 {
@@ -27,6 +28,7 @@ const TURN_CORNER = `
 #include <begin_vertex>
 vec3 hangsFrom = vec3( 0.0, hinge.y, 0.0 );
 transformed = swung( transformed - hangsFrom ) + hangsFrom;
+transformed *= hinge.z == 0.0 || hinge.z == mood ? 1.0 : 0.0;
 `;
 
 // A corner's alpha says whether it's in the fan's own colour.

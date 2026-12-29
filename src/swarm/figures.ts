@@ -20,6 +20,7 @@ export const ROOM = Math.ceil(MAX_FANS / LOOKS * 2);
 export interface Figures {
     drawn:  InstancedMesh<BufferGeometry, Material>;
     limbs:  InstancedBufferAttribute;
+    moods:  InstancedBufferAttribute;
     height: number;
 }
 
@@ -53,6 +54,9 @@ function figuresOf({ shape, paint, shadow, height }: { shape: BufferGeometry; pa
     const limbs = new InstancedBufferAttribute(new Float32Array(ROOM * LIMBS), LIMBS);
     limbs.setUsage(DynamicDrawUsage);
     shape.setAttribute('limbs', limbs);
+    const moods = new InstancedBufferAttribute(new Float32Array(ROOM), 1);
+    moods.setUsage(DynamicDrawUsage);
+    shape.setAttribute('mood', moods);
     drawn.instanceMatrix.setUsage(DynamicDrawUsage);
     drawn.setColorAt(0, OURS);
     drawn.count = 0;
@@ -63,7 +67,7 @@ function figuresOf({ shape, paint, shadow, height }: { shape: BufferGeometry; pa
     drawn.userData.below = true;
     scene.add(drawn);
 
-    return { drawn, limbs, height };
+    return { drawn, limbs, moods, height };
 }
 
 export function setShadows(on: boolean)
@@ -91,7 +95,7 @@ export function clearFigures()
 }
 
 // How a fan holds themselves this frame. Filled in again for each, so nothing new is made.
-export const pose = { x: 0, y: 0, z: 0, turn: 0, sit: 0, limbs: [0, 0, 0, 0], colour: [0, 0, 0] };
+export const pose = { x: 0, y: 0, z: 0, turn: 0, sit: 0, limbs: [0, 0, 0, 0], colour: [0, 0, 0], mood: [0] };
 
 const place    = new Matrix4();
 const at       = new Vector3();
@@ -107,8 +111,8 @@ export function drawFan(look: number)
         return;
     }
 
-    const { drawn, limbs, height } = kind;
-    const index                    = drawn.count++;
+    const { drawn, limbs, moods, height } = kind;
+    const index                           = drawn.count++;
     // Sat down, the hips come down onto the seat.
     at.set(pose.x, CY + pose.y + (SEAT - HIPS * height) * pose.sit, pose.z);
     rotation.setFromAxisAngle(UP, pose.turn);
@@ -116,6 +120,7 @@ export function drawFan(look: number)
 
     write(drawn.instanceMatrix, index, place.elements);
     write(limbs, index, pose.limbs);
+    write(moods, index, pose.mood);
     write(drawn.instanceColor!, index, pose.colour);
 }
 

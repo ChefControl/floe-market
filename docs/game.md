@@ -449,6 +449,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/holder.ts` / `src/cargo.ts` | Draws the stacks of goods and whatever flies in an arc / what a model stands for |
 | `src/pop.ts` | The pop-in animation for new things |
 | `src/characters.ts` (`person.ts`, `characterClothes.ts`, `characterFeatures.ts`, `characterMeshes.ts`) | People, and sleds with a driver in them (the sled itself is in `dock/pieces.ts`): people's bodies, faces and clothes for each season (the cellar's yakuza and hooligans, and its staff, the same all year), baked into one mesh each for those who move (its arms and legs swung by bones, on the graphics chip) and a few for those who stand still for good; how they walk and breathe |
+| `src/moods.ts` | The faces customers, diners and the human fans pull (happy, excited, sad, bored, angry, surprised): which suit what's happening to them, and for how long. A person carries every face and shows one (`person.ts`); a fan's are patches on the front of the head (`swarm/shape.ts`). The sea creatures and the main characters keep the one they have |
 | `src/wardrobe.ts` | The men's and women's wardrobes the crowd is mixed from (hair, faces, clothes, colours), with dice of their own |
 | `src/customize.ts` | Your look: the 👕 panel, the close-up camera, and keeping the player's look in the save and on the device |
 | `src/season.ts` | The seasons (their clock is in `src/ecs/season.ts`): the scenery's colours for each, what falls from the sky, and the season chip |

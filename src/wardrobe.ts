@@ -38,6 +38,9 @@ export interface Style {
     cheeks: Cheeks;
     face:   Face;
 
+    // Whether their face changes with their mood (moods.ts).
+    hasMoods?: boolean;
+
     glasses: number | null;
 
     legs: number;

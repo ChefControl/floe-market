@@ -16,6 +16,7 @@ import { comesFromTheSea } from './seaCustomer';
 import { boop, honk, review, till } from './sfx';
 import { simulation } from './simulation';
 import { popStars, popText } from './ui';
+import { Expression, type Feeling } from './moods';
 import { FY, money, V } from './util';
 import { crowd, type Style } from './wardrobe';
 
@@ -47,6 +48,7 @@ export interface CustomerView {
     paint:    number | undefined;
     // What they were doing out there when last drawn.
     step:     GettingOut['step'] | null;
+    face:     Expression;
 }
 
 const { trade } = simulation;
@@ -99,7 +101,7 @@ function newView(customer: Customer, counter: Counter): CustomerView
     group.add(bubble, mood);
     const hands = new Holder(drives ? i => onBackSeat(customer, i) : i => carrySlot(group, customer.h, i), customer.hands);
 
-    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, paint, step: null };
+    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, paint, step: null, face: new Expression() };
 }
 
 // They come before they join the queue, so its last customer is the one they'll stand behind.
@@ -116,7 +118,7 @@ function dressed({ drives }: Customer, front: CustomerView | undefined)
     const ahead = front && (front.driver ?? front.g as Person);
     const paint = drives ? colourBehind(front?.paint, Math.random()) : undefined;
     const coat  = colourBehind(ahead?.color, Math.random());
-    const style = crowd(ahead?.style);
+    const style = { ...crowd(ahead?.style), hasMoods: true };
 
     return { g: paint === undefined ? walker(coat, style) : makeSled(paint, coat, style), paint };
 }
@@ -195,6 +197,33 @@ function drawCustomer(view: CustomerView, place: number, dt: number)
 
     showOrder(view, place);
     showMood(view, place);
+
+    if (view.face.update(feelingOf(view, place), dt))
+    {
+        (driver ?? group as Person).showFace(view.face.look);
+    }
+}
+
+function feelingOf(view: CustomerView, place: number): Feeling
+{
+    const { customer } = view;
+
+    if (place < 0)
+    {
+        return customer.got > 0 ? 'served' : 'letDown';
+    }
+
+    if (moodOf(view, place))
+    {
+        return 'impatient';
+    }
+
+    if (!customer.queued)
+    {
+        return 'calm';
+    }
+
+    return patienceLeft(view) < FED_UP_AT ? 'impatient' : 'waiting';
 }
 
 const patienceLeft = ({ customer, counter }: CustomerView) => 1 - customer.wait / counter.trading.plan.patience;

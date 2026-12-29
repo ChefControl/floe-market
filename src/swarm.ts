@@ -10,7 +10,8 @@ import { viewSize } from './viewSize';
 import { ARMS_THRESHOLD, CHARGE_BOUT2_T_THRESHOLD, OURS, SWARM_FAN2_Y_THRESHOLD, TALK_FANS_SIZE_LIMIT, TALK_MOVES_LIMIT, UPD_SWARM_DISTANCE_THRESHOLD, UPD_SWARM_FAN2_PH_THRESHOLD, UPD_SWARM_FANS_SIZE_LIMIT, UPD_SWARM_LOOK_THRESHOLD } from './fanPaths';
 
 export { MAX_FANS, BOSS_COLOR, OURS } from './fanPaths';
-import { HOME_PACE, LEAST_PX, LINES, ROUTES_A_FRAME, RUN, SAY_FOR, SIT_LEGS, SIT_RATE, bubbleAt, fans, lineFor, rnd, route, shot, speech, sync, turned, type Fan, wayLeft } from './fanSeats';
+import { HOME_PACE, LEAST_PX, LINES, ROUTES_A_FRAME, RUN, SAY_FOR, SIT_LEGS, SIT_RATE, bubbleAt, fans, feelingOf, lineFor, rnd, route, shot, speech, sync, turned, type Fan, wayLeft } from './fanSeats';
+import { numberOf } from './swarm/shape';
 import { castShadows, clearFigures, drawFan, makeFigures, pose, setShadows } from './swarm/figures';
 
 export { figures, shot } from './fanSeats';
@@ -259,6 +260,7 @@ export function updSwarm(dt: number)
                 wave(fan2);
             }
 
+            pullFace(fan2, dt);
             drawFan(fan2.look);
         }
     }
@@ -283,6 +285,12 @@ export function updSwarm(dt: number)
             setShadows(true);
         }
     }
+}
+
+function pullFace(fan: Fan, dt: number)
+{
+    fan.face.update(feelingOf(fan), dt);
+    pose.mood[0] = numberOf(fan.face.look);
 }
 
 function rest({ x, y, z, sit, c: colour }: Fan, bounce: number)
