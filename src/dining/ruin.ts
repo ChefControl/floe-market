@@ -14,7 +14,7 @@ const UP     = new Vector3(0, 1, 0);
 // How far over it lies, and how high its foot's middle is then.
 const FALLEN_STOOL = { lean: 85 * DEGREE, y: 0.14 };
 const FALLEN_TOP   = { lean: 0.45, x: 0.1, y: 0.214 };
-const FALLEN_LEG   = { lean: 102 * DEGREE, x: 0.42, y: 0.245, z: -0.34 };
+const FALLEN_LEG   = { lean: 102 * DEGREE, x: 0.42, y: 0.245, z: -0.44 };
 
 const JUST_ABOVE = 0.002;
 
@@ -29,11 +29,11 @@ const HEAPS: Turned[] = [
 const STACKS = [HEAPS[1], HEAPS[3]];
 const BROOM  = { x: 10.3, z: 13.03 };
 
-const GAPS: Place[]     = [{ x: -1.6, z: 10.95 }, { x: 5.6, z: 14.25 }, { x: 8.1, z: 13.95 }, { x: 3.7, z: 15.45 }];
-const CRACKS: Turned[]  = [{ x: -1.9, z: 13.3, turn: 0.4 }, { x: -0.6, z: 14.6, turn: -0.7 }, { x: -1.4, z: 15.6, turn: 1.1 }];
-const HOLES: Place[]    = [{ x: -1.15, z: 13.9 }, { x: -0.25, z: 15.3 }];
-const TAPED: Place[]    = [TABLES[1], TABLES[4], TABLES[6]];
-const WALL_PATCH: Place = { x: -2.94, z: 9.3 };
+const GAPS: Place[]         = [{ x: -1.6, z: 10.95 }, { x: 5.6, z: 14.25 }, { x: 8.1, z: 13.95 }, { x: 3.7, z: 15.45 }];
+const CRACKS: Turned[]      = [{ x: -1.9, z: 13.3, turn: 0.4 }, { x: -0.6, z: 14.6, turn: -0.7 }, { x: -1.4, z: 15.6, turn: 1.1 }];
+const HOLES: Place[]        = [{ x: -1.15, z: 13.9 }, { x: -0.25, z: 15.3 }];
+export const TAPED: Place[] = [TABLES[1], TABLES[4], TABLES[6]];
+const WALL_PATCH: Place     = { x: -2.94, z: 9.3 };
 
 const FALLEN: Fallen[] = [...TABLES.flatMap(stoolsFallenRound), ...[STOOLS[0], STOOLS[2], STOOLS[4]].map(fallenAtCounter)];
 
