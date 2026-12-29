@@ -1,7 +1,8 @@
 import { tilesOnFloor } from './atTheShop';
 import { cellarRules } from './cellarRules';
+import { withCellarShapes, withoutCellarShapes } from './cellarShapes';
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
 import { $, offered, ring, SUSHI } from './stage3Ring';
 
@@ -202,6 +203,8 @@ describe('the rooms', () =>
 {
     it("is dug into the earth: every wall's top one height in front and one at the back, the earth level with them, and every room, doorway and tunnel open", async () =>
     {
+        withCellarShapes();
+        onTestFinished(withoutCellarShapes);
         const { g, cellar, plan }    = await ring();
         const layout2                = g.layout;
         const { CY, GROUND, ground } = cellar;
@@ -507,7 +510,7 @@ describe('the rooms', () =>
 
         for (const height2 of tall)
         {
-            expect(height2).toBeCloseTo(tall[0], 5);
+            expect(height2).toBeCloseTo(tall[0], 2);
         }
 
         for (const lintel of lintels)

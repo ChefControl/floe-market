@@ -5,6 +5,7 @@ import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
 import { Fugu } from './fugu';
 import { apart, dice, quietly } from './kit';
 import { ARENA, DEN, DOORS, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';
+import { standing } from './models/places';
 import { copyGeo, G, mesh, paint, scene } from './render';
 import { BEAM_R, CABINET, CELLAR_SCALE_COUNT, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_6, CELLAR_STEP_COUNT_7, CELLAR_X_THRESHOLD_2, CELLAR_Y_THRESHOLD, CY, DAIS, GUESTS, LADDER, OCCLUDE_HEIGHT_THRESHOLD, OCCLUDE_NY_THRESHOLD, OFFICE, PLANT, RACK, RING, SHOW_VENUE_TIME_LIMIT, STRAW, TANK, VAULT, WOOD, WOOD_DARK, add, box, cellar, compute, glow, later, log, parts } from './cellarFloor';
 
@@ -255,15 +256,7 @@ later(() =>
 
                 tankFish.position.copy(tank.position);
                 cellar.add(tankFish);
-                // a plant in the corner, and the coat rack by the door with his spare hat
-                const plant = add(cellar, new Group());
-                plant.position.set(PLANT.x, CY, PLANT.z);
-                add(plant, mesh({ geo: new CylinderGeometry(0.28, 0.22, 0.5, 12), material: 0x8E4A2E, x: 0, y: 0.25, z: 0, cast: true }));
-
-                for (const [x, y, z, radius] of [[0, 0.8, 0, 0.32], [0.15, 1.05, 0.05, 0.24], [-0.12, 1.0, -0.08, 0.22], [0, 1.25, 0, 0.18]])
-                {
-                    add(plant, mesh({ geo: G.sphere, material: 0x3E7A3E, x, y, z, cast: true })).scale.setScalar(radius);
-                }
+                cellar.add(standing('officePlant', [{ x: PLANT.x, y: CY, z: PLANT.z }]));
             }
         }
     }

@@ -1,15 +1,20 @@
-import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D } from 'three';
 import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, DEN, GROW, LIFT_ROOM, LOANS, OFFICE_ROOM, ROOMS, VIP } from './layout';
 import { OFF } from './render';
 import { CELLAR_DISTANCE_THRESHOLD, CELLAR_DISTANCE_THRESHOLD_2, CELLAR_HEIGHT_THRESHOLD, CELLAR_RADIUS_THRESHOLD, CELLAR_RADIUS_THRESHOLD_2, CELLAR_THRESHOLD, CELLAR_TIME_THRESHOLD, CLEAR_THRESHOLD, CY, add, cellar, later, parts } from './cellarFloor';
-import { GROUND, bake, dirt, dug, ground, type Box, within } from './cellarGround';
+import { GROUND, bake, dug, ground, type Box, within } from './cellarGround';
+import { boulder, crag } from './cellarRock/crags';
+import { kerbStone } from './cellarRock/kerb';
+import { type Stone, stonesOf } from './cellarRock/stones';
+import { pictureOf } from './models';
+
+const DIRT_METRES = 6;
 
 later(() =>
 {
 
-    const EARTH = new MeshBasicMaterial({ map: dirt().tex, vertexColors: true, side: DoubleSide });
+    const EARTH = new MeshBasicMaterial({ map: pictureOf('dirt'), vertexColors: true, side: DoubleSide });
     const rooms = [...Object.values(ROOMS), LIFT_ROOM, CLUB_WAY];
     const holes = rooms.map(dug);
     const grow  = holes[rooms.indexOf(GROW)];
@@ -274,7 +279,7 @@ later(() =>
                         const factor    = shade(x, z, denFound);
                         pos.push(x, y, z);
                         col.push(factor, factor, factor);
-                        uv.push((count2[0] ? z : x) / 3, (count2[1] ? z : y) / 3);
+                        uv.push((count2[0] ? z : x) / DIRT_METRES, (count2[1] ? z : y) / DIRT_METRES);
                     }
                 };
 
@@ -333,7 +338,7 @@ later(() =>
 
                 const rocks = makeRocks();
 
-                const kerbs = new Map<Object3D, BufferGeometry[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
+                const kerbs = new Map<Object3D, Stone[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
 
                 for (const hole of holes)
                 {
@@ -423,20 +428,8 @@ later(() =>
                                             continue;
                                         }
 
-                                        const drawGeometry3 = () =>
-                                        {
-                                            const ht          = 0.16 + radius3 * 0.06;
-                                            const [cx, cz]    = at((b0 + b1) / 2, (o0 + o1) / 2);
-                                            const boxGeometry = alongX ? new BoxGeometry(b1 - b0, ht, o1 - o0 - scale3 * 0.03 * radius3) : new BoxGeometry(o1 - o0, ht, b1 - b0);
-                                            const geometry3   = boxGeometry.toNonIndexed();
-                                            boxGeometry.dispose();
-                                            geometry3.translate(cx, CY + GROUND.cut + 0.02 + radius3 * 0.05 - ht / 2, cz);
-                                            geometry3.setAttribute('color', new Float32BufferAttribute(new Array<number>(geometry3.attributes.position.count * 3).fill(0.7 + 0.25 * hash2(i, Math.round(edge * 10))), 3));
-                                            bake(geometry3);
-                                            into.push(geometry3);
-                                        };
-
-                                        drawGeometry3();
+                                        const [x, z] = at((b0 + b1) / 2, o0);
+                                        into.push(kerbStone({ x, z, ground: GROUND.cut, side, length: b1 - b0, nth: i }));
                                     }
                                 };
 
@@ -448,15 +441,8 @@ later(() =>
                     }
                 }
 
-                const KERB                                = new MeshBasicMaterial({ color: 0x6E6458, vertexColors: true });
-                const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, gs]) =>
-                {
-                    const mesh2 = add(parent, new Mesh(mergeGeometries(gs), KERB));
-                    gs.forEach(geometry4 => geometry4.dispose());
-
-                    return mesh2;
-                });
-                const [hidden, denHidden] = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
+                const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, stones]) => add(parent, stonesOf('rockKerb', stones)));
+                const [hidden, denHidden]                 = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
                 Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, rocks, kerb, growKerb, denKerb, shutKerb });
 
                 function makeRocks()
@@ -512,18 +498,12 @@ later(() =>
                         }
                     }
 
-                    const stones: BufferGeometry[] = [];
+                    const stones: Stone[] = [];
 
                     drawRound2();
-
-                    const crags: BufferGeometry[] = [];
-
                     drawRound3();
 
-                    const rocks = add(cellar, new Mesh(mergeGeometries(crags), new MeshBasicMaterial({ map: dirt().tex, vertexColors: true })));
-                    crags.forEach(geometry3 => geometry3.dispose());
-
-                    return rocks;
+                    return add(cellar, stonesOf('cellarCrags', stones));
 
                     function drawRound2()
                     {
@@ -541,23 +521,12 @@ later(() =>
                                     continue;
                                 }
 
-                                const size   = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
-                                const second = new IcosahedronGeometry(1, 0);
-                                second.scale(size * 1.25, size * 0.75, size);
-                                second.rotateY(radius * 9);
-                                second.translate(px, CY + lift({ x: px, z: pz, height: GROUND.cut }) + size * 0.35, pz);
+                                const size = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
+                                const y    = CY + lift({ x: px, z: pz, height: GROUND.cut });
                                 // (as dark as the ground it lies on)
-                                const factor = Math.min(1, shade(px, pz) * 1.3);
-                                second.setAttribute('color', new Float32BufferAttribute(new Array<number>(second.attributes.position.count * 3).fill(factor), 3));
-                                bake(second);
-                                stones.push(second);
+                                const light = Math.min(1, shade(px, pz) * 1.3);
+                                stones.push(boulder({ x: px, y, z: pz, turn: radius * 9, roll: hash2(Math.round(px * 10), 3), light, width: size * 2.5 }));
                             }
-                        }
-
-                        if (stones.length)
-                        {
-                            add(cellar, new Mesh(mergeGeometries(stones), new MeshBasicMaterial({ color: 0x5A5047, vertexColors: true })));
-                            stones.forEach(geometry2 => geometry2.dispose());
                         }
                     }
 
@@ -586,29 +555,8 @@ later(() =>
                                     continue;
                                 }
 
-                                const drawFactor3 = () =>
-                                {
-                                    const geometry2 = new IcosahedronGeometry(1, 1);
-                                    const point     = geometry2.attributes.position;
-
-                                    for (let i = 0; i < point.count; i++)
-                                    {
-                                        // (each corner pushed in or out on the hash, the same where faces share it, so it stays whole)
-                                        const factor2 = 0.8 + 0.4 * hash2(Math.round(point.getX(i) * 50) + Math.round(point.getZ(i) * 50) * 7 + Math.round(radius2 * 999), Math.round(point.getY(i) * 50));
-                                        point.setXYZ(i, point.getX(i) * factor2, point.getY(i) * factor2, point.getZ(i) * factor2);
-                                    }
-
-                                    geometry2.scale(width2, height2 / 2, width2 * 0.8);
-                                    geometry2.rotateZ((radius2 - 0.7) * 0.4);
-                                    geometry2.rotateY(radius2 * 11);
-                                    geometry2.translate(px, CY + base + height2 / 2 - 0.25, pz);
-                                    const factor3 = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
-                                    geometry2.setAttribute('color', new Float32BufferAttribute(new Array<number>(point.count * 3).fill(factor3), 3));
-                                    bake(geometry2);
-                                    crags.push(geometry2);
-                                };
-
-                                drawFactor3();
+                                const light = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
+                                stones.push(crag({ x: px, y: CY + base, z: pz, turn: radius2 * 11, roll: hash2(Math.round(px * 10), 5), light, half: width2, highest: height2 }));
                             }
                         }
                     }
