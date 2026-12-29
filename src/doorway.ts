@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
+import { Group, MeshBasicMaterial } from 'three';
 import { parts } from './cellar';
 import { CLUB_DOOR, STALL } from './ecs/cellarPlan';
 import { closenessAt, isInside } from './ecs/closeness';
@@ -16,14 +16,9 @@ const UPD_DOORWAY_VIEW_CLOSE_THRESHOLD = 0.995;
 
 const MID = { x: CLUB_DOOR.x, z: (CLUB_DOOR.z0 + CLUB_DOOR.z1) / 2 };
 
-const slot     = new Group();
-const slotBack = new Mesh(new BoxGeometry(0.015, 0.13, 0.4), new MeshBasicMaterial({ color: 0x050405 }));
-slot.add(slotBack);
-const cover = new Mesh(new BoxGeometry(0.02, 0.16, 0.42), new MeshBasicMaterial({ color: 0x23282C }));
-cover.position.x = 0.012;
-slot.add(cover);
+const slot = new Group();
 const eyes = new Group();
-eyes.position.x = 0.01;
+eyes.position.x = -0.02;
 slot.add(eyes);
 
 for (const scale2 of [-1, 1])
@@ -49,7 +44,7 @@ for (let i = 0; i < DOORWAY_STEP_COUNT; i++)
     Math.random();
 }
 
-export const doorman = { slot, cover, eyes, says };
+export const doorman = { slot, eyes, says };
 
 // ---------- the screen: the dark closing in, in the stall ----------
 const shade = document.getElementById('tunnelShade')!;

@@ -1,10 +1,9 @@
 import { type Material, MeshBasicMaterial, type Object3D } from 'three';
 import { cellar, CY, parts, type Rect } from '../cellarFloor';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { DEN_BAR } from '../ecs/cellarPlan';
 import { ARENA, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LOANS, PREP } from '../layout';
 import { copyOf, partOf } from '../models';
-import { placed, still } from '../models/places';
+import { castNone, placed, still } from '../models/places';
 import { type Cells, written } from '../models/words';
 import { canvasTex, FONT } from '../render';
 
@@ -53,7 +52,7 @@ export function hangRoomSigns()
     for (const parent of new Set(all.map(sign => sign.parent)))
     {
         const own = models.filter((_, i) => all[i].parent === parent);
-        parent.add(withoutShadow(still(own)));
+        parent.add(castNone(still(own)));
     }
 }
 

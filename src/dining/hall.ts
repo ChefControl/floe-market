@@ -1,11 +1,10 @@
 import type { Object3D } from 'three';
 import { CY } from '../cellar';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { STOOLS, TABLE_SEAT, TABLES } from '../ecs/cellarPlan';
 import type { Spot as Place } from '../ecs/marketPlan';
 import { quietly } from '../kit';
 import { copyOf } from '../models';
-import { placed, still } from '../models/places';
+import { castNone, placed, still } from '../models/places';
 import { joinedPieces, onFloor, type Piece, pieceAt, piecesAt } from './pieces';
 
 export const TABLE_TOP: Piece   = { name: 'diningTable', part: 'top' };
@@ -36,7 +35,7 @@ export const tablesAt = (tables: Place[]) => joinedPieces(() => tables.flatMap(t
 
 export const crateTables = () => joinedPieces(() => CRATE_TABLES.flatMap(table => [placed(copyOf('crateTable'), onFloor(table)), ...stoolsRound(table)]));
 
-export const tableCloths = () => withoutShadow(piecesAt(TABLE_CLOTH, TABLES.map(table => onFloor(table))));
+export const tableCloths = () => castNone(piecesAt(TABLE_CLOTH, TABLES.map(table => onFloor(table))));
 
 export function meals(newBowl: () => Object3D)
 {

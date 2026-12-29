@@ -1,9 +1,8 @@
 import type { Object3D } from 'three';
 import { look, tracks } from '../cellarMaterials';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { BAR } from '../ecs/cellarPlan';
 import { CY } from '../cellarFloor';
-import { standing } from '../models/places';
+import { castNone, standing } from '../models/places';
 import { cardName, woodName } from './names';
 import { barPart } from './parts';
 
@@ -18,10 +17,10 @@ export function buildBowls()
 {
     overBar({ from: 1, to: 3 }, barPart('poles'));
     onStrings({ from: 1, to: 2 }, barPart('scraps'), cardName());
-    onStrings({ from: 2, to: 3 }, withoutShadow(barPart('white')), woodName());
+    onStrings({ from: 2, to: 3 }, castNone(barPart('white')), woodName());
     overBar({ from: 3, to: ALWAYS }, barPart('timber'), woodName());
     look({ track: tracks.bowls, from: 4, to: ALWAYS, x: BAR.x, y: CY + BAR.top, z: BAR.z })
-        .add(withoutShadow(barPart('gold')), withoutShadow(standing('pufferLantern', [LANTERN_AT])));
+        .add(castNone(barPart('gold')), castNone(standing('pufferLantern', [LANTERN_AT])));
 }
 
 const overBar   = ({ from, to }: Levels, ...things: Object3D[]) => look({ track: tracks.bowls, from, to, x: BAR.x, y: CY, z: BAR.z }).add(...things);

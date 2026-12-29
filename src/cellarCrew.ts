@@ -8,9 +8,8 @@ import { add, compute, look, tracks } from './cellarMaterials';
 import { stoneFloor } from './cellarCrew/stoneFloor';
 import { backPanels, everyRoomsPanels, hallPanels } from './cellarCrew/wainscot';
 import { litUp } from './cellarWalls/lamplight';
-import { withoutShadow } from './cellarWalls/pieces';
 import { pieceOf } from './models';
-import { placed, standing } from './models/places';
+import { castNone, placed, standing } from './models/places';
 
 const LAMPS = [13.8, 16.1, 18.4].map(x => compute(x, CY + 2.7, (PREP.z0 + PREP.z1) / 2 + 0.2));
 
@@ -38,7 +37,7 @@ export function buildCrew()
 
             for (const x of [PREP.x0 + 1.5, PREP.x0 + 4.5])
             {
-                group.add(withoutShadow(placed(pieceOf('crewCrestCloth', 'body'), { x, y: CY + WALL + 0.08, z })));
+                group.add(castNone(placed(pieceOf('crewCrestCloth', 'body'), { x, y: CY + WALL + 0.08, z })));
             }
         }
     }
@@ -47,7 +46,7 @@ export function buildCrew()
     {
         {
             const group2 = look({ track: cellarcrew2, from: 5, to: 99, x: NX, y: CY + 2.7, z: LAMPS[0].z });
-            group2.add(withoutShadow(litUp(standing('prepPendantLamp', LAMPS))));
+            group2.add(castNone(litUp(standing('prepPendantLamp', LAMPS))));
             const pool = canvasTex(64, 64, (context, width, height) =>
             {
                 const gr = context.createRadialGradient(width / 2, height / 2, 2, width / 2, height / 2, width / 2);

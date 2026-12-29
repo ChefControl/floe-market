@@ -1,8 +1,7 @@
 import type { Object3D } from 'three';
 import { hash, onBack } from '../cellarMaterials';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { pieceOf } from '../models';
-import { still } from '../models/places';
+import { castNone, still } from '../models/places';
 
 type Sheet = 'tinSmall' | 'tinMiddle' | 'tinTall' | 'tinWide';
 
@@ -31,7 +30,7 @@ const PATCHES: Patch[] = [
 ];
 
 // Scrap nailed up over the arena's two tall walls.
-export const tinPatches = () => withoutShadow(still(PATCHES.map(nailedUp)));
+export const tinPatches = () => castNone(still(PATCHES.map(nailedUp)));
 
 function nailedUp({ side, along, y, sheet, onItsSide }: Patch, i: number): Object3D
 {

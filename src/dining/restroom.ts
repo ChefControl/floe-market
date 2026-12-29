@@ -1,9 +1,8 @@
 import { Group } from 'three';
 import { CY } from '../cellar';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { BASINS, STALL_DOOR, STALLS } from '../ecs/cellarPlan';
 import { quietly } from '../kit';
-import { type Spot, standing } from '../models/places';
+import { castNone, type Spot, standing } from '../models/places';
 import { LOO } from '../layout';
 import { type Piece, piecesAt, QUARTER } from './pieces';
 
@@ -24,7 +23,7 @@ const DOORWAY: Spot = { x: STALLS.x, y: CY, z: STALL_DOOR.z0 };
 
 export const restroom = () => quietly(() => new Group().add(
     standing('restroomWall', [{ x: (LOO.x0 + LOO.x1) / 2, y: CY, z: FACE }]),
-    withoutShadow(standing('restroomMirror', [{ x: (BASINS[0].x + BASINS[1].x) / 2, y: CY + MIRROR_Y, z: FACE }])),
+    castNone(standing('restroomMirror', [{ x: (BASINS[0].x + BASINS[1].x) / 2, y: CY + MIRROR_Y, z: FACE }])),
     standing('restroomBasin', BASINS.map(({ x }) => ({ x, y: CY, z: BASIN_Z }))),
     piecesAt(TOILET, TOILETS),
     piecesAt(FRONTS, [{ x: -2.225, y: CY, z: 13.775 }]),
@@ -36,4 +35,4 @@ export const stallDoor = () => piecesAt(DOOR, [{ x: 0, y: 0, z: 0 }]);
 export const wholeTape = () => tape('whole');
 export const tornTape  = () => tape('torn');
 
-const tape = (part: string) => withoutShadow(piecesAt({ name: 'cautionTape', part }, [DOORWAY]));
+const tape = (part: string) => castNone(piecesAt({ name: 'cautionTape', part }, [DOORWAY]));

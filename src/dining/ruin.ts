@@ -1,10 +1,9 @@
 import { type Object3D, Vector3 } from 'three';
-import { withoutShadow } from '../cellarWalls/pieces';
 import type { Smudge } from '../contact';
 import { STOOLS, TABLE_SEAT, TABLES } from '../ecs/cellarPlan';
 import type { Spot as Place } from '../ecs/marketPlan';
 import { RESTO, WING } from '../layout';
-import { type Spot, standing } from '../models/places';
+import { castNone, type Spot, standing } from '../models/places';
 import { BAR_STOOL, TABLE, TABLE_LEG, TABLE_STOOL, TABLE_TOP } from './hall';
 import { joinedPieces, onFloor, type Piece, pieceAt, piecesAt, QUARTER } from './pieces';
 
@@ -62,7 +61,7 @@ function fallenAtCounter({ x, z }: Place, i: number): Fallen
 export const wreckage = () => [
     joinedPieces(() => [...TABLES.flatMap(brokenTable), ...FALLEN.map(fallenStool)]),
     piecesAt(planks('rubble'), HEAPS.map(lying)),
-    withoutShadow(joinedPieces(holesInFloor)),
+    castNone(joinedPieces(holesInFloor)),
 ];
 
 function brokenTable(table: Place, i: number)
@@ -93,7 +92,7 @@ const holesInFloor = (): Object3D[] => [
 
 export const clearedUp = () => [piecesAt(planks('stack'), STACKS.map(lying)), standing('broomAndBucket', [onFloor(BROOM)])];
 
-export const mendedParts = () => withoutShadow(joinedPieces(() => [
+export const mendedParts = () => castNone(joinedPieces(() => [
     ...GAPS.map(gap => pieceAt(repairs('patch'), onFloor(gap, JUST_ABOVE))),
     ...TAPED.map(table => pieceAt(repairs('tableTape'), onFloor(table, TABLE))),
     pieceAt(repairs('wallPatch'), { ...onFloor(WALL_PATCH), turn: QUARTER }),

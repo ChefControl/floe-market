@@ -1,10 +1,9 @@
 import { Group, type Object3D } from 'three';
 import { add, cellar, CY, later } from './cellarFloor';
-import { withoutShadow } from './cellarWalls/pieces';
 import { BAR } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
 import { copyOf, partOf } from './models';
-import { standing } from './models/places';
+import { castNone, standing } from './models/places';
 import { simulation } from './simulation';
 import { barPart } from './soupBar/parts';
 import { redName } from './soupBar/names';
@@ -26,9 +25,9 @@ later(() =>
     flap.lid = add(bar, partOf(flaps, 'lid'));
     flap.door = add(bar, partOf(flaps, 'door'));
     moving.push(flap.lid, flap.door);
-    cellar.add(barPart('counter'), withoutShadow(standing('barFloorBoards', [FLOOR_AT])));
+    cellar.add(barPart('counter'), castNone(standing('barFloorBoards', [FLOOR_AT])));
 
-    barFrame.add(barPart('poles'), withoutShadow(barPart('strung')), redName());
+    barFrame.add(barPart('poles'), castNone(barPart('strung')), redName());
     cellar.add(barFrame);
 });
 

@@ -3,9 +3,8 @@ import { cellar, CY, OFFICE } from '../cellarFloor';
 import { stands } from '../cellarWalls';
 import { OFFICE_ROOM } from '../layout';
 import { copyOf, partOf, without } from '../models';
-import { inFrontOf, placed, standing, still } from '../models/places';
+import { castNone, inFrontOf, placed, standing, still } from '../models/places';
 import { canvasTex } from '../render';
-import { withoutShadow } from './pieces';
 
 const WALL_REACH = 0.25;
 const HANGS_AT   = OFFICE_ROOM.z0 - 0.15;
@@ -22,7 +21,7 @@ const RANKING_AT  = { x: OFFICE.x + 2.4, y: CY + 1.83, z: HANGS_AT };
 export function officeWall()
 {
     stands(OFFICE_ROOM, 'n', WALL_REACH);
-    cellar.add(...[standing('officeWall', [WALL_AT]), standing('pufferPortrait', [PORTRAIT_AT]), standing('officeClock', [CLOCK_AT]), rankingList()].map(withoutShadow));
+    cellar.add(...[standing('officeWall', [WALL_AT]), standing('pufferPortrait', [PORTRAIT_AT]), standing('officeClock', [CLOCK_AT]), rankingList()].map(castNone));
 }
 
 function rankingList()

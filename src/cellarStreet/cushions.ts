@@ -1,9 +1,8 @@
 import type { Object3D } from 'three';
 import { CY, type Place, places } from '../cellar';
 import { seatGroups } from '../cellarMaterials';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { copyIn, copyOf } from '../models';
-import { placed, type Spot, still } from '../models/places';
+import { castNone, placed, type Spot, still } from '../models/places';
 
 const ON_THE_BENCH = 0.025;
 const ON_THE_MATS  = CY + 0.42;
@@ -17,7 +16,7 @@ export function cushions(cushion: () => Object3D)
     return [...new Set(places.map(({ part }) => part))].map(part =>
     {
         const own   = places.filter(place => place.part === part);
-        const group = withoutShadow(still(own.map(place => placed(cushion(), spotOf(place)))));
+        const group = castNone(still(own.map(place => placed(cushion(), spotOf(place)))));
         seatGroups.push({ g: group, part });
 
         return group;

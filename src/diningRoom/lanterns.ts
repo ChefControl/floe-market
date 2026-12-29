@@ -1,10 +1,9 @@
 import type { Mesh, Object3D } from 'three';
 import { CY } from '../cellarFloor';
 import { litUp } from '../cellarWalls/lamplight';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { dice, quietly } from '../kit';
 import { copyIn, copyOf, type Finished, partOf } from '../models';
-import { placed } from '../models/places';
+import { castNone, placed } from '../models/places';
 
 const TOP        = 0.23;
 const DARK       = 0.42;
@@ -27,7 +26,7 @@ export function lantern({ object, material, x, y, z, cord = 0.4 }: Lantern)
     (partOf(model, 'lantern') as Mesh).material = material;
     string.position.set(0, TOP, 0);
     string.scale.y = cord;
-    object.add(withoutShadow(placed(model, { x, y: CY + y, z })));
+    object.add(castNone(placed(model, { x, y: CY + y, z })));
 }
 
 export function lightLanterns(isOpen: boolean)

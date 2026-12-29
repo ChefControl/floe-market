@@ -1,11 +1,10 @@
 import { type Mesh, MeshLambertMaterial, type Object3D } from 'three';
 import { CY } from '../cellarFloor';
 import { copyOf, partOf } from '../models';
-import { placed, type Spot, still } from '../models/places';
+import { castNone, placed, type Spot, still } from '../models/places';
 import { written } from '../models/words';
 import { canvasTex, FONT, MINCHO } from '../render';
 import { unshaded } from './curtains';
-import { withoutShadow } from './pieces';
 
 const MAMAS_AT     = { x: -1.3, y: CY + 1.97, z: 7.83 };
 const SHOP_DOOR_AT = { x: 6.6, y: CY + 1.89, z: 7.76 };
@@ -47,7 +46,7 @@ function curtain({ name, spot, cloths, writing }: Curtain)
     model.clear();
     model.add(...kept);
 
-    return withoutShadow(still([placed(model, spot)]));
+    return castNone(still([placed(model, spot)]));
 }
 
 function writtenOn(model: Object3D, { part, ...words }: Written): Mesh

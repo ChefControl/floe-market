@@ -1,9 +1,8 @@
 import { CY, WALL } from '../cellar';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { quietly } from '../kit';
 import { RESTO, WING } from '../layout';
 import { copyOf } from '../models';
-import { placed, type Spot, standing } from '../models/places';
+import { castNone, placed, type Spot, standing } from '../models/places';
 import { joinedPieces, pieceAt, QUARTER } from './pieces';
 import { menu, writeOn } from './words';
 
@@ -32,7 +31,7 @@ const BANNERS: Spot[] = [
 
 const MENU: Spot = { x: -2.48, y: CY, z: 8.35, turn: 0.55 };
 
-export const familyPhotos = () => withoutShadow(joinedPieces(() => PHOTOS.map(hung)));
+export const familyPhotos = () => castNone(joinedPieces(() => PHOTOS.map(hung)));
 
 function hung({ part, spot, scale = 1 }: Photo)
 {

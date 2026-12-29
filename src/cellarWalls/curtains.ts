@@ -2,8 +2,7 @@ import type { Object3D } from 'three';
 import { CY } from '../cellarFloor';
 import { DOORS } from '../layout';
 import { meshesOf } from '../models';
-import { standing } from '../models/places';
-import { withoutShadow } from './pieces';
+import { castNone, standing } from '../models/places';
 
 const LINTEL = 1.89;
 
@@ -19,7 +18,7 @@ export function kitchenCurtain(from: 'landing' | 'arena')
 // The lintel's shadow would lie across it in dark stripes.
 export function unshaded(cloth: Object3D)
 {
-    for (const mesh of meshesOf(withoutShadow(cloth)))
+    for (const mesh of meshesOf(castNone(cloth)))
     {
         mesh.receiveShadow = false;
     }

@@ -1,8 +1,7 @@
 import { MeshLambertMaterial } from 'three';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { ARENA } from '../layout';
 import { copyOf, partOf } from '../models';
-import { placed, still } from '../models/places';
+import { castNone, placed, still } from '../models/places';
 import { written } from '../models/words';
 import { CY } from '../cellarFloor';
 import { canvasTex, FONT } from '../render';
@@ -16,7 +15,7 @@ export function arenaBoard()
     const model = placed(copyOf('arenaBoard'), NAILED_AT);
     written(partOf(model, 'arenaWords'), new MeshLambertMaterial({ map: wordsPicture(), transparent: true, depthWrite: false }));
 
-    return withoutShadow(still([model]));
+    return castNone(still([model]));
 }
 
 function wordsPicture()

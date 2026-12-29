@@ -1,9 +1,8 @@
 import { type Material, MeshLambertMaterial, type Object3D } from 'three';
 import { BANNERS, onBack } from '../cellarMaterials';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { TUNNELS } from '../ecs/cellarPlan';
 import { copyIn, copyOf, partOf, without } from '../models';
-import { placed, still } from '../models/places';
+import { castNone, placed, still } from '../models/places';
 import { type Cells, written } from '../models/words';
 import { canvasTex, MINCHO } from '../render';
 
@@ -32,7 +31,7 @@ export const FINE: Cloth[] = [
 let letters: Material | null = null;
 
 // Along the arena's two tall walls, the two cloths by turns.
-export const banners = (cloths: Cloth[]) => withoutShadow(still(BANNERS.map((_, i) => bannerAt(i, cloths[i % cloths.length]))));
+export const banners = (cloths: Cloth[]) => castNone(still(BANNERS.map((_, i) => bannerAt(i, cloths[i % cloths.length]))));
 
 function bannerAt(i: number, { model, ink }: Cloth)
 {
@@ -78,7 +77,7 @@ export function scroll()
     const model     = placed(without(copyOf('crestBanner'), 'banner', 'bannerWords'), { x: x - SCROLL_ASIDE, y, z });
     written(partOf(model, 'scrollWords'), new MeshLambertMaterial({ map: scrollPicture(), transparent: true, depthWrite: false }));
 
-    return withoutShadow(still([model]));
+    return castNone(still([model]));
 }
 
 function scrollPicture()

@@ -5,8 +5,7 @@ import { look, tracks } from './cellarMaterials';
 import { ringWriting } from './cellarRing/writing';
 import { ARENA } from './layout';
 import { pieceOf } from './models';
-import { placed, still } from './models/places';
-import { withoutShadow } from './cellarWalls/pieces';
+import { castNone, placed, still } from './models/places';
 
 const MENDED   = 2;
 const SALT_BOX = 3;
@@ -62,4 +61,4 @@ const cornerLook = (levels: Levels) => look({ track: tracks.street, ...levels, x
 
 const ringPart = (part: string) => placed(pieceOf('dohyoRing', part), { x: RING.x, y: CY, z: RING.z });
 const bucket   = (part: string, { x, z }: Corner): Object3D => placed(pieceOf('ringBuckets', part), { x: RING.x + x, y: CY + RING_TOP, z: RING.z + z });
-const boards   = (part: string) => withoutShadow(placed(pieceOf('plankWalkway', part), { x: RING.x, y: CY, z: RING.z }));
+const boards   = (part: string) => castNone(placed(pieceOf('plankWalkway', part), { x: RING.x, y: CY, z: RING.z }));

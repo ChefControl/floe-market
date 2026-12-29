@@ -3,14 +3,14 @@ import { CLUB_WAY } from './ecs/cellarPlan';
 import { ARENA, CARDS, CRAFT, DEN, GROW, KITCHEN, LANDING, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, VIP, WING } from './layout';
 import { CY, add, box, cellar, floor, later, parts, type Rect } from './cellarFloor';
 import { TALL, WALL, denWall, line, reach, stands, stoneWall, tallWall, wall } from './cellarWalls';
+import { lightNeon } from './cellarWalls/club';
 import { raiseFrames } from './cellarWalls/frames';
 import { openGate } from './cellarWalls/gate';
 import { lowWall, raiseLowWalls } from './cellarWalls/low';
 import { officeWall } from './cellarWalls/office';
-import { withoutShadow } from './cellarWalls/pieces';
 import { digTunnels } from './cellarWalls/tunnels';
 import { beamSpots } from './cellarWalls/timber';
-import { standing } from './models/places';
+import { castNone, standing } from './models/places';
 
 later(() =>
 {
@@ -35,6 +35,7 @@ later(() =>
     applyArena();
     raiseFrames();
     raiseLowWalls();
+    lightNeon();
 
     function applyWall3()
     {
@@ -133,7 +134,7 @@ later(() =>
             denWall(VIP, side);
         }
 
-        add(cellar, withoutShadow(standing('ceilingBeam', beamSpots())));
+        add(cellar, castNone(standing('ceilingBeam', beamSpots())));
 
         digTunnels();
     }

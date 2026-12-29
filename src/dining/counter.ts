@@ -1,10 +1,9 @@
 import { Group, type Object3D } from 'three';
 import { CY, WALL } from '../cellar';
-import { withoutShadow } from '../cellarWalls/pieces';
 import { MAMA_COUNTER, TILL } from '../ecs/cellarPlan';
 import { quietly } from '../kit';
 import { copyIn, copyOf } from '../models';
-import { placed, type Spot, standing, still } from '../models/places';
+import { castNone, placed, type Spot, standing, still } from '../models/places';
 import { lacqueredName, woodenName, writeOn } from './words';
 
 const TOP       = 1.04;
@@ -26,7 +25,7 @@ export interface Front { group: Group; board: Object3D }
 function front(copy: (name: string) => Object3D, name: Object3D): Front
 {
     const counter = still([placed(copy('mamaCounter'), COUNTER), placed(copy('mamaBackWall'), BACK_WALL)]);
-    const board   = withoutShadow(placed(name, NAME));
+    const board   = castNone(placed(name, NAME));
 
     return { group: new Group().add(counter, board), board };
 }

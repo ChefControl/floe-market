@@ -2,7 +2,7 @@ import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, 
 import { CY, WALL } from './cellar';
 import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, TABLES, TILL } from './ecs/cellarPlan';
 import { belowGround, crowdModel } from './characters';
-import { flatten, mama } from './family';
+import { mama } from './family';
 import { ARENA, CRAFT, LOO, RESTO, WING } from './layout';
 import { castNone, standing } from './models/places';
 import { bubble } from './speech';
@@ -19,7 +19,6 @@ import { stallBulb } from './diningFixtures/bulbs';
 export function build(): Built
 {
     const base  = add(resto, new Group());
-    const still = add(base, new Group());
     const looks = [0, 1, 2].map(() =>
     {
         const group = add(resto, new Group());
@@ -189,7 +188,6 @@ export function build(): Built
 
                                     return { o: group, d: -1 };
                                 });
-                                flatten(still);
                                 const ruin = buildRuin(base);
                                 // what she says, over her
                                 const says = bubble(base, 2.2);

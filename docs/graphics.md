@@ -71,6 +71,7 @@ The dock and what's on it, the people, the street with her house and the village
 - `standing(name, spots)` (`src/models/places.ts`) puts down any number that never move, as one mesh for each material, with their snow apart so it can melt. `still(models)` does the same for models you've changed or placed yourself. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
 - `copyIn(name, paint)` is a copy in another paint job. Copies in the same paint share their materials, so `joined` can make them one mesh.
 - `plainerOnLow(high, low)` is for a model with a plainer version in it: Low and Potato draw that one, and the shadow comes from it on every setting. `many(name, part, count)` is one instanced mesh, for copies that move or shrink by themselves. It has a material of its own, as anything instanced should.
+- `inOnePicture(whole)` (`src/models/onePicture.ts`) puts the pictures of many different still models on one, so a whole room is drawn in one go for each finish (the Undertow's furniture, `src/cellarClub/`). It's a second copy of those pictures in memory, so keep it for a room full of things.
 - `followSeasons(material, name)` (`src/models/paint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
 - Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/ground/paint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/ground/roadPieces.ts`) for the road.
 - Pines come from `pineAt` (`src/woods/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
@@ -205,15 +206,12 @@ The DOM interface (the HUD, menus, toasts) isn't drawn in three.js and isn't par
 
 ## Stage 3 (the cellar)
 
-Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for weaker computers: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`): their old look is Low's, and High is finer. The wrestlers, the bosses and the referee are Blender models, the same on every setting: each is one mesh for each material, moved by the bones the poses turn (`src/models/jointed.ts`).
+Nearly everything down there is a Blender model, the same on every setting. Low doesn't draw other shapes, it leaves things out (below). The wrestlers, the bosses, the referee, the Undertow's hosts, regulars and band, and Mama Moray are one mesh for each material, moved by the bones the poses turn (`src/models/jointed.ts`; for the club's people through `src/family/wear.ts`).
 
 What Low leaves out down there:
 
 - **Lamps:** four stand-in lamps (two on Potato; cellar.ts `standIns`) take the colour, strength, reach and place of the four that light where the camera looks most, fading as they swap; High has all fourteen (`lights`). Every light is worked out for every pixel of everything drawn, so this is most of Low's saving on the graphics chip.
-- **Small shadows:** anything under half a metre, or rod-thin, casts none (cellar.ts `sweepShadows`); the fans cast none (swarm.ts); the figures cast only their bigger pieces (family.ts `castAs`); people drawn as one cast from their body's pieces only, not their arms' and legs' (`limbShadows`, set by the same sweep).
-- **The figures** are a notch plainer: their balls have fewer sides (family.ts `shapeFor`), and High's finer pieces (`fine`, `finePiece`) aren't drawn.
-
-On every setting, the figures' merged meshes (family.ts `flatten`, used for the Undertow, the casino's tables and band) keep each corner once, by index, with their normals and colours in a byte a channel (kit.ts `compact`), as the kit's baked meshes do. Merged as plain floats with every corner of every triangle, the cellar's figures took 54 MB while hidden upstairs; now 12 MB. `flatten` copies each shape with `new BufferGeometry().copy(geo)`, one new geometry as `toNonIndexed` made, so the luck is what it was. On Potato, the figures' High copies give up their shapes too.
+- **Small shadows:** anything under half a metre, or rod-thin, casts none (cellar.ts `sweepShadows`); the fans cast none (swarm.ts); people drawn as one cast from their body's pieces only, not their arms' and legs' (`limbShadows`, set by the same sweep).
 - **The hatch's smoke:** half the puffs (hatchFx.ts).
 
 On both settings, while the player's down there (levelCull.ts):

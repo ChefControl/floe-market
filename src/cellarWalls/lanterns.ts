@@ -2,10 +2,9 @@ import type { Mesh, Object3D } from 'three';
 import { cellar, CY } from '../cellarFloor';
 import { ARENA } from '../layout';
 import { copyIn, copyOf, partOf } from '../models';
-import { placed, type Spot, still } from '../models/places';
+import { castNone, placed, type Spot, still } from '../models/places';
 import { quietly } from '../kit';
 import { litUp } from './lamplight';
-import { withoutShadow } from './pieces';
 
 const TOP        = 0.35;
 const LONG_CORD  = 0.6;
@@ -48,7 +47,7 @@ export function hooksAlong(from: number, to: number)
     return hooks;
 }
 
-const hung        = (lanterns: Object3D[]) => withoutShadow(litUp(still(lanterns)));
+const hung        = (lanterns: Object3D[]) => castNone(litUp(still(lanterns)));
 const wallLantern = (red: boolean, spot: Spot) => lanternModel({ red, arm: true, cord: TO_THE_ARM }, spot);
 
 function lanternModel({ red, arm = false, cord }: Lantern, spot: Spot)

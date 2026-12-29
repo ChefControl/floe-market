@@ -1,9 +1,9 @@
 import type { Object3D } from 'three';
 import { ARENA } from '../layout';
 import { TUNNELS } from '../ecs/cellarPlan';
-import { still } from '../models/places';
+import { castNone, still } from '../models/places';
 import { CY } from '../cellarFloor';
-import { inARow, type Line, type Piece, stretched, withoutShadow } from './pieces';
+import { inARow, type Line, type Piece, stretched } from './pieces';
 
 const BAY: Piece    = { name: 'timberWall', part: 'bay', width: 3 };
 const SINGLE: Piece = { name: 'timberWall', part: 'single', width: 1 };
@@ -30,7 +30,7 @@ export function pileWall({ line, stretches, openings }: { line: Line; stretches:
         pieces.push(stretched(OVER, { ...line, from, to }));
     }
 
-    return withoutShadow(still(pieces));
+    return castNone(still(pieces));
 }
 
 type Boards = 'planks' | 'panels';
@@ -45,7 +45,7 @@ export function cladding(boards: Boards)
     const north = cladWall(boards, 'n');
     const west  = cladWall(boards, 'w');
 
-    return withoutShadow(still([...north, ...west]));
+    return castNone(still([...north, ...west]));
 }
 
 function cladWall(boards: Boards, side: 'n' | 'w')

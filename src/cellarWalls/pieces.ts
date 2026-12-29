@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import { CY } from '../cellarFloor';
-import { copyIn, meshesOf, partOf, pieceOf } from '../models';
+import { copyIn, partOf, pieceOf } from '../models';
 import { placed } from '../models/places';
 
 const QUARTER = Math.PI / 2;
@@ -8,7 +8,7 @@ const QUARTER = Math.PI / 2;
 // Along x and looking to +z, or along z and looking to +x.
 export interface Line { alongX: boolean; at: number }
 export interface Stretch extends Line { from: number; to: number }
-export interface Piece { name: string; part: string; width: number; paint?: string }
+export interface Piece { name: string; part: string; width: number; paint?: string; fewest?: number }
 
 export function spotOn({ alongX, at }: Line, along: number)
 {
@@ -32,7 +32,7 @@ export function stretched({ name, part, width, paint }: Piece, stretch: Stretch)
 // As many as come closest to their own width, side by side.
 export function inARow(piece: Piece, { alongX, at, from, to }: Stretch)
 {
-    const count              = Math.max(1, Math.round((to - from) / piece.width));
+    const count              = Math.max(piece.fewest ?? 1, Math.round((to - from) / piece.width));
     const step               = (to - from) / count;
     const pieces: Object3D[] = [];
 
@@ -42,14 +42,4 @@ export function inARow(piece: Piece, { alongX, at, from, to }: Stretch)
     }
 
     return pieces;
-}
-
-export function withoutShadow(group: Object3D)
-{
-    for (const mesh of meshesOf(group))
-    {
-        mesh.castShadow = false;
-    }
-
-    return group;
 }
