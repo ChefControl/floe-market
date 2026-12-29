@@ -1,6 +1,7 @@
-import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
+import { Group, type Object3D } from 'three';
 import { cellar } from './cellar';
 import { copyOf, joined, partOf } from './models';
+import { standing } from './models/places';
 import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
 import { isTouch } from './hint';
@@ -9,7 +10,7 @@ import { keyHeld } from './input';
 import { quietly } from './kit';
 import { stage } from './layout';
 import { player } from './player';
-import { G, mesh, scene } from './render';
+import { scene } from './render';
 import { toss as clunk } from './sfx';
 import type { TipContent } from './ui';
 import { V } from './util';
@@ -28,24 +29,6 @@ interface Bin {
     hold:  number;
 }
 
-const part = ({ group, geo, color: color2, x, y, z, sx, sy, sz }: { group: Group; geo: Parameters<typeof mesh>[0]['geo']; color: number; x: number; y: number; z: number; sx: number; sy: number; sz: number }) =>
-{
-    const mesh2 = mesh({ geo, material: color2, x, y, z, cast: true });
-    mesh2.scale.set(sx, sy, sz);
-    group.add(mesh2);
-
-    return mesh2;
-};
-
-function hinge(group: Group, y: number, distance: number)
-{
-    const lid = new Group();
-    lid.position.set(0, y, -distance / 2);
-    group.add(lid);
-
-    return lid;
-}
-
 function pedalBin(group: Group)
 {
     const model = quietly(() => copyOf('pedalBin'));
@@ -62,34 +45,9 @@ function pedalBin(group: Group)
 
 function drum(group: Group)
 {
-    const RUST   = 0x8E4A2E;
-    const right  = 0.32;
-    const height = 0.9;
-    group.add(mesh({ geo: new CylinderGeometry(right, right, height, 18, 1, true), material: new MeshLambertMaterial({ color: RUST, side: FrontSide }), x: 0, y: height / 2, z: 0, cast: true }));
-    group.add(mesh({ geo: new CylinderGeometry(right - 0.01, right - 0.01, height - 0.02, 18, 1, true), material: new MeshLambertMaterial({ color: 0x24140E, side: BackSide }), x: 0, y: height / 2, z: 0 }));
-    group.add(mesh({ geo: new CylinderGeometry(right - 0.01, right - 0.01, 0.02, 18), material: 0x1A0E0A, x: 0, y: 0.12, z: 0 }));
-    // its rolled rim, and the ribs round it
-    const rim = mesh({ geo: new TorusGeometry(right, 0.022, 5, 20), material: 0x6E3A24, x: 0, y: height, z: 0 });
-    rim.rotation.x = Math.PI / 2;
-    group.add(rim);
+    group.add(standing('rustyDrum'));
 
-    for (const y of [0.3, 0.6])
-    {
-        const mesh2 = mesh({ geo: new TorusGeometry(right + 0.005, 0.02, 5, 18), material: 0x5E2E1C, x: 0, y, z: 0 });
-        mesh2.rotation.x = Math.PI / 2;
-        group.add(mesh2);
-    }
-
-    part({ group, geo: G.box, color: 0xC9A23A, x: 0, y: 0.62, z: right, sx: 0.22, sy: 0.12, sz: 0.01 });
-    // rubbish in the bottom: a crumpled paper, a fish bone, a chopstick
-    part({ group, geo: G.sphere, color: 0xE8E4D8, x: -0.08, y: 0.17, z: 0.05, sx: 0.07, sy: 0.05, sz: 0.07 });
-    part({ group, geo: G.box, color: 0xD9D2C0, x: 0.08, y: 0.15, z: -0.06, sx: 0.16, sy: 0.02, sz: 0.03 });
-    part({ group, geo: G.box, color: 0xB08A5A, x: 0, y: 0.15, z: 0.1, sx: 0.02, sy: 0.02, sz: 0.22 }).rotation.y = 0.7;
-    // the lid, leaning on its side
-    const lid = part({ group, geo: G.cyl, color: 0x5E2E1C, x: right + 0.1, y: 0.3, z: 0.1, sx: 0.34, sy: 0.03, sz: 0.34 });
-    lid.rotation.set(0.15, 0, Math.PI / 2 - 0.25);
-
-    return { lid: hinge(group, height, 0.64), pedal: null };
+    return { lid: quietly(() => new Group()), pedal: null };
 }
 
 // How each of them looks, in the order of BIN_SPOTS.

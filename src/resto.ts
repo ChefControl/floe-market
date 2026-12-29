@@ -22,7 +22,7 @@ import { build } from './diningTables';
 import { simulation } from './simulation';
 
 let built: Built | null = null;
-export interface Ruin { wreck: Group; clearing: Group; patched: Group; mended: Group; closed: Group; crates: number[] }
+export interface Ruin { wreck: Group; clearing: Group; patched: Group; mended: Group; closed: Group }
 // ---------- keeping it in step ----------
 let made    = false;
 let time    = 0;
@@ -125,11 +125,6 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
     show({ object: ruin2.patched, on: st === 2 });
     show({ object: ruin2.mended, on: cleared >= 2 && st <= 2 });
     ruin2.closed.visible = st < 2;
-    second.tables.forEach((table, i) =>
-    {
-        show({ object: table.g, on: cleared >= 2 && !(st === 2 && ruin2.crates.includes(i)) });
-        table.set.visible = st >= DRESS_ST_LIMIT;
-    });
     placeMatrix();
 
     if (up && st === 2 && !second.opened)
@@ -144,9 +139,17 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
         spotNext = { on: [second.middle], t: 0, seen: false };
     }
 
+    function showFurniture()
+    {
+        show({ object: second.tables.proper, on: cleared >= 2 });
+        show({ object: second.tables.others, on: cleared >= 2 && st !== 2 });
+        second.tables.meals.visible = st >= DRESS_ST_LIMIT;
+        show({ object: second.stools, on: cleared >= DRESS_CLEARED_LIMIT });
+    }
+
     function placeMatrix()
     {
-        show({ object: second.stools, on: cleared >= DRESS_CLEARED_LIMIT });
+        showFurniture();
         second.mama.visible = st >= 2;
 
         const chooseMaterial = () =>
@@ -166,7 +169,7 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
 
         second.noren.material = second.norens[chooseMaterial()];
         second.shopNoren.material = second.shopNorens[st < 2 ? 0 : 1];
-        second.board.rotation.z = st < 2 ? 0.1 : 0;
+        second.plain.board.rotation.z = st < 2 ? 0.1 : 0;
         // (the lanterns dark till it opens; her light out while it's a wreck, a little more light in each step it's cleared)
         matrix.paper.emissiveIntensity = st < 2 ? 0 : 0.9;
         matrix.red.emissiveIntensity = st < 2 ? 0 : 1;
@@ -198,8 +201,7 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
         {
             show({ object: group, on: st >= DRESS_ST_LIMIT && i <= look });
         });
-        second.board.material = second.boards[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
-        second.counter.material = second.counters[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
+        second.plain.group.visible = !second.looks[2].visible;
 
         // (and the moment she opens, with the bowl line in to bring her bowls: a word from her)
         if (st >= 2 && !up)
