@@ -1,9 +1,7 @@
-export { CRATES, CROCK, DONABE, POTS, SHELF, SHOWCASE, STEAMERS, TANSU } from './ecs/cellarFurniture';
-import { BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, TorusGeometry } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BackSide, BoxGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, TorusGeometry } from 'three';
 import { BINS, CHUTE, chuteY, LIFTS, STORES } from './ecs/cellarPlan';
 import { PREP } from './layout';
-import { type CanvasTex, canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';
+import { canvasTex, G, mat, mesh, MINCHO } from './render';
 import { CELLAR_SCALE_COUNT_4, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_3, CHALK_THRESHOLD_VALUE, CY, IRON, LIFT_H, LIFT_LOOP, SACKS, STRAW, WOOD, WOOD_DARK, add, box, cellar, later } from './cellarFloor';
 import { WALL, lantern } from './cellarWalls';
 import { BAMBOO, BAMBOO_DARK, CEDAR, CEDAR_DARK, HINOKI, ICE, ROPE, SALT, inkBoard, spout } from './cellarHearth';
@@ -381,19 +379,5 @@ later(() =>
     }
 });
 
-export function pictures(geo: BufferGeometry, map: CanvasTex['tex'], at: Matrix4[])
-{
-    return add(cellar, new Mesh(mergeGeometries(at.map(matrix => copyGeo(geo).applyMatrix4(matrix))), new MeshLambertMaterial({ map })));
-}
-
-export const placed      = ({ x, y, z, turn = 0 }: { x: number; y: number; z: number; turn?: number }) => new Matrix4().makeRotationY(turn).setPosition(x, y, z);
-export const HEMP        = 0x8A6A44;
-export const BLACK_IRON  = 0x1E1E22;
-export const PORCELAIN   = 0xF2EEE6;
-export const INDIGO      = 0x2B3A67;
-export const LACQUER_RED = 0xB0302A;
-export const ALUMINIUM   = 0xC8CED2;
-export const POT_STEEL   = 0xB8C4CC;
-export const COPPER      = 0xB86B3A;
-export const CLAY_GLAZE  = 0x4A3428;
-export const SHOP_GLASS  = new MeshLambertMaterial({ color: 0xCFE8F0, transparent: true, opacity: 0.2, depthWrite: false });
+export const PORCELAIN = 0xF2EEE6;
+export const INDIGO    = 0x2B3A67;

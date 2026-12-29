@@ -3,8 +3,9 @@ import { CY, WALL } from './cellar';
 import { BASINS, MAMA_COUNTER as kitShapes, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import { contactShadows, type Smudge } from './contact';
 import { LOO, RESTO, WING } from './layout';
-import { canvasTex, FONT, G, mesh } from './render';
-import { BUILD_RUIN_ROTATION_COUNT, BUILD_RUIN_STEP_COUNT, BUILD_RUIN_STEP_COUNT_2, CRATES, TILES_STEP_COUNT, WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, box, cyl, lam, matrix, repeat, sign, stool } from './diningRoom';
+import { canvasTex, G, mesh } from './render';
+import { BUILD_RUIN_ROTATION_COUNT, BUILD_RUIN_STEP_COUNT, BUILD_RUIN_STEP_COUNT_2, CRATES, TILES_STEP_COUNT, WEB_ANGLE_LIMIT, WEB_FIRST_LIMIT, add, ball, box, cyl, lam, matrix, repeat, stool } from './diningRoom';
+import { restroomSigns } from './dining/signs';
 import type { Ruin } from './resto';
 
 export function buildRuin(base: Object3D): Ruin
@@ -340,16 +341,7 @@ export function buildLoo(base: Object3D, still: Object3D)
 
     function drawStalls()
     {
-        sign({ object: base, x:      WING.x0 - 0.222, y:      0.78, z:      LOO.z0 + 0.8, width:  0.36, height: 0.36, ry:     Math.PI / 2, draw:   (context, width, height2) =>
-        {
-            context.fillStyle = '#2E7A78';
-            context.fillRect(0, 0, width, height2);
-            context.fillStyle = '#F2EEE2';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.font = `800 ${Math.round(height2 * 0.42)}px ${FONT}`;
-            context.fillText('WC', width / 2, height2 / 2 + 3);
-        } });
+        base.add(...restroomSigns());
         // the stalls: their partitions, out from the west wall to their fronts, a gap under each
         const SX   = STALLS.x;
         const PH   = 1.3;
@@ -376,20 +368,5 @@ export function buildLoo(base: Object3D, still: Object3D)
         {
             box({ object: still, material: matrix.teal, x: SX, y: PY, z: (z0 + z1) / 2, sx: 0.04, sy: PH, sz: z1 - z0 });
         }
-
-        // (a cardboard sign stuck on crooked, on the second's front)
-        const card = sign({ object: base, x:      SX + 0.03, y:      1.15, z:      (STALL_DOOR.z1 + STALLS.b.z1) / 2, width:  0.42, height: 0.3, ry:     Math.PI / 2, draw:   (context, width, height2) =>
-        {
-            context.fillStyle = '#C8A472';
-            context.fillRect(0, 0, width, height2);
-            context.fillStyle = '#2A1A10';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.font = `800 ${Math.round(height2 * 0.26)}px ${FONT}`;
-            context.fillText('OUT OF', width / 2, height2 * 0.34);
-            context.fillText('ORDER!!', width / 2, height2 * 0.68);
-        } });
-        card.rotation.z = 0.18;
-        (card.material).emissive.setHex(0x302418);
     }
 }

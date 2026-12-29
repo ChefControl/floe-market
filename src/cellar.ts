@@ -16,7 +16,6 @@ import './cellarGate';
 export { placeBuilt, barFrame, drawBarFlap } from './cellarGate';
 export { gongDisc, gongMaterial, potStew, potMesh, bowlTable } from './cellarHearth';
 import './cellarMachines';
-import './shopBench';
 import './cellarShop';
 import './clubDanceFloor';
 import './clubBooths';
