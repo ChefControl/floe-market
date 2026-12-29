@@ -1,26 +1,20 @@
-import { CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TorusGeometry, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TubeGeometry, Vector3 } from 'three';
 import { cellar, CY } from './cellar';
 import { MAMA_COUNTER as kitShapes, RISE, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import type { Person } from './characters';
 import type { Hood } from './family';
 import { apart, dice } from './kit';
-import { canvasTex, FONT, G, mesh } from './render';
+import { canvasTex, G, mesh } from './render';
 import { bubble } from './speech';
 import type { Ruin } from './resto';
+import type { Front } from './dining/counter';
 
-const GINGHAM_STEP_COUNT                         = 4;
 const PANELLING_STEP_COUNT                       = 18;
 export const NOREN_OF_STEP_COUNT                 = 6;
 export const SHOP_NOREN_OF_STEP_COUNT            = 7;
-export const BUILD_ROTATION_COUNT                = 5;
-export const BUILD_STEP_COUNT                    = 6;
 export const BUILD_STEP_COUNT_2                  = 12;
-export const BUILD_RUIN_ROTATION_COUNT           = 5;
-export const BUILD_RUIN_STEP_COUNT               = 3;
-export const BUILD_RUIN_STEP_COUNT_2             = 5;
 export const WEB_ANGLE_LIMIT                     = 8;
 export const WEB_FIRST_LIMIT                     = 8;
-export const TILES_STEP_COUNT                    = 4;
 export const STAGE_OF_COUNT                      = 6;
 export const LOOK_OF_COUNT                       = 8;
 export const LOOK_OF_COUNT_2                     = 7;
@@ -129,43 +123,10 @@ export const wire = ({ object, pts, radius, color: color2 }: { object: Object3D;
 
 // ---------- what it's made of ----------
 export const matrix = {
-    wood:      lam(0x7A4E32), woodDark:  lam(0x4A2C1E), top:       lam(0x9A6A44), steel:     lam(0x8A9096), steelDark: lam(0x4A5056),
-    clay:      lam(0x3B2A20), claySoft:  lam(0x6A4A34), stew:      lam(0xC9803A), tofu:      lam(0xF4F0E6), cabbage:   lam(0x7FB850),
-    carrot:    lam(0xE07A2A), tuna:      lam(0x8A4A2A), mush:      lam(0xD8C4A0), bowl:      lam(0xEDE6D8), iron:      lam(0x2E2E33),
-    porcelain: lam(0xF2F0EA), teal:      lam(0x2A7068), tape:      lam(0xE8C43A, 0x3A2A00), brass:     lam(0xC9A23A, 0x2A1A00),
-    flame:     new MeshLambertMaterial({ color: 0x8AC0FF, emissive: 0x3A7AFF }),
-    paper:     new MeshLambertMaterial({ color: 0xFFF1D6, emissive: 0xFFC46A, emissiveIntensity: 0.9 }),
-    red:       new MeshLambertMaterial({ color: 0xE0392B, emissive: 0xB0250F }),
-    steam:     new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.2, depthWrite: false }),
-    lacquer:   lam(0x22140F), purple:    lam(0x5B2A86), gold:      lam(0xD2AA4A, 0x3A2A00),
+    woodDark: lam(0x4A2C1E), stew:     lam(0xC9803A), tofu:     lam(0xF4F0E6), cabbage:  lam(0x7FB850), bowl:     lam(0xEDE6D8),
+    paper:    new MeshLambertMaterial({ color: 0xFFF1D6, emissive: 0xFFC46A, emissiveIntensity: 0.9 }),
+    red:      new MeshLambertMaterial({ color: 0xE0392B, emissive: 0xB0250F }),
 };
-
-export const slats = repeat(64, (context, width, height) =>
-{
-    context.fillStyle = '#9AA0A6';
-    context.fillRect(0, 0, width, height);
-
-    for (let x = 0; x < width; x += 16)
-    {
-        context.fillStyle = '#5A6066';
-        context.fillRect(x, 0, 3, height);
-        context.fillStyle = 'rgba(255,255,255,.25)';
-        context.fillRect(x + 4, 0, 2, height);
-    }
-});
-
-export const gingham = repeat(64, (context, width, height) =>
-{
-    context.fillStyle = '#F4EFE6';
-    context.fillRect(0, 0, width, height);
-    context.fillStyle = 'rgba(190,40,40,.55)';
-
-    for (let i = 0; i < GINGHAM_STEP_COUNT; i++)
-    {
-        context.fillRect(i * 16, 0, 8, height);
-        context.fillRect(0, i * 16, width, 8);
-    }
-});
 
 export const panelling = repeat(128, (context, width, height) =>
 {
@@ -182,62 +143,6 @@ export const panelling = repeat(128, (context, width, height) =>
     context.lineWidth = 3;
     context.strokeRect(12, 14, width - 24, height - 28);
 });
-
-export const tapeMat = () => new MeshLambertMaterial({
-    side:     DoubleSide, emissive: 0x2A2000,
-    map:      canvasTex(256, 24, (context, width, height) =>
-    {
-        context.fillStyle = '#F2C81E';
-        context.fillRect(0, 0, width, height);
-        context.fillStyle = '#1A1A1A';
-        context.font = `800 16px ${FONT}`;
-        context.textBaseline = 'middle';
-
-        for (let x = 6; x < width; x += 92)
-        {
-            context.fillText('CAUTION', x, height / 2 + 1);
-        }
-    }).tex,
-});
-
-export function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D; x: number; y: number; z: number; scale?: number })
-{
-    const group = add(object, new Group());
-    group.position.set(x, CY + y, z);
-    group.scale.setScalar(scale2);
-
-    const second = ({ material: material2, bx, by, bz, sx, sy, sz }: { material: Material; bx: number; by: number; bz: number; sx: number; sy: number; sz: number }) =>
-    {
-        const mesh2 = add(group, mesh({ geo: G.box, material: material2, x: bx, y: by, z: bz }));
-        mesh2.scale.set(sx, sy, sz);
-
-        return mesh2;
-    };
-
-    const makeColor = ({ material: material2, cx, cy, cz, radius, height }: { material: Material; cx: number; cy: number; cz: number; radius: number; height: number }) =>
-    {
-        const mesh2 = add(group, mesh({ geo: G.cyl, material: material2, x: cx, y: cy, z: cz, cast: true }));
-        mesh2.scale.set(radius, height, radius);
-
-        return mesh2;
-    };
-
-    second({ material: matrix.iron, bx: 0, by: 0.045, bz: 0, sx: 0.42, sy: 0.09, sz: 0.42 });
-    const flame = add(group, mesh({ geo: new TorusGeometry(0.13, 0.018, 6, 20), material: matrix.flame, x: 0, y: 0.1, z: 0 }));
-    flame.rotation.x = Math.PI / 2;
-    makeColor({ material: matrix.clay, cx: 0, cy: 0.2, cz: 0, radius: 0.25, height: 0.18 });
-    const rim = add(group, mesh({ geo: new TorusGeometry(0.25, 0.025, 6, 24), material: matrix.claySoft, x: 0, y: 0.29, z: 0 }));
-    rim.rotation.x = Math.PI / 2;
-    makeColor({ material: matrix.stew, cx: 0, cy: 0.28, cz: 0, radius: 0.23, height: 0.01 });
-
-    for (const [material2, bx, bz, radius] of [[matrix.tofu, 0.1, 0.05, 0.07], [matrix.tofu, -0.08, 0.1, 0.07], [matrix.cabbage, -0.12, -0.06, 0.09], [matrix.cabbage, 0.04, -0.13, 0.08],
-        [matrix.carrot, 0.13, -0.08, 0.05], [matrix.tuna, -0.02, 0.02, 0.09], [matrix.mush, 0.08, 0.14, 0.06], [matrix.mush, -0.15, 0.06, 0.05]] as const)
-    {
-        second({ material: material2, bx, by: 0.295, bz, sx: radius, sy: 0.035, sz: radius * 0.8 }).rotation.y = bx * 9;
-    }
-
-    return group;
-}
 
 export function bowlModel()
 {
@@ -256,42 +161,43 @@ export function bowlModel()
     return group;
 }
 
-export function stool({ object, x, z, height }: { object: Object3D; x: number; z: number; height: number })
-{
-    cyl({ object, material: matrix.woodDark, x, y: height, z, radius: 0.17, height: 0.05 });
-    cyl({ object, material: matrix.iron, x, y: height / 2, z, radius: 0.03, height });
-}
-
-const TOP          = kitShapes.h + 0.065;
-export const LX0   = kitShapes.x0 + 0.2;
-export const LX1   = kitShapes.x1 - 0.2;
-const LZ0          = kitShapes.z0 + 0.2;
-export const LZ1   = kitShapes.z1 - 0.2;
-const MOUTH        = compute(RISE.x, CY + TOP - 0.3, RISE.z);
-const FOOT         = compute(RISE.x, CY + TOP, LZ0);
-export const LOOP  = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
-export const CHUTE = MOUTH.distanceTo(FOOT);
-export const LAP   = LOOP.slice(1).reduce((total, vector, i) => total + vector.distanceTo(LOOP[i]), 0);
+const TOP        = kitShapes.h + 0.065;
+export const LX0 = kitShapes.x0 + 0.2;
+const LX1        = kitShapes.x1 - 0.2;
+const LZ0        = kitShapes.z0 + 0.2;
+export const LZ1 = kitShapes.z1 - 0.2;
+const FOOT       = compute(RISE.x, CY + TOP, LZ0);
+// Up through the slot, then back to the belt.
+const WAY_UP       = [compute(RISE.x, CY + TOP - 0.3, RISE.z), compute(RISE.x, CY + TOP, RISE.z), FOOT];
+const LOOP         = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
+const lengthOf     = (way: Vector3[]) => way.slice(1).reduce((total, vector, i) => total + vector.distanceTo(way[i]), 0);
+export const CHUTE = lengthOf(WAY_UP);
+export const LAP   = lengthOf(LOOP);
 
 export function along(distance: number, out: Vector3)
 {
     if (distance < CHUTE)
     {
-        return out.copy(MOUTH).lerp(FOOT, distance / CHUTE);
+        return pointOn(WAY_UP, distance, out);
     }
 
-    let radius = (distance - CHUTE) % LAP;
+    return pointOn(LOOP, (distance - CHUTE) % LAP, out);
+}
 
-    for (let i = 1; i < LOOP.length; i++)
+function pointOn(way: Vector3[], distance: number, out: Vector3)
+{
+    let left = distance;
+
+    for (let i = 1; i < way.length; i++)
     {
-        const left = LOOP[i].distanceTo(LOOP[i - 1]);
+        const length = way[i].distanceTo(way[i - 1]);
 
-        if (radius <= left)
+        if (left <= length)
         {
-            return out.copy(LOOP[i - 1]).lerp(LOOP[i], radius / left);
+            return out.copy(way[i - 1]).lerp(way[i], left / length);
         }
 
-        radius -= left;
+        left -= length;
     }
 
     return out.copy(FOOT);
@@ -315,14 +221,12 @@ export interface Diner { p: Person; seat: Seat; eat: number; t: number }
 
 export interface Built {
     diners: Diner[]; mama: Hood; bowls: { o: Group; d: number }[]; looks: Group[];
-    board: Mesh; boards: [Material, Material]; counter: Mesh; counters: [Material, Material];
-    stallB: Group; tapeWhole: Group; tapeTorn: Group; bulb: Mesh; bulbOn: Material; bulbOff: Material; leak: Mesh;
+    plain: Front;
+    stallB: Group; tapeWhole: Object3D; tapeTorn: Object3D; bulb: Mesh; bulbOn: Material; bulbOff: Material; leak: Mesh;
 
-    tables: { g: Group; set: Group }[]; stools: Group; noren: Mesh; norens: Material[]; shopNoren: Mesh; shopNorens: Material[]; ruin: Ruin;
+    tables: { proper: Group; others: Group; meals: Group }; stools: Group; noren: Mesh; norens: Material[]; shopNoren: Mesh; shopNorens: Material[]; ruin: Ruin;
     says: ReturnType<typeof bubble>; opened: boolean;
 
     middle: Object3D;
 }
 export const OPENING = 'Open for business, dear.';
-// The tables that are crates when it reopens.
-export const CRATES = [3, 5, 7];
