@@ -3,6 +3,7 @@ import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, CRAFT, DEN, GROW, KITCHEN, LANDING, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, VIP, WING } from './layout';
 import { CY, WOOD_DARK, add, box, cellar, floor, later, parts, type Rect } from './cellarFloor';
 import { FRAME_H, TALL, WALL, denWall, lantern, line, reach, stands, stoneWall, tallWall, wall } from './cellarWalls';
+import { lightNeon } from './cellarWalls/club';
 import { raiseFrames } from './cellarWalls/frames';
 import { openGate } from './cellarWalls/gate';
 import { lowWall, raiseLowWalls } from './cellarWalls/low';
@@ -34,6 +35,7 @@ later(() =>
     applyArena();
     raiseFrames();
     raiseLowWalls();
+    lightNeon();
 
     function applyWall3()
     {

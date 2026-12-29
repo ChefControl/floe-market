@@ -18,8 +18,6 @@ export { gongDisc, gongMaterial, potStew, potMesh, bowlTable } from './cellarHea
 import './cellarMachines';
 import './shopBench';
 import './cellarShop';
-import './clubDanceFloor';
-import './clubBooths';
 import './cellarClub';
 import './cellarOffice';
 import { simulation } from './simulation';

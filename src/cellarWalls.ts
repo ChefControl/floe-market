@@ -1,9 +1,10 @@
-import { Group, type Material, type MeshLambertMaterial, type Object3D } from 'three';
+import { Group, type Object3D } from 'three';
 import { LIFTS, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
-import { ARENA, CARDS, DEN, DOORS, LOANS, PREP, VIP } from './layout';
+import { ARENA, DEN, DOORS, LOANS, PREP } from './layout';
 import { G, mesh } from './render';
-import { CY, LANTERN_PAPER, LANTERN_RED, ON_THRESHOLD, add, box, cellar, glow, parts, type Rect, type Side } from './cellarFloor';
+import { CY, LANTERN_PAPER, LANTERN_RED, ON_THRESHOLD, add, cellar, parts, type Rect, type Side } from './cellarFloor';
 import { GATE_X, shutGate } from './cellarWalls/gate';
+import { type ClubWall, clubWall } from './cellarWalls/club';
 import { lowWall } from './cellarWalls/low';
 import { pileWall } from './cellarWalls/timber';
 
@@ -146,89 +147,28 @@ export function wall({ radius, side, off = 0.1, parent = cellar }: { radius: Rec
     }
 }
 
-export const DEN_TALL = 2.9;
-
 export function denWall(radius: Rect, side: Side)
 {
     const between = (radius === DEN && (side === 'w' || side === 's')) || (radius === LOANS && side === 's');
     const off     = side === 'n' || between ? 0.3 : 0.1;
-    const along   = side === 'n' || side === 's';
     const at      = line(radius, side, off);
     stands(radius, side, off);
 
-    addParts2();
-
-    function addParts2()
+    for (const [from, to] of spans(radius, side))
     {
-        for (const [a0, a1] of spans(radius, side))
-        {
-            const tall   = side === 'n' || ((radius === LOANS || radius === VIP || radius === CARDS) && side === 'w');
-            const height = tall ? DEN_TALL : WALL;
-            const mid    = (a0 + a1) / 2;
-            const len    = a1 - a0;
-            const put    = ({ y, left, hh, time, color: color2, cast = true }: { y: number; left: number; hh: number; time: number; color: number | Material; cast?: boolean }) =>
-                along ? box({ parent: parts.den, color: color2, x: mid, y: CY + y, z: at, sx: left, sy: hh, sz: time, cast }) : box({ parent: parts.den, color: color2, x: at, y: CY + y, z: mid, sx: time, sy: hh, sz: left, cast });
-            put({ y: 0.08, left: len, hh: 0.16, time: 0.22, color: 0x2A2F33 });
-            put({ y: height / 2, left: len, hh: height, time: 0.12, color: 0x1A2024 });
-            put({ y: height + 0.04, left: len + 0.1, hh: 0.08, time: 0.2, color: 0x262E33 });
-
-            if (tall)
-            {
-                put({ y: WALL, left: len, hh: 0.05, time: 0.16, color: 0x262E33 });
-            }
-            else
-            {
-                const count2 = Math.max(1, Math.round(len / 1.8));
-
-                for (let index2 = 0; index2 <= count2; index2++)
-                {
-                    const first2 = a0 + (len * index2) / count2;
-                    along ? box({ parent: parts.den, color: 0x262E33, x: first2, y: CY + WALL / 2, z: at, sx: 0.1, sy: WALL + 0.1, sz: 0.16 }) : box({ parent: parts.den, color: 0x262E33, x: at, y: CY + WALL / 2, z: first2, sx: 0.16, sy: WALL + 0.1, sz: 0.1 });
-                }
-            }
-
-            const addParts = () =>
-            {
-                if (radius === DEN && side === 's')
-                {
-                    box({ parent: parts.den, color: glow(0xFFA8D0, 0xFF2E86), x: mid, y: CY + WALL + 0.1, z: at, sx: len - 0.5, sy: 0.035, sz: 0.035, cast: false });
-                }
-
-                if (radius === DEN && !tall)
-                {
-                    const inward = side === 'w' ? 1 : -1;
-                    const face   = at + inward * 0.07;
-                    const panel  = ({ first3, left, y, hh, time, color: color2 }: { first3: number; left: number; y: number; hh: number; time: number; color: number | Material }) =>
-                        along ? box({ parent: parts.den, color: color2, x: first3, y: CY + y, z: face + inward * time / 2, sx: left, sy: hh, sz: time, cast: false }) : box({ parent: parts.den, color: color2, x: face + inward * time / 2, y: CY + y, z: first3, sx: time, sy: hh, sz: left, cast: false });
-                    panel({ first3: mid, left: len - 0.1, y: 0.55, hh: 0.8, time: 0.02, color: 0x4A2A1E });
-                    panel({ first3: mid, left: len - 0.1, y: 0.97, hh: 0.04, time: 0.035, color: 0x9A7A3A });
-
-                    for (let angle = a0 + 0.3; angle < a1 - 0.2; angle += 0.6)
-                    {
-                        panel({ first3: angle, left: 0.03, y: 0.55, hh: 0.78, time: 0.03, color: 0x2E1A12 });
-                    }
-
-                    const count3 = Math.max(1, Math.round(len / 1.8));
-
-                    for (let index3 = 1; index3 < count3; index3 += 2)
-                    {
-                        const first3 = a0 + (len * index3) / count3;
-                        const x      = along ? first3 : at;
-                        const z      = along ? at : first3;
-                        add(parts.den, mesh({ geo: G.sphere, material: wallLamp(), x, y: CY + WALL + 0.2, z, cast: false })).scale.set(0.06, 0.08, 0.06);
-                        add(parts.den, mesh({ geo: G.cyl, material: 0x262E33, x, y: CY + WALL + 0.11, z, cast: false })).scale.set(0.02, 0.06, 0.02);
-                    }
-                }
-            };
-
-            addParts();
-        }
+        clubWall({ alongX: side === 'n' || side === 's', at, from, to, kind: clubWallKind(radius, side), isLit: radius === DEN && side !== 'n', hasNeon: radius === DEN && side === 's' });
     }
 }
 
-// The lamps on the club's low walls (made when it's built, not as the game loads).
-let wallLampMat: MeshLambertMaterial | null = null;
-const wallLamp                              = () => (wallLampMat ??= glow(0xFFE2B0, 0xE0A040));
+function clubWallKind(radius: Rect, side: Side): ClubWall
+{
+    if (side === 'n' || (radius !== DEN && side === 'w'))
+    {
+        return 'tall';
+    }
+
+    return radius === DEN && side === 'w' ? 'panelled' : 'low';
+}
 
 // ---------- lanterns along the walls ----------
 export function lantern({ parent, x, y, z, red }: { parent: Object3D; x: number; y: number; z: number; red: boolean })

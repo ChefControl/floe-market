@@ -11,9 +11,9 @@ import { simulation } from './simulation';
 import { camera, cameraScale } from './render';
 import { d2xz, V } from './util';
 import { viewSize } from './viewSize';
-import { type Built, DX, LET_GO_DRAG_AT_LIMIT, LINES, MID, UPD_SOUTH_DOOR_SLOT_K_THRESHOLD, advance, by, doorModelState, doormanSays, ease, elementById, height, lineEl, lookEl, root, sayAt, sayEl, sfx, wayCam } from './doorModel';
+import { type Built, DX, LET_GO_DRAG_AT_LIMIT, LINES, MID, SLOT, UPD_SOUTH_DOOR_SLOT_K_THRESHOLD, advance, by, doorModelState, doormanSays, ease, elementById, height, lineEl, lookEl, root, sayAt, sayEl, sfx, wayCam } from './doorModel';
 
-export { LINES, wayCam, STALL_PAINT, LOOK_DIM } from './doorModel';
+export { LINES, wayCam, LOOK_DIM } from './doorModel';
 import { doorSceneState, near, runCues, slotAt, updLook } from './doorScene';
 
 export { dressDoor } from './doorScene';
@@ -194,14 +194,14 @@ export function updSouthDoor(dt: number)
     // the line being said, a letter at a time, his mouth going with it
     addSayLine();
 
-    function drawDoor({ leaf }: Built, seconds: number)
+    function drawDoor({ leaf, cover }: Built, seconds: number)
     {
-        const { says, cover, eyes } = doorman;
+        const { says, eyes } = doorman;
         stallDoor.open = clubWay.open;
         stallDoor.flicker = Math.max(0, stallDoor.flicker - seconds);
         leaf.rotation.y = -clubWay.open * Math.PI * 0.47;
         doorSceneState.slotK += (doorSceneState.slotTo - doorSceneState.slotK) * Math.min(1, seconds * 14);
-        cover.position.z = -doorSceneState.slotK * 0.42;
+        cover.position.x = SLOT.x + doorSceneState.slotK * 0.42;
         eyes.visible = doorSceneState.slotK > UPD_SOUTH_DOOR_SLOT_K_THRESHOLD;
 
         // (just over the slot, his mouth behind it)
