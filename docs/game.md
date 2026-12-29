@@ -428,7 +428,8 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/gong.ts` | Fight night's broadcast: the gong's panel (VS, his chips, your chances in a word), Slick Eddie's coin at the gong, the 入場 banner, the strip along the top (the bell, and the tug of war), the card after a boss, 💪, and the watch spot |
 | `src/portraits.ts` | The wrestlers' faces for the fight's UI, rendered once from their own models, off the screen and out of the luck |
 | `src/swarm.ts` | The fans in the arena: in from their tunnels, crowding round the soup bar and stepping up to it for their bowls, walking round the furniture to their seats on the benches and the floor, each side in its colour, acting each on their own and shouting in speech bubbles (a dozen yakuza and hooligan looks made like the game's people, each body part instanced, with a shadow fallback) |
-| `src/rikishi.ts` | The wrestlers' model |
+| `src/rikishi.ts` | A wrestler: his bones, his poses and what he wears. `src/rikishi/` puts his model on them |
+| `src/creatures.ts` | The five bosses. `src/creatures/` has the bones each one adds to a wrestler's, and how they move |
 | `src/dohyo.ts` | The fights, the champion and his opponent, the referee, and the drummers |
 | `src/ecs/takings.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
 | `src/ringSound.ts` | The ring's crowd reacting to each moment of a fight (recorded, with a synthesised stand-in) |

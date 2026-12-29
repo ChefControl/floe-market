@@ -1,3 +1,4 @@
+import { ballAt } from '../creatures/ball';
 import { type At, at, type Ctx, crossed, ease, easeIn, easeOut, face, type FinishMove, fly, type Frame, hipsAt, lerp, seg, SIZE, type V3, warp } from '../finishRig';
 import { BRACE, DRIVE, GRIP, LIE, SHOVE, steps, TIPPED } from '../poses';
 import { mixPose, type Pose, pose } from '../rikishi';
@@ -107,11 +108,11 @@ function onBall({ context, hips, yaw, point, side, hy, sq = 1 }: { context: Ctx;
 {
     const item = fukure(context).item;
     const wide = 1 + (1 - sq) * 0.6;
-    const cy   = (0.07 + lerp(0.38, 0.6, point)) * SIZE * sq;
-    const cz   = lerp(0.03, 0.06, point) * SIZE * wide;
-    const rx   = lerp(0.465, 0.6, point) * item * SIZE * wide;
-    const ry   = lerp(0.52, 0.74, point) * SIZE * sq;
-    const rz   = lerp(0.425, 0.56, point) * item * SIZE * wide;
+    const cy   = (0.07 + ballAt('up', point)) * SIZE * sq;
+    const cz   = ballAt('out', point) * SIZE * wide;
+    const rx   = ballAt('wide', point) * item * SIZE * wide;
+    const ry   = ballAt('tall', point) * SIZE * sq;
+    const rz   = ballAt('deep', point) * item * SIZE * wide;
     const y    = hy - cy;
     const z    = cz + rz * Math.sqrt(Math.max(0.05, 1 - (side / rx) ** 2 - (y / ry) ** 2));
     const cs   = Math.cos(yaw);
