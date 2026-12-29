@@ -80,7 +80,6 @@ export const POT_TOP      = 1.43;
 // ---------- materials ----------
 export const WOOD       = 0x8A5A3B;
 export const WOOD_DARK  = 0x5B3424;
-export const PILE       = 0x4A3A30;
 export const STRAW      = 0xD9C47E;
 export const IRON       = 0x2E2E33;
 export const STEEL_DARK = 0x4B5257;
