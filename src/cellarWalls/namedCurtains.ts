@@ -14,14 +14,14 @@ const LONG_ASIDE   = 2.2;
 const SHOP_BACK_AT = { x: 6.3 - LONG_ASIDE, y: CY + 1.93, z: 12.03 };
 
 const CREAM = '#F4F1EA';
-const FADED = '#928E84';
+const FADED = '#C9C4B6';
 const RED   = '#B0202E';
 
 interface Written { part: string; words: string[]; ink: string; size: number; font: string; cell: [width: number, height: number] }
 
 const NAME: Omit<Written, 'ink'>     = { part: 'norenWords', words: ['ちゃんこ'], size: 56, font: MINCHO, cell: [256, 64] };
 const OPEN: Written                  = { part: 'openWords', words: ['OPEN'], ink: RED, size: 44, font: FONT, cell: [128, 42] };
-const COOKWARE: Omit<Written, 'ink'> = { part: 'longWords', words: ['道', '具'], size: 60, font: FONT, cell: [72, 72] };
+const COOKWARE: Omit<Written, 'ink'> = { part: 'longWords', words: ['道', '具'], size: 52, font: FONT, cell: [72, 72] };
 
 // Across the way in from the arena: torn, torn with a sign that she's open, and whole.
 export const mamasCurtains = () => [

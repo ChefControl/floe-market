@@ -1,5 +1,5 @@
 import { type Material, MeshBasicMaterial, type Object3D } from 'three';
-import { cellar, parts, type Rect } from '../cellarFloor';
+import { cellar, CY, parts, type Rect } from '../cellarFloor';
 import { withoutShadow } from '../cellarWalls/pieces';
 import { DEN_BAR } from '../ecs/cellarPlan';
 import { ARENA, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LOANS, PREP } from '../layout';
@@ -39,7 +39,7 @@ function signs(): RoomSign[]
     ];
 }
 
-const PIXELS = { width: 384, height: 86, letters: 56, edge: 16 };
+const PIXELS = { width: 384, height: 86, letters: 64, edge: 16 };
 const BLACK  = '#15181D';
 const GOLD   = '#F2C14E';
 

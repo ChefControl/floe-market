@@ -1,5 +1,6 @@
 import type { Mesh, Object3D } from 'three';
 import { CY } from '../cellarFloor';
+import { litUp } from '../cellarWalls/lamplight';
 import { withoutShadow } from '../cellarWalls/pieces';
 import { dice, quietly } from '../kit';
 import { copyIn, copyOf, type Finished, partOf } from '../models';
@@ -9,7 +10,7 @@ const TOP        = 0.23;
 const DARK       = 0.42;
 const PAINT_LUCK = 0x1A47;
 
-const paintOf = (model: Object3D) => (partOf(model, 'lantern') as Mesh).material as Finished;
+const paintOf = (model: Object3D) => (partOf(litUp(model), 'lantern') as Mesh).material as Finished;
 
 // Paints of their own, since they stay dark till she opens.
 export const LANTERNS = {

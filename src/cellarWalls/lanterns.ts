@@ -4,6 +4,7 @@ import { ARENA } from '../layout';
 import { copyIn, copyOf, partOf } from '../models';
 import { placed, type Spot, still } from '../models/places';
 import { quietly } from '../kit';
+import { litUp } from './lamplight';
 import { withoutShadow } from './pieces';
 
 const TOP        = 0.35;
@@ -47,7 +48,7 @@ export function hooksAlong(from: number, to: number)
     return hooks;
 }
 
-const hung        = (lanterns: Object3D[]) => withoutShadow(still(lanterns));
+const hung        = (lanterns: Object3D[]) => withoutShadow(litUp(still(lanterns)));
 const wallLantern = (red: boolean, spot: Spot) => lanternModel({ red, arm: true, cord: TO_THE_ARM }, spot);
 
 function lanternModel({ red, arm = false, cord }: Lantern, spot: Spot)

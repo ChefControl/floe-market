@@ -6,7 +6,7 @@ import { written } from '../models/words';
 import { canvasTex, FONT } from '../render';
 
 const HANGS_AT = { x: 1.6, y: 0.62, z: CORDON };
-const RED      = '#B5281E';
+const RED      = '#E0392B';
 
 // On the chain round the ring, for the crowd. From the ring's middle.
 export function refundSign()
