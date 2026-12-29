@@ -8,7 +8,7 @@ import { newBowl } from './items';
 import { apart, dice } from './kit';
 import { KITCHEN, RESTO } from './layout';
 import { copyOf, partOf, pieceOf } from './models';
-import { placed } from './models/places';
+import { castNone, placed } from './models/places';
 import { underBelt } from './underBelt';
 import { V, type XZ } from './util';
 
@@ -84,6 +84,7 @@ function motor()
     const model = copyOf('bowlLineMotor');
     wheel = partOf(model, 'flywheel');
     wheel.userData.noBatch = true;
+    castNone(wheel);
 
     return model;
 }

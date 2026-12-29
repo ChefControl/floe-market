@@ -1,15 +1,12 @@
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, TorusGeometry } from 'three';
-import { CASHIER, COUNTER, GONG, HEARTH } from './ecs/cellarPlan';
+import { CASHIER, COUNTER, GONG } from './ecs/cellarPlan';
 import { canvasTex, FONT, G, mat, mesh, rr } from './render';
 import { CELLAR_SCALE_COUNT_3, CELLAR_X_THRESHOLD, CY, WOOD, add, box, cellar, later } from './cellarFloor';
 import { FRAME_H } from './cellarWalls';
 import { door } from './cellarStand';
 import { greatPot } from './cellarHearth/pot';
+import { hearth } from './cellarHearth/stove';
 import { pieceOf } from './models';
-import { standing } from './models/places';
-
-// The prep counter, against the wall.
-const BEHIND_STOVE = 0.85;
 
 export const gongDisc                      = new Group();
 let gongBronze: MeshLambertMaterial | null = null;
@@ -108,10 +105,7 @@ later(() =>
 
     box({ parent: cellar, color: 0xF4F1EA, x, y: CY + FRAME_H - 0.32, z: z + 0.02, sx: 0.16, sy: 0.16, sz: 0.01, cast: false });
 
-    cellar.add(
-        standing('hearthStove', [{ x: HEARTH.x, y: CY, z: HEARTH.z }]),
-        standing('prepBoardCounter', [{ x: HEARTH.x, y: CY, z: HEARTH.z - BEHIND_STOVE }]),
-    );
+    cellar.add(hearth());
 });
 export const { pot: potMesh, paint: potStew } = greatPot();
 cellar.add(potMesh);

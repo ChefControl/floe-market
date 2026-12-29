@@ -4,11 +4,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type CanvasTex, copyGeo } from './render';
 import { add, cellar, later, parts } from './cellarFloor';
 import { growRoomCorners } from './cellarMachines/growRoom';
-import { lifts } from './cellarMachines/lifts';
-import { stores } from './cellarMachines/stores';
+import { liftRoom } from './cellarMachines/liftRoom';
 import { tallyBoard } from './cellarMachines/tallyBoard';
 
-later(() => cellar.add(lifts(), stores(), tallyBoard()));
+later(() => cellar.add(liftRoom(), tallyBoard()));
 later(() => parts.grow.add(...growRoomCorners()));
 
 export function pictures(geo: BufferGeometry, map: CanvasTex['tex'], at: Matrix4[])

@@ -1,4 +1,4 @@
-import { type Material, type Mesh, type MeshLambertMaterial, ShaderLib, Texture, TextureLoader, type WebGLProgramParametersWithUniforms } from 'three';
+import { type Material, type Mesh, type MeshLambertMaterial, MeshPhongMaterial, ShaderLib, Texture, TextureLoader, type WebGLProgramParametersWithUniforms } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { model, withModels } from './madeUpModels';
@@ -119,5 +119,17 @@ describe('see-through copies (models/paint.ts)', () =>
         own.material.opacity = 0;
         expect(own.material.transparent).toBe(true);
         expect([solid.material.opacity, solid.material.transparent]).toEqual([0.32, false]);
+    });
+});
+
+describe('a duller copy (models/paint.ts)', () =>
+{
+    it('keeps a share of the shine, and leaves the first one as it was', async () =>
+    {
+        const { lessShiny } = await import('../src/models/paint');
+        const shiny         = new MeshPhongMaterial({ specular: 0xffffff });
+        const dull          = lessShiny(shiny, 0.2) as MeshPhongMaterial;
+        expect(dull.specular.r).toBeCloseTo(0.2);
+        expect(shiny.specular.r).toBe(1);
     });
 });

@@ -3,6 +3,7 @@ import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'th
 import { HEARTH } from '../ecs/cellarPlan';
 import { apart, dice } from '../kit';
 import { copyOf, type Finished, meshesOf } from '../models';
+import { castNone } from '../models/places';
 import { ctx2d, FONT } from '../render';
 
 const FIELD      = { width: 0.56, height: 0.25 };
@@ -21,7 +22,7 @@ export function tallyTag()
         const words   = new Mesh(new PlaneGeometry(FIELD.width, FIELD.height), new MeshBasicMaterial({ map: picture, transparent: true }));
         words.position.z = IN_FRONT;
 
-        const tag = new Group().add(unlit(copyOf('potTally')), words);
+        const tag = new Group().add(castNone(unlit(copyOf('potTally'))), words);
         tag.name = 'potTally';
         tag.position.set(0, HEARTH.h + 0.46, 1);
         tag.rotation.x = -LEANS_BACK;
@@ -37,7 +38,6 @@ function unlit(model: Group)
     {
         mesh.material = new MeshBasicMaterial({ map: (mesh.material as Finished).map });
         mesh.receiveShadow = false;
-        mesh.castShadow = false;
     }
 
     return model;

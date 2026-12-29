@@ -4,7 +4,7 @@ import { CLUB_DOOR, MAMA, MAMA_COUNTER as kitShapes, RISE, STALL_DOOR, STALLS, S
 import { belowGround, crowdModel } from './characters';
 import { flatten, mama, settle } from './family';
 import { ARENA, CRAFT, DOORS, LOO, RESTO, WING } from './layout';
-import { standing } from './models/places';
+import { castNone, standing } from './models/places';
 import { canvasTex, FONT, G, MINCHO, mesh } from './render';
 import { bubble } from './speech';
 import { crowdStyle } from './wardrobe';
@@ -281,7 +281,7 @@ export function build(): Built
                     mesh2.rotation.set(0.5, 0, (i - 2) * 0.2);
                 }
 
-                base.add(standing('bowlStack', [{ x: LX0 + 0.45, y: CY + kitShapes.h + 0.04, z: TILL.z }]));
+                base.add(castNone(standing('bowlStack', [{ x: LX0 + 0.45, y: CY + kitShapes.h + 0.04, z: TILL.z }])));
             }
 
             function finishTables()

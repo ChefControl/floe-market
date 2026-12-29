@@ -1,26 +1,11 @@
-// The rice tub and the fish's ice box, which the chutes fill, and the bales of rice beside them.
-import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { STORES } from '../ecs/cellarPlan';
-import { SACKS } from '../ecs/cellarFurniture';
-import { quietly } from '../kit';
-import { standing } from '../models/places';
+// The name of what's in a store, inked on a board.
+import { Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { canvasTex, MINCHO } from '../render';
-import { onFloor } from './onFloor';
-import { withFace } from './withFace';
 
 const BOARD       = { width: 0.22, height: 0.29 };
 const GRAIN_LINES = [12, 30, 49, 67, 84];
 
-export function stores()
-{
-    return quietly(() => new Group().add(
-        withFace('riceTub', inkBoard('米'), onFloor(STORES.rice)),
-        withFace('fishIceBox', inkBoard('魚'), onFloor(STORES.fish)),
-        standing('riceBales', [onFloor(SACKS)]),
-    ));
-}
-
-function inkBoard(character: string)
+export function inkBoard(character: string)
 {
     const { tex } = canvasTex(96, 128, (context, width, height) =>
     {

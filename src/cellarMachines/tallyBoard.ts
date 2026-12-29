@@ -2,8 +2,10 @@
 import { MathUtils, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { CELLAR_Y, PREP } from '../layout';
 import { quietly } from '../kit';
+import { copyOf } from '../models';
+import { castNone, placed, still } from '../models/places';
 import { canvasTex, MINCHO } from '../render';
-import { withFace } from './withFace';
+import { writtenOn } from './writtenOn';
 
 const SPOT       = { x: PREP.x0 - 0.3, y: CELLAR_Y + 1.18, z: 2.6 };
 const FACE       = { width: 0.9, height: 0.56 };
@@ -15,7 +17,16 @@ const FIRST_MARK  = 80;
 const FIVE_WIDE   = 64;
 const FIFTH       = 4;
 
-export const tallyBoard = () => quietly(() => withFace('tallyBoard', chalk(), SPOT));
+export function tallyBoard()
+{
+    return quietly(() =>
+    {
+        const model = placed(copyOf('tallyBoard'), SPOT);
+        const words = writtenOn(model, chalk());
+
+        return castNone(still([model]).add(words));
+    });
+}
 
 function chalk()
 {
