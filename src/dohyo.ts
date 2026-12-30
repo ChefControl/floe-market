@@ -2,6 +2,7 @@ import { boss, CY, RING, RING_TOP } from './cellar';
 import { currentFight, payLen } from './fight';
 import { aftermath, drive as driveRig, type Frame } from './finishRig';
 import { updEpic } from './epicFx';
+import { leanTo, turnTo, watch } from './gyoji/gaze';
 import { quietly } from './kit';
 import { crowd } from './ringSound';
 import { mixPose } from './rikishi';
@@ -130,7 +131,7 @@ function pose2(dt: number)
         ringCam.at.x = RING.x + (pair[0].x + pair[1].x) / 2;
         ringCam.at.z = RING.z + (pair[0].z + pair[1].z) / 2;
 
-        // the referee follows the pair from behind, crouches with them, and points his fan at the winner
+        // the referee follows the pair from behind, crouches with them, watches the loser fall, and points his fan at the winner
         placeGyoji();
 
         function applyPay(): [At, At]
@@ -199,9 +200,9 @@ function pose2(dt: number)
             gyoji.x += (want - gyoji.x) * Math.min(1, dt * 3);
             gyoji.root.position.set(RING.x + gyoji.x, CY + ground(gyoji.x, -1.75), RING.z - 1.75);
             const crouching = (ph === 'sit' && time > CROUCHING_TIME_THRESHOLD) || (ph === 'fight' && time < CROUCHING_TIME_THRESHOLD_2) ? 1 : 0;
-            const pointing  = ph === 'pay' && time > POINTING_TIME_THRESHOLD && time < POINTING_TIME_THRESHOLD_2;
+            const landed    = ph === 'pay' ? time - ringBeatsState.res!.mv.lands : 0;
+            const pointing  = landed > POINTING_TIME_THRESHOLD && landed < POINTING_TIME_THRESHOLD_2;
             gyoji.body.position.y = -0.18 * crouching;
-            gyoji.body.rotation.x = 0.25 * crouching;
             gyoji.hakama.scale.set(1 + 0.12 * crouching, 1 - 0.3 * crouching, 1 + 0.12 * crouching);
 
             const chooseY = (): number =>
@@ -224,7 +225,20 @@ function pose2(dt: number)
                 return 0;
             };
 
-            gyoji.root.rotation.y = chooseY();
+            const turnGyoji = () =>
+            {
+                if (landed < 0)
+                {
+                    watch(gyoji, (bout2.win ? rival : champ).chestAt, dt);
+
+                    return;
+                }
+
+                turnTo(gyoji, chooseY(), dt);
+                leanTo(gyoji, 0.25 * crouching, dt);
+            };
+
+            turnGyoji();
 
             const chooseSet2 = (): number =>
             {

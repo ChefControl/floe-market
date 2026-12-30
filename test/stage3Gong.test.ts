@@ -366,7 +366,7 @@ describe('the gong during a local fight', () =>
         // no boss yet: the local's result at once, the champion's, and the gong can't be rung twice
         expect(F().rush).toBeNull();
         expect(F().called).toBe(true);
-        expect(F().bout).toMatchObject({ phase: 'pay', win: true, n: count + 1 });
+        expect(F().bout).toMatchObject({ phase: 'pay', win: true, n: count });
         expect(fight.ringGong()).toBe(false);
         expect(fight.forecast()).toBeNull();
         expect($('gongCast').textContent).toBe('He walks in after this fight');

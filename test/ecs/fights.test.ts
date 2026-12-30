@@ -5,7 +5,7 @@ import { crowdNow, epic, setFight, type Cellar } from '../../src/ecs/cellar';
 import { hire } from '../../src/ecs/cellarCrew';
 import { playCellar } from '../../src/ecs/cellarDay';
 import { addMachine, serveBowl, tendPot } from '../../src/ecs/cellarKitchen';
-import { BOSSES, CHIP, FINISH, type Role } from '../../src/ecs/cellarNumbers';
+import { BOSSES, BOUT, CHIP, FINISH, type Role } from '../../src/ecs/cellarNumbers';
 import { BAR_PAD, POT_PAD } from '../../src/ecs/cellarPlan';
 import { fightFrom, saveFight } from '../../src/ecs/cellarSave';
 import { blank, type Rush } from '../../src/ecs/fightRecord';
@@ -164,6 +164,22 @@ describe('ringing the gong', () =>
             return fight.bout.n >= 1 && fight.bout.phase === 'prep';
         }, 60);
         expect([...seen]).toEqual(['prep', 'sit', 'fight', 'pay']);
+    });
+
+    it('a fight keeps its number through its result, and the next one gets a new one', () =>
+    {
+        const { play, fight } = inTheCellar();
+        const numbers         = new Set<number>();
+        play.runUntil(() => fight.bout.phase === 'sit', 60);
+        play.runUntil(() =>
+        {
+            numbers.add(fight.bout.n);
+
+            return fight.bout.phase === 'pay' && fight.bout.t > BOUT.pay - 1;
+        }, 60);
+        expect([...numbers]).toEqual([0]);
+        play.runUntil(() => fight.bout.phase === 'prep', 5);
+        expect(fight.bout.n).toBe(1);
     });
 });
 
