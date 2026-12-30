@@ -184,7 +184,6 @@ export function endFight(cellar: Cellar)
     const { bout, rush, den } = cellar.fight;
     bout.phase = 'pay';
     bout.t = 0;
-    bout.n++;
 
     if (rush)
     {

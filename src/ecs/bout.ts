@@ -200,7 +200,7 @@ function clearHall(cellar: Cellar)
     const { fight } = cellar;
     fight.rush = null;
     fight.queue = [];
-    fight.bout = freshBout(fight.bout.n);
+    fight.bout = freshBout(fight.bout.n + 1);
 
     if (fight.called)
     {
