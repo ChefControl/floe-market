@@ -47,11 +47,6 @@ export class Packer
         };
     }
 
-    end()
-    {
-        this.gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-
     private upload(image: TexImageSource)
     {
         const { gl }  = this;
