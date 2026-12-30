@@ -5,6 +5,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { note, showErr } from './errors';
+import { compact, endPacking } from './models/compact';
 import { arena } from './models/lists/arena';
 import { beach } from './models/lists/beach';
 import { cellar } from './models/lists/cellar';
@@ -85,6 +86,7 @@ export async function loadModels(...others: ModelFile[])
     const files  = [...LISTS.flatMap(filesOf), ...others];
     const errors = await Promise.all(files.map(errorOf));
     const missed = files.filter((_, i) => errors[i]);
+    endPacking();
 
     for (const file of missed)
     {
@@ -104,7 +106,7 @@ export async function loadModels(...others: ModelFile[])
 function filesOf(list: ModelList): ModelFile[]
 {
     return [
-        ...list.models.map(name => ({ name: shapeFile(list, name), load: () => loadModel(list, name), missed: () => missingModels.add(name) })),
+        ...[...list.models, ...list.joined ?? []].map(name => ({ name: shapeFile(list, name), load: () => loadModel(list, name), missed: () => missingModels.add(name) })),
         ...list.paints.map(name => ({ name: pictureFile(list, name), load: () => loadPicture(list, name), missed: () => missingPictures.add(name) })),
         ...list.repeating.map(name => ({ name: pictureFile(list, name), load: () => loadRepeating(list, name), missed: () => missingPictures.add(name) })),
     ];
@@ -137,13 +139,14 @@ function tellMissing(missed: ModelFile[])
 
 async function loadModel(list: ModelList, name: string)
 {
+    const wear      = list.joined?.includes(name) ? plainPicture : compactPicture;
     const { scene } = await loader.loadAsync(FOLDER + shapeFile(list, name));
     const made      = new Map<Material, Finished>();
 
     for (const mesh of meshesOf(scene))
     {
         const from     = mesh.material as MeshStandardMaterial;
-        const material = made.get(from) ?? finished(from, list);
+        const material = made.get(from) ?? finished(from, list, wear);
         made.set(from, material);
         mesh.material = material;
         mesh.castShadow = !FINISHES[mesh.material.name]?.noShadow;
@@ -153,11 +156,12 @@ async function loadModel(list: ModelList, name: string)
     models.set(name, scene);
 }
 
-function finished(from: MeshStandardMaterial, list: ModelList): Finished
+function finished(from: MeshStandardMaterial, list: ModelList, wear: (picture: Texture) => Texture): Finished
 {
-    const finish                              = finishIn(list, from.name);
-    const { map, side, transparent, opacity } = from;
-    const made                                = list.underground ? undergroundPaint(from.name, !!finish.shine) : paintFor(finish);
+    const finish                         = finishIn(list, from.name);
+    const { side, transparent, opacity } = from;
+    const map                            = from.map && wear(from.map);
+    const made                           = list.underground ? undergroundPaint(from.name, !!finish.shine) : paintFor(finish);
     made.name = from.name;
     made.color.copy(from.color);
     Object.assign(made, { map, side, transparent, opacity });
@@ -167,11 +171,6 @@ function finished(from: MeshStandardMaterial, list: ModelList): Finished
     {
         made.shininess = finish.sharp ?? made.shininess;
         shine(made.specular, finish);
-    }
-
-    if (map)
-    {
-        plainPicture(map);
     }
 
     return made;
@@ -205,16 +204,20 @@ export function plainPicture(picture: Texture)
     picture.colorSpace = NoColorSpace;
     picture.anisotropy = SHARPEST;
     picture.needsUpdate = true;
+
+    return picture;
 }
+
+export const compactPicture = (picture: Texture) => compact(plainPicture(picture));
 
 async function loadPicture(list: ModelList, name: string)
 {
     const picture = await new TextureLoader().loadAsync(FOLDER + pictureFile(list, name));
     picture.flipY = false;
-    plainPicture(picture);
-    pictures.set(name, picture);
+    const kept = compactPicture(picture);
+    pictures.set(name, kept);
 
-    return picture;
+    return kept;
 }
 
 async function loadRepeating(list: ModelList, name: string)

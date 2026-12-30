@@ -1,6 +1,7 @@
-import { CanvasTexture, Group, type Material, Mesh, type Object3D, type Texture } from 'three';
+import { CanvasTexture, CompressedTexture, Group, type Material, Mesh, type Object3D, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { type Finished, meshesOf, plainPicture, type Solid } from '../models';
+import { endPacking } from './compact';
+import { compactPicture, type Finished, meshesOf, type Solid } from '../models';
 
 interface Cell { x: number; y: number; size: number }
 
@@ -39,8 +40,8 @@ export function inOnePicture(whole: Object3D)
 
 const pictureOf = ({ material }: Solid) => (material as Finished).map;
 
-// The game's own words are the other way up, and stay on a picture of their own.
-const isPainting = (picture: Texture | null): picture is Texture => !!picture && !picture.flipY && !!(picture.image as { width?: number } | null)?.width;
+// The game's own words are the other way up, and stay on a picture of their own. A compact picture can't be copied from any more.
+const isPainting = (picture: Texture | null): picture is Texture => !!picture && !picture.flipY && !(picture instanceof CompressedTexture) && !!(picture.image as { width?: number } | null)?.width;
 
 function byFinish(meshes: Solid[])
 {
@@ -103,9 +104,11 @@ function painted(cells: Map<Texture, Cell>, across: number)
 
     const texture = new CanvasTexture(canvas);
     texture.flipY = false;
-    plainPicture(texture);
 
-    return texture;
+    const kept = compactPicture(texture);
+    endPacking();
+
+    return kept;
 }
 
 function wearing(from: Finished, picture: Texture): Material

@@ -39,7 +39,7 @@ async function listedFiles()
 function filesOf(list)
 {
     return [
-        ...list.models.map(name => shapeFile(list, name)),
+        ...[...list.models, ...list.joined ?? []].map(name => shapeFile(list, name)),
         ...[...list.paints, ...list.repeating].map(name => pictureFile(list, name)),
     ];
 }

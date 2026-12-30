@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, MeshLambertMaterial, type MeshStandard
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { people } from './lists/people';
 import { shapeFile } from './lists/list';
-import { FOLDER, meshesOf, type ModelFile, plainPicture } from '../models';
+import { compactPicture, FOLDER, meshesOf, type ModelFile } from '../models';
 
 const CORNERS = 3;
 
@@ -46,8 +46,7 @@ function wearPicture({ map }: MeshStandardMaterial)
 {
     if (map && !peoplePaint.map)
     {
-        plainPicture(map);
-        peoplePaint.map = map;
+        peoplePaint.map = compactPicture(map);
         peoplePaint.needsUpdate = true;
     }
 }

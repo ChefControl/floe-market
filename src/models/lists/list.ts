@@ -1,6 +1,8 @@
 export interface ModelList {
     folder:       'dock' | 'street' | 'yacht' | 'people' | 'sushi' | 'farm' | 'beach' | 'wild' | 'arena' | 'cellar' | 'club';
     models:       string[];
+    // Models whose pictures the game joins into one (onePicture.ts), so they stay as they are until then.
+    joined?:      string[];
     // More paint jobs for a model's one shape, each called <model>-<paint>.
     paints:       string[];
     // Pictures that repeat without a seam, which the game lays out by the metre.
