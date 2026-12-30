@@ -8,7 +8,7 @@ const APART    = 0.9;
 const MATS     = 8;
 const TRAYS    = [RING.x - 2.7, RING.x + 0.9];
 
-// The box of the rich guests at the ringside: its mats, and what they smoke.
+// The box of the rich guests at the ringside: its mats, and their sake (the `smokingTray` model is a flask and cups).
 export function raiseRichBox()
 {
     const mats = Array.from({ length: MATS }, (_, i) => ({ x: FIRST_AT + i * APART, y: TOP, z: VIP_Z + 0.05 }));
