@@ -30,6 +30,8 @@ export const PLACES = {
     'gong':          ['ecs/cellarPlan.ts', 'GONG_PAD'],
     'pot':           ['ecs/cellarPlan.ts', 'POT_PAD'],
     'soup-bar':      ['ecs/cellarPlan.ts', 'BAR_PAD'],
+    'ladder':        ['ecs/cellarPlan.ts', 'LADDER_PAD'],
+    'hatch':         ['ecs/floorPlan.ts', 'HATCH_AT'],
 };
 
 // Any upgrade's square on the floor, by its id in src/ecs/upgradePlan.ts: tile:kiosk.
