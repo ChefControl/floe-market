@@ -5,7 +5,7 @@ const FIGHT_TAKES  = 60;
 
 export const feature = {
     name:   'Fight night',
-    about:  'Down in the cellar the player rings the gong, a boss walks in with his crowd, they all watch him thrown, and a win beats him and pays his prize.',
+    about:  'Down in the cellar the player rings the gong, a boss walks in with his crowd, they stay to see him thrown, and a win pays his prize.',
     from:   '?stage3=on&cellar&beaten=1&full&gong',
     shows:  ['gong', 'watchWrap'],
     broken: "The gong's button couldn't be clicked; the fans walked out as the winning throw started",
