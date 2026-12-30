@@ -101,3 +101,25 @@ describe("the referee's eyes", () =>
         expect(watching(5).lean).toBeCloseTo(-0.45, 2);
     });
 });
+
+describe('a wrestler thrown among the fans', () =>
+{
+    async function fanUnder(height: number)
+    {
+        const { rival }                   = await import('../src/ringRitual');
+        const { CY }                      = await import('../src/cellar');
+        const { seeWrestlers, stepAside } = await import('../src/swarm/aside');
+        const fan                         = { x: 40.3, y: 0, z: 40 };
+        rival.position.set(40, CY + height, 40);
+        seeWrestlers();
+        stepAside(fan);
+
+        return Math.hypot(fan.x - rival.position.x, fan.z - rival.position.z);
+    }
+
+    it('has them make room for him, but not while he is still far overhead', async () =>
+    {
+        expect(await fanUnder(0)).toBeGreaterThan(0.8);
+        expect(await fanUnder(6)).toBeCloseTo(0.3);
+    });
+});

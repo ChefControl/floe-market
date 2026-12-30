@@ -12,6 +12,7 @@ import { ARMS_THRESHOLD, CHARGE_BOUT2_T_THRESHOLD, OURS, SWARM_FAN2_Y_THRESHOLD,
 export { MAX_FANS, BOSS_COLOR, OURS } from './fanPaths';
 import { HOME_PACE, LEAST_PX, LINES, ROUTES_A_FRAME, RUN, SAY_FOR, SIT_LEGS, SIT_RATE, bubbleAt, fans, feelingOf, lineFor, rnd, route, shot, speech, sync, turned, type Fan, wayLeft } from './fanSeats';
 import { numberOf } from './swarm/shape';
+import { seeWrestlers, stepAside } from './swarm/aside';
 import { castShadows, clearFigures, drawFan, makeFigures, pose, setShadows } from './swarm/figures';
 
 export { figures, shot } from './fanSeats';
@@ -87,6 +88,7 @@ export function updSwarm(dt: number)
     let routes  = 0;
 
     clearFigures();
+    seeWrestlers();
     animateCrowd();
 
     advanceFans();
@@ -293,15 +295,23 @@ function pullFace(fan: Fan, dt: number)
     pose.mood[0] = numberOf(fan.face.look);
 }
 
-function rest({ x, y, z, sit, c: colour }: Fan, bounce: number)
+function rest(fan: Fan, bounce: number)
 {
-    pose.x = x;
-    pose.y = y + bounce;
-    pose.z = z;
+    const { sit, c: colour } = fan;
+
+    standAt(fan, bounce);
     pose.sit = sit;
     colour.toArray(pose.colour);
     pose.limbs[ARM_LEFT] = pose.limbs[ARM_RIGHT] = ARMS_ON_KNEES * sit;
     pose.limbs[LEG_LEFT] = pose.limbs[LEG_RIGHT] = SIT_LEGS * sit;
+}
+
+function standAt({ x, y, z }: Fan, bounce: number)
+{
+    pose.x = x;
+    pose.y = y + bounce;
+    pose.z = z;
+    stepAside(pose);
 }
 
 function stride({ step }: Fan)
