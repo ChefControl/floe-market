@@ -20,7 +20,7 @@ const DRAW_CARDS_COLUMN_LIMIT = 3;
 const tommy2 = DESKS.tommy;
 const FACE   = BOOTHS.tommy.face;
 
-const TOP  = { x: tommy2.x, y: CY + tommy2.h + 0.02, z: tommy2.z };
+const TOP  = { x: tommy2.x, y: CY + tommy2.h + 0.016, z: tommy2.z };
 const GAP  = 0.2;
 const CARD = { w: 0.13, d: 0.19, h: 0.004 };
 

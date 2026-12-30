@@ -5,7 +5,7 @@ import { bossOf, BOUT, epic, currentFight, payLen } from './fight';
 import { animOf, moveOf } from './finishers';
 import { UP, type Ctx, type FinishMove, type Fx, makeRing, type V3 } from './finishRig';
 import { epicOff, epicScreen } from './epicFx';
-import { LOOKS, SLAPS } from './creatures';
+import { SLAPS } from './creatures';
 import { dustFx, inkFx, saltFx, slimeFx } from './fx';
 import { isHigh } from './graphics';
 import { apart, dice, quietly } from './kit';
@@ -232,22 +232,18 @@ export function dressRival()
     }
 
     dressedAs = key;
-    // (the three last bosses at full weight, the first two a little lighter)
-    const rushNow = currentFight().rush;
 
     if (second?.kind)
     {
-        rival.dressAs(LOOKS[second.kind], rushNow!.boss >= 2 ? 200 : 160 + rushNow!.boss * 8);
+        rival.dressAs(second.kind);
     }
     else if (second)
     {
-        rival.dress(PARTNER_BELT);
-        rival.setWeight(140);
+        rival.dress(PARTNER_BELT, 140);
     }
     else
     {
-        rival.dress(LOCAL_BELTS[currentFight().bout.n % LOCAL_BELTS.length]);
-        rival.setWeight(130 + (currentFight().bout.n * 13) % 30);
+        rival.dress(LOCAL_BELTS[currentFight().bout.n % LOCAL_BELTS.length], 130 + (currentFight().bout.n * 13) % 30);
     }
 }
 

@@ -53,9 +53,9 @@ describe('Mr. Fugu', () =>
             fugu.update(1 / 30);
         }
 
-        // puffed up: a bigger head, and spines that grow besides
+        // puffed up: a bigger head, and its spikes out
         expect(fugu.head.scale.x).toBeCloseTo(1.38, 2);
-        expect(fugu.getObjectByName('spines')!.scale.x).toBeCloseTo(1.3, 2);
+        expect((fugu.getObjectByName('spines') as Mesh).morphTargetInfluences![0]).toBeCloseTo(1, 2);
     });
 
     it('goes dark in the shaft with all that shines or glows on him, and leaves the one in the office alone', async () =>

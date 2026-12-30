@@ -1,13 +1,14 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { between, noise, tone } from './audio';
 import { cellar, CY } from './cellar';
 import { CLUB_DOOR } from './ecs/cellarPlan';
+import { matchbook } from './doorModel/matchbook';
 import { doorman } from './doorway';
 import { currentFight } from './fight';
 import { apart, dice } from './kit';
 import { level } from './layout';
+import { copyOf, partOf } from './models';
 import { pointAt } from './pointers';
-import { canvasTex, EMOJI, G, mesh } from './render';
 import { V } from './util';
 
 export const doorModelState = {
@@ -20,9 +21,6 @@ export const doorModelState = {
         return sayLine;
     },
 };
-const BUILD_STEP_COUNT                       = 6;
-const BACK_STEP_COUNT                        = 60;
-const HEADS_STEP_COUNT                       = 10;
 export const LET_GO_DRAG_AT_LIMIT            = 100;
 export const UPD_SOUTH_DOOR_SLOT_K_THRESHOLD = 0.3;
 export const DX                              = CLUB_DOOR.x;
@@ -38,219 +36,46 @@ export const LINES = {
 };
 export const wayCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 // ---------- the door ----------
-const IRON               = 0x23282C;
-export const STALL_PAINT = 0x2A7068;
-export interface Built { root: Group; leaf: Group; book: Group; dim: Mesh }
+export interface Built { root: Group; leaf: Group; cover: Object3D; book: Group; dim: Mesh }
 let built: Built | null = null;
+
+const HINGE = 0.6;
+// Its slot, from the hinge.
+export const SLOT = { x: -0.72, y: 1.5, z: 0.05 };
+const COVER_OUT   = 0.012;
 
 // Built the first time the cellar's dressed (on dice of its own, so the game's luck never moves for it).
 export function build(): Built
 {
     return built ??= apart(() =>
     {
-        const root = new Group();
-        root.position.set(DX, 0, Z0);
-        root.rotation.y = -Math.PI / 2;
-        cellar.add(root);
+        const model = copyOf('hiddenStallDoor');
+        const leaf  = new Group();
+        const cover = partOf(model, 'slotCover');
+        const root  = new Group().add(leaf, model);
+        root.position.set(DX, CY, MID.z);
+        root.rotation.y = Math.PI / 2;
+        leaf.position.x = HINGE;
+        leaf.add(onHinge(partOf(model, 'leaf')), cover, doorman.slot);
+        cover.position.set(SLOT.x, SLOT.y, SLOT.z + COVER_OUT);
+        doorman.slot.position.set(SLOT.x, SLOT.y, SLOT.z);
+        doorman.slot.rotation.y = -Math.PI / 2;
 
-        const box = ({ parent, color: color2, x, y, z, sx, sy, sz, cast = true }: { parent: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) =>
-        {
-            const mesh2 = mesh({ geo: G.box, material: color2, x, y, z, cast });
-            mesh2.scale.set(sx, sy, sz);
-            parent.add(mesh2);
-
-            return mesh2;
-        };
-
-        const PAINT = new MeshLambertMaterial({ color: STALL_PAINT });
-
-        for (const x of [-0.04, winner + 0.04])
-        {
-            box({ parent: root, color: PAINT, x, y: CY + (height + 0.08) / 2, z: -0.06, sx: 0.08, sy: height + 0.08, sz: 0.2 });
-        }
-
-        box({ parent: root, color: PAINT, x: winner / 2, y: CY + height + 0.04, z: -0.06, sx: winner + 0.16, sy: 0.08, sz: 0.2 });
-
-        const leaf = new Group();
-        leaf.position.set(0, CY, 0);
-        addSlot();
-
-        const book = bookModel();
+        const book = matchbook();
         book.visible = false;
-        cellar.add(book);
         const dim = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x0B1620, transparent: true, opacity: 0, depthWrite: false }));
         dim.visible = false;
-        cellar.add(dim);
+        cellar.add(root, doorman.says.sprite, book, dim);
 
-        return { root, leaf, book, dim };
-
-        function addSlot()
-        {
-            root.add(leaf);
-            const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
-            box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
-            box({ parent: leaf, color: PAINT, x: winner / 2, y: height / 2, z: -0.03, sx: winner - 0.02, sy: height, sz: 0.012 });
-
-            // (the hairline, darker paint just inside its edge, so it reads as a panel that's not quite flush)
-            for (const y of [0.03, height - 0.03])
-            {
-                box({ parent: leaf, color: 0x1F524C, x: winner / 2, y, z: -0.037, sx: winner - 0.06, sy: 0.012, sz: 0.004, cast: false });
-            }
-
-            for (const x of [0.03, winner - 0.03])
-            {
-                box({ parent: leaf, color: 0x1F524C, x, y: height / 2, z: -0.037, sx: 0.012, sy: height - 0.06, sz: 0.004, cast: false });
-            }
-
-            const LEDGE = 0x6A4630;
-
-            for (let index = 1; index < BUILD_STEP_COUNT; index++)
-            {
-                box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
-            }
-
-            const ledges = [0.3, 0.9, 1.5];
-
-            // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
-            addHypot();
-
-            box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
-            // the doorman's slot, at his eye height, looking out east, into the stall
-            const { slot, says } = doorman;
-            slot.position.set(winner * 0.6, 1.5, -0.05);
-            slot.rotation.y = Math.PI / 2;
-            leaf.add(slot);
-            cellar.add(says.sprite);
-
-            function addHypot()
-            {
-                for (const y of ledges)
-                {
-                    box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
-                }
-
-                for (let index2 = 0; index2 < 2; index2++)
-                {
-                    // (each brace from the hinge side low to the far side high, as a ledged door's are)
-                    const y0  = ledges[index2] + 0.08;
-                    const y1  = ledges[index2 + 1] - 0.08;
-                    const x0  = 0.3;
-                    const x1  = winner - 0.14;
-                    const len = Math.hypot(x1 - x0, y1 - y0);
-                    box({ parent: leaf, color: LEDGE, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.055, sx: len, sy: 0.11, sz: 0.022 }).rotation.z = Math.atan2(y1 - y0, x1 - x0);
-                }
-
-                for (const y of [ledges[0], ledges[2]])
-                {
-                    box({ parent: leaf, color: IRON, x: 0.55, y, z: 0.075, sx: 0.5, sy: 0.05, sz: 0.012 });
-                    const pin = mesh({ geo: G.cyl, material: IRON, x: -0.01, y, z: 0.06 });
-                    pin.scale.set(0.025, 0.14, 0.025);
-                    leaf.add(pin);
-                }
-
-                box({ parent: leaf, color: IRON, x: winner - 0.2, y: ledges[1] + 0.18, z: 0.06, sx: 0.34, sy: 0.035, sz: 0.03 });
-
-                for (const x of [winner - 0.3, winner - 0.12])
-                {
-                    box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
-                }
-            }
-        }
+        return { root, leaf, cover, book, dim };
     }, dice(0xD00A));
 }
 
-function bookModel()
+function onHinge(panel: Object3D)
 {
-    const Wd   = 0.2;
-    const Ht   = 0.27;
-    const time = 0.035;
-    const face = (draw: (context: CanvasRenderingContext2D, width: number, height2: number) => void, width = 256, height2 = 346) =>
-        new MeshBasicMaterial({ map: canvasTex(width, height2, draw).tex });
+    panel.position.set(0, 0, 0);
 
-    const red = (context: CanvasRenderingContext2D, width: number, height2: number) =>
-    {
-        const canvasGradient = context.createLinearGradient(0, 0, width, height2);
-        canvasGradient.addColorStop(0, '#8E1E2C');
-        canvasGradient.addColorStop(1, '#5E1018');
-        context.fillStyle = canvasGradient;
-        context.fillRect(0, 0, width, height2);
-    };
-
-    const SCRIPT = '"Snell Roundhand","Brush Script MT","Segoe Script",cursive';
-    const front  = face((context, width, height2) =>
-    {
-        red(context, width, height2);
-        context.strokeStyle = '#E8C46A';
-        context.lineWidth = 6;
-        context.strokeRect(14, 14, width - 28, height2 - 28);
-        context.lineWidth = 2;
-        context.strokeRect(24, 24, width - 48, height2 - 48);
-        context.fillStyle = '#E8C46A';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = '700 30px Georgia,"Times New Roman",serif';
-        context.fillText('THE', width / 2, 70);
-        context.fillText('UNDERTOW', width / 2, 104);
-        context.font = `96px ${EMOJI}`;
-        context.fillText('🐡', width / 2, 196);
-        context.font = '700 15px Georgia,serif';
-        context.fillText('MEMBERS ONLY', width / 2, 268);
-        // (the flap's fold, low down, where the cover tucks in)
-        context.fillStyle = 'rgba(0,0,0,.35)';
-        context.fillRect(24, height2 - 52, width - 48, 4);
-    });
-    const back = face((context, width, height2) =>
-    {
-    // (turned round: a box's underside lies the other way up to its top, so it reads turned over side to side)
-        context.translate(width, height2);
-        context.rotate(Math.PI);
-        red(context, width, height2);
-        // the striker, along the bottom
-        context.fillStyle = '#4A2E22';
-        context.fillRect(18, height2 - 70, width - 36, 44);
-
-        for (let i = 0; i < BACK_STEP_COUNT; i++)
-        {
-            context.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.2)';
-            context.fillRect(18 + (i * 37) % (width - 40), height2 - 66 + (i * 13) % 36, 3, 3);
-        }
-
-        // his note, in pen
-        context.fillStyle = '#F4E6C8';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `italic 600 30px ${SCRIPT}`;
-        context.fillText('Knock twice.', width / 2, 92);
-        context.fillText('Show this.', width / 2, 146);
-        context.font = `italic 600 40px ${SCRIPT}`;
-        context.fillText('— F.', width / 2 + 40, 214);
-    });
-    const edge  = face(red, 32, 32);
-    const heads = face((context, width, height2) =>
-    {
-        context.fillStyle = '#E9DCC0';
-        context.fillRect(0, 0, width, height2);
-
-        for (let i = 0; i < HEADS_STEP_COUNT; i++)
-        {
-            context.fillStyle = '#C0304A';
-            context.beginPath();
-            context.ellipse(14 + i * 23.5, height2 / 2, 9, height2 * 0.38, 0, 0, Math.PI * 2);
-            context.fill();
-        }
-    }, 256, 32);
-    const fold = face((context, width, height2) =>
-    {
-        context.fillStyle = '#5E1018';
-        context.fillRect(0, 0, width, height2);
-        context.fillStyle = '#C9A23A';
-        context.fillRect(width / 2 - 6, 0, 12, height2);
-    }, 256, 32);
-    // (a box's faces go +x, -x, +y, -y, +z, -z: its front up, its back down, the matches' heads at its far end)
-    const group = new Group();
-    group.add(new Mesh(new BoxGeometry(Wd, time, Ht), [edge, edge, front, back, fold, heads]));
-
-    return group;
+    return panel;
 }
 
 const AT = MID;

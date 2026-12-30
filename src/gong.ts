@@ -355,13 +355,14 @@ function renderPower()
 
 export const watching = () => gongCardState.watch > WATCHING_WATCH_THRESHOLD;
 const DISC_Y          = 1.43;
+const IN_FRONT        = 0.15;
 waves.forEach(([mesh2], i) =>
 {
     mesh2.visible = false;
 
     if (i < 2)
     {
-        mesh2.position.set(GONG.x, CY + DISC_Y, GONG.z + 0.06);
+        mesh2.position.set(GONG.x, CY + DISC_Y, GONG.z + IN_FRONT);
     }
     else
     {

@@ -2,6 +2,7 @@ import {
     Color, CylinderGeometry, DoubleSide, type BufferGeometry, InstancedMesh, type Material, Matrix4, Mesh,
     MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, RingGeometry, Euler, Vector3,
 } from 'three';
+import { softPuff } from './fx/softPuff';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { jitter, K, quietly } from './kit';
 import { scene } from './render';
@@ -179,6 +180,7 @@ const position2 = quietly(() =>
         coins:   new Pool({ geo: coinGeo, material: lit, cap: 60, kind: { gravity: 7, drag: 0.7, sizeAt: factor => factor < SIZE_AT_FACTOR_THRESHOLD ? 1 : (1 - factor) / 0.15 } }),
         sparks:  new Pool({ geo: new OctahedronGeometry(1, 0), material: new MeshBasicMaterial({ color: 0xFFFFFF }), cap: 120, kind: { gravity: -0.6, drag: 0.25, sizeAt: factor => Math.sin(Math.PI * Math.min(1, factor * 1.2)) } }),
         smoke:   new Pool({ geo: K.ball, material: smokeMat, cap: 90, kind: { gravity: -0.25, drag: 0.7, sizeAt: billow } }),
+        dust:    new Pool({ ...softPuff(), cap: 60, kind: { gravity: -0.25, drag: 0.7, sizeAt: billow } }),
         steam:   new Pool({ geo: K.ball, material: steamMat, cap: 60, kind: { gravity: -0.5, drag: 0.6, sizeAt: puff } }),
         ripples: Array.from({ length: 8 }, (): Ripple =>
         {
@@ -192,7 +194,7 @@ const position2 = quietly(() =>
         }),
     };
 });
-const pools = [position2.drops, position2.chips, position2.coins, position2.sparks, position2.smoke, position2.steam];
+const pools = [position2.drops, position2.chips, position2.coins, position2.sparks, position2.smoke, position2.dust, position2.steam];
 onQuality(() =>
 {
     if (!isHigh())
@@ -354,7 +356,7 @@ export function dustFx({ at, count: count2 = 6, big = 1, tints = [0x9A7A58, 0xB5
     {
         const angle = jitter(0, Math.PI * 2);
         const sp    = jitter(0.4, 1.1) * big;
-        position2.smoke.emit({ at, vx: Math.cos(angle) * sp, vy: jitter(0.15, 0.5) * big, vz: Math.sin(angle) * sp, life: jitter(0.6, 1.1), size: jitter(0.07, 0.12) * big, color: jitter(0, 1) < DUST_FX_THRESHOLD ? tints[0] : tints[1], spin: 0.5 });
+        position2.dust.emit({ at, vx: Math.cos(angle) * sp, vy: jitter(0.15, 0.5) * big, vz: Math.sin(angle) * sp, life: jitter(0.6, 1.1), size: jitter(0.07, 0.12) * big, color: jitter(0, 1) < DUST_FX_THRESHOLD ? tints[0] : tints[1], spin: 0.5 });
     }
 }
 

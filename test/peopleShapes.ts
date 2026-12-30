@@ -6,13 +6,14 @@ import type { Person } from '../src/characters';
 
 const PARTS = [
     'apron', 'bareArm', 'beanie', 'beanieFold', 'beard', 'beret', 'blank', 'bobble', 'boot', 'bow', 'bowler', 'browsSad', 'cap', 'coat', 'collar',
-    'cookCap', 'cuff', 'dress', 'earrings', 'eyesAngry', 'eyesDot', 'eyesHappy', 'eyesLashes', 'eyesRound', 'eyesSleepy', 'eyesSparkle', 'eyesWink',
-    'farmerHat', 'flatcap', 'glasses', 'goatee', 'hairBald', 'hairBob', 'hairBun', 'hairCurly', 'hairLong', 'hairPonytail', 'hairQuiff', 'hairShort',
-    'hairSlick', 'hand', 'hatRibbon', 'head', 'headband', 'headFreckles', 'headRosy', 'hips', 'hood', 'hoodFur', 'jacket', 'knot', 'lapels', 'medal',
-    'mitt', 'moustache', 'mouthFlat', 'mouthFrown', 'mouthGrin', 'mouthNone', 'mouthO', 'mouthSmile', 'mouthSmirk', 'mouthTongue', 'muffBand',
-    'muffs', 'overalls', 'patchBack', 'patchFront', 'pearls', 'pillbox', 'pillFeather', 'plume', 'ruff', 'sash', 'scarf', 'scarfTail', 'shades',
-    'shin', 'shirtFront', 'shoe', 'shorts', 'shortSleeve', 'skirt', 'sleeve', 'strawhat', 'stripe', 'suit', 'sunhat', 'tee', 'tie', 'toggles',
-    'topBand', 'tophat', 'toqueBand', 'toquePuff', 'trapper', 'trapperFur', 'trouser', 'whites', 'wideBand', 'widehat', 'people',
+    'cookCap', 'cuff', 'dress', 'earrings', 'eyesAngry', 'eyesBored', 'eyesCross', 'eyesDot', 'eyesHappy', 'eyesLashes', 'eyesRound', 'eyesSad',
+    'eyesSleepy', 'eyesSparkle', 'eyesWide', 'eyesWink', 'farmerHat', 'flatcap', 'glasses', 'goatee', 'hairBald', 'hairBob', 'hairBun', 'hairCurly',
+    'hairLong', 'hairPonytail', 'hairQuiff', 'hairShort', 'hairSlick', 'hand', 'hatRibbon', 'head', 'headband', 'headFreckles', 'headRosy', 'hips',
+    'hood', 'hoodFur', 'jacket', 'knot', 'lapels', 'medal', 'mitt', 'moustache', 'mouthFlat', 'mouthFrown', 'mouthGape', 'mouthGrin', 'mouthGrit',
+    'mouthLaugh', 'mouthNone', 'mouthO', 'mouthPout', 'mouthSmile', 'mouthSmirk', 'mouthTongue', 'muffBand', 'muffs', 'overalls', 'patchBack',
+    'patchFront', 'pearls', 'pillbox', 'pillFeather', 'plume', 'ruff', 'sash', 'scarf', 'scarfTail', 'shades', 'shin', 'shirtFront', 'shoe', 'shorts',
+    'shortSleeve', 'skirt', 'sleeve', 'strawhat', 'stripe', 'suit', 'sunhat', 'tee', 'tie', 'toggles', 'topBand', 'tophat', 'toqueBand', 'toquePuff',
+    'trapper', 'trapperFur', 'trouser', 'whites', 'wideBand', 'widehat', 'people',
 ];
 const ON_ARM = ['sleeve', 'cuff', 'mitt', 'shortSleeve', 'bareArm', 'hand', 'stripe'];
 const ON_LEG = ['trouser', 'shorts', 'shin', 'boot', 'shoe'];

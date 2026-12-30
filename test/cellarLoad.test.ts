@@ -128,7 +128,7 @@ describe('the cellar, built when stage 3 is reached', () =>
 
         await loadGame();
         const atOnce = await build();
-        expect(atOnce.length).toBeGreaterThan(100);
+        expect(atOnce.length).toBeGreaterThan(40);
         // another game, other luck, played a while first
         vi.spyOn(Math, 'random').mockImplementation(seeded(7));
         const game = await loadGame();

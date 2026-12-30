@@ -1,70 +1,15 @@
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Mesh, MeshLambertMaterial, Object3D } from 'three';
+import { type Mesh, Object3D } from 'three';
 import { cargoOf, labelCargo } from './cargo';
 import { itemLooks } from './dock/fishing';
 import { isHigh, onQuality } from './graphics';
 import { FOOD, type Look } from './items/food';
-import { roundSlice } from './items/roundSlice';
 import { quietly } from './kit';
 import { pooled } from './pooled';
-import { canvasTex, type Draw, G, mesh, scene } from './render';
+import { mesh, scene } from './render';
 import { rand } from './util';
 import type { CargoData } from './ecs/goods';
 import { valueOf } from './ecs/money';
 import { simulation } from './simulation';
-
-const CHIP_FACE_STEP_COUNT   = 8;
-const CHIP_FACE_STEP_COUNT_2 = 12;
-
-const GUTTER = 4;
-const STRIP  = 8;
-
-function oneSkin({ geo, top, side, width, height, draw }: { geo: BufferGeometry; top: number[]; side: string; width: number; height: number; draw: Draw })
-{
-    const height2 = height + GUTTER + STRIP;
-    const { tex } = canvasTex(width, height2, context =>
-    {
-        draw(context, width, height);
-        context.drawImage(context.canvas, 0, height - 1, width, 1, 0, height, width, GUTTER);
-        context.fillStyle = side;
-        context.fillRect(0, height + GUTTER, width, STRIP);
-    });
-
-    // Canvas row 0 is the texture's top (v = 1), so the picture spans v from 1 - h/H to 1 and the strip 0 to STRIP/H.
-    const fit = (geo: BufferGeometry) =>
-    {
-        const geometry2 = geo.clone();
-        const uv        = geometry2.attributes.uv;
-        const factor    = height / height2;
-        const done      = new Set<number>();
-
-        for (const grp of geometry2.groups)
-        {
-            const onTop = top.includes(grp.materialIndex ?? 0);
-
-            for (let i = grp.start; i < grp.start + grp.count; i++)
-            {
-                // a face's triangles share its vertices (but faces don't share theirs), so each is moved once
-                const value2 = geometry2.index!.getX(i);
-
-                if (done.has(value2))
-                {
-                    continue;
-                }
-
-                done.add(value2);
-                uv.setXY(value2, onTop ? uv.getX(value2) : 0.5, onTop ? 1 - factor + uv.getY(value2) * factor : STRIP / 2 / height2);
-            }
-        }
-
-        geometry2.clearGroups();
-
-        return geometry2;
-    };
-
-    const geometry2 = fit(geo);
-
-    return { geo: geometry2, mat: new MeshLambertMaterial({ map: tex }), fit };
-}
 
 const wearing = new WeakMap<Object3D, () => void>();
 
@@ -90,164 +35,9 @@ function looks<Item extends Mesh>(model: Item, low: Look, high: Look)
 
 onQuality(() => scene.traverse(object => wearing.get(object)?.()));
 
-const filletFace = ({ flesh, deep, line, skin, sheen }: { flesh: string; deep: string; line: string; skin: string; sheen: string }) => (context: CanvasRenderingContext2D, width: number, height: number) =>
-{
-    context.save();
-    context.beginPath();
-    context.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
-    context.clip();
-    const canvasGradient = context.createLinearGradient(0, 0, width, 0);
-    canvasGradient.addColorStop(0, deep);
-    canvasGradient.addColorStop(0.55, flesh);
-    canvasGradient.addColorStop(1, deep);
-    context.fillStyle = canvasGradient;
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = line;
-    context.lineWidth = 2.5;
-    context.lineCap = 'round';
-    const mid = width * 0.58;
-
-    drawFillStyle();
-
-    function drawFillStyle()
-    {
-        for (let y = -20; y < height + 40; y += 15)
-        {
-            context.beginPath();
-            context.moveTo(width * 0.22, y + 18);
-            context.quadraticCurveTo(mid - 14, y + 4, mid, y);
-            context.quadraticCurveTo(mid + 14, y + 6, width, y + 20);
-            context.stroke();
-        }
-
-        context.lineWidth = 1.5;
-        context.beginPath();
-        context.moveTo(mid, 0);
-        context.lineTo(mid, height);
-        context.stroke();
-        context.fillStyle = 'rgba(255,240,242,.85)';
-        context.fillRect(width * 0.17, 0, width * 0.05, height);
-        context.fillStyle = sheen;
-        context.fillRect(width * 0.14, 0, width * 0.035, height);
-        context.fillStyle = skin;
-        context.fillRect(0, 0, width * 0.145, height);
-        context.restore();
-    }
-};
-
-function asFillet(geo: BufferGeometry, radius = 0.19)
-{
-    const geometry2 = geo.clone();
-    const point     = geometry2.attributes.position;
-    const normal2   = geometry2.attributes.normal;
-
-    for (let i = 0; i < point.count; i++)
-    {
-        const x     = point.getX(i);
-        const width = 0.85 * (1 - 0.38 * Math.max(0, x / radius));
-        point.setXYZ(i, x * 1.12, point.getY(i), point.getZ(i) * width);
-        normal2.setXYZ(i, normal2.getX(i) / 1.12, normal2.getY(i), normal2.getZ(i) / width);
-    }
-
-    geometry2.normalizeNormals();
-
-    return geometry2;
-}
-
-const cured = oneSkin({ geo: asFillet(G.fillet), top: [1, 2], side: '#7A4626', width: 128, height: 128, draw: filletFace({ flesh: '#AE6A3E', deep: '#8A4E2C', line: 'rgba(242,214,178,.7)', skin: '#2B2622', sheen: '#8A7A6A' }) });
-
-const ROUND = quietly(() => ({
-    cured: cured.fit(asFillet(roundSlice({ radius: 0.19, height: 0.08, second: 0.022 }))),
-}));
-
-const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasRenderingContext2D, width: number, height: number) =>
-{
-    const x     = width / 2;
-    const y     = height / 2;
-    const right = width / 2;
-    context.fillStyle = face;
-    context.fillRect(0, 0, width, height);
-    context.fillStyle = inlay;
-
-    drawChipRim();
-
-    context.beginPath();
-    context.arc(x + 0.04 * right, y, right * 0.28, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = inlay;
-    context.beginPath();
-    context.arc(x + right * 0.16, y - right * 0.08, right * 0.08, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = ink;
-    context.beginPath();
-    context.arc(x + right * 0.18, y - right * 0.08, right * 0.04, 0, Math.PI * 2);
-    context.fill();
-
-    function drawChipRim()
-    {
-        for (let i = 0; i < CHIP_FACE_STEP_COUNT; i++)
-        {
-            context.save();
-            context.translate(x, y);
-            context.rotate(i * Math.PI / 4);
-            context.fillRect(-right * 0.13, -right * 0.99, right * 0.26, right * 0.24);
-            context.restore();
-        }
-
-        context.strokeStyle = inlay;
-        drawLineTo();
-
-        function drawLineTo()
-        {
-            context.lineWidth = width * 0.035;
-            context.beginPath();
-            context.arc(x, y, right * 0.64, 0, Math.PI * 2);
-            context.stroke();
-            // (the puffer: its tail fin, spines all round, the body, an eye)
-            context.fillStyle = ink;
-            context.beginPath();
-            context.moveTo(x - right * 0.22, y);
-            context.lineTo(x - right * 0.48, y - right * 0.16);
-            context.lineTo(x - right * 0.48, y + right * 0.16);
-            context.fill();
-
-            for (let i = 0; i < CHIP_FACE_STEP_COUNT_2; i++)
-            {
-                const angle    = i * Math.PI / 6;
-                const r0       = right * 0.26;
-                const r1       = right * 0.38;
-                const distance = 0.16;
-                context.beginPath();
-                context.moveTo(x + 0.04 * right + Math.cos(angle - distance) * r0, y + Math.sin(angle - distance) * r0);
-                context.lineTo(x + 0.04 * right + Math.cos(angle) * r1, y + Math.sin(angle) * r1);
-                context.lineTo(x + 0.04 * right + Math.cos(angle + distance) * r0, y + Math.sin(angle + distance) * r0);
-                context.fill();
-            }
-        }
-    }
-};
-
-export const CHIP_R = 0.11;
 export const CHIP_H = 0.03;
-// (made quietly: these come after the scenery's luck is drawn, and mustn't change it)
-const CHIPS = quietly(() =>
-{
-    const skin = ({ face, inlay, ink, side }: { face: string; inlay: string; ink: string; side: string }) =>
-    {
-        const factor = oneSkin({ geo: new CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 20), top: [1, 2], side, width: 96, height: 96, draw: chipFace(face, inlay, ink) });
 
-        return { low: factor, high: { geo: factor.fit(roundSlice({ radius: CHIP_R, height: CHIP_H, second: 0.006, seg: 20 })), mat: factor.mat } };
-    };
-
-    return { pink: skin({ face: '#E0567F', inlay: '#FFF4F6', ink: '#8E1F45', side: '#D04A72' }), gold: skin({ face: '#F2C14E', inlay: '#FFF8E2', ink: '#8A5A12', side: '#E0AE3C' }) };
-});
-
-export function newChip(gold = false)
-{
-    const factor = gold ? CHIPS.gold : CHIPS.pink;
-
-    return pooled(looks(mesh({ geo: factor.low.geo, material: factor.low.mat }), factor.low, factor.high));
-}
+export const newChip = (gold = false) => pooled(mesh({ geo: FOOD.pinkChip.geo, material: gold ? FOOD.goldChip.mat : FOOD.pinkChip.mat }));
 
 export const kindOf = (model: Object3D) => cargoOf(model).kind;
 
@@ -270,49 +60,16 @@ export function newBox({ value, premium }: { value: number; premium: boolean })
     return pooled(labelCargo(shown(premium ? FOOD.goldBox : FOOD.box), { kind: 'box', value }));
 }
 
-const bowlGeo = new CylinderGeometry(0.17, 0.11, 0.1, 14);
-const stewGeo = new CylinderGeometry(0.155, 0.155, 0.01, 14);
-const bitGeo  = new BoxGeometry(0.05, 0.03, 0.05);
-const capGeo  = new CylinderGeometry(0.03, 0.075, 0.05, 9);
-
-export function newBowl({ mush = false }: { mush?: boolean } = {})
-{
-    const mesh2 = mesh({ geo: bowlGeo, material: 0xA8322D, x: 0, y: 0, z: 0, cast: true });
-    // (the stew a little over the bowl's top, not level with it: two faces at one height flicker)
-    mesh2.add(mesh({ geo: stewGeo, material: mush ? 0xA8743E : 0xC98A3E, x: 0, y: 0.056, z: 0 }));
-
-    for (const [x, z, color] of [[-0.05, 0.03, 0x6FAF4F], [0.06, -0.02, 0xF4F1EA], [0.0, -0.07, 0xE59A6B]] as const)
-    {
-        mesh2.add(mesh({ geo: bitGeo, material: color, x, y: 0.068, z }));
-    }
-
-    if (mush)
-    {
-        mesh2.add(mesh({ geo: capGeo, material: 0x7A5236, x: 0.04, y: 0.075, z: 0.06 }));
-    }
-
-    return pooled(labelCargo(mesh2, { kind: 'bowl', mush }));
-}
-
-const stemGeo   = new CylinderGeometry(0.035, 0.04, 0.08, 7);
-const bigCapGeo = new CylinderGeometry(0.04, 0.13, 0.07, 10);
+export const newBowl = ({ mush = false }: { mush?: boolean } = {}) => pooled(labelCargo(shown(mush ? FOOD.mushBowl : FOOD.fishBowl), { kind: 'bowl', mush }));
 
 export const newReadyRice = () => pooled(labelCargo(shown(FOOD.riceBall), { kind: 'rrice' }));
 
 export function newCuredFish()
 {
-    const mesh2 = looks(mesh({ geo: cured.geo, material: cured.mat, x: 0, y: 0, z: 0, cast: true }), cured, { geo: ROUND.cured, mat: cured.mat });
-
-    return pooled(labelCargo(mesh2, { kind: 'cfish' }));
+    return pooled(labelCargo(looks(shown(FOOD.cured), FOOD.plainCured, FOOD.cured), { kind: 'cfish' }));
 }
 
-export function newMushroom()
-{
-    const mesh2 = mesh({ geo: stemGeo, material: 0xEDE2CC, x: 0, y: 0, z: 0, cast: true });
-    mesh2.add(mesh({ geo: bigCapGeo, material: 0x8C6542, x: 0, y: 0.06, z: 0 }));
-
-    return pooled(labelCargo(mesh2, { kind: 'mush' }));
-}
+export const newMushroom = () => pooled(labelCargo(shown(FOOD.mushroom), { kind: 'mush' }));
 
 export function newBill(value2: number)
 {

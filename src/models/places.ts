@@ -90,6 +90,25 @@ export function plainerOnLow(high: Object3D, low: Object3D)
     return new Group().add(plain, fine);
 }
 
+// Still things in many materials, with their shadows drawn in one go.
+export function castAsOne(whole: Object3D)
+{
+    const casting = (whole.children as Mesh[]).filter(mesh => mesh.castShadow);
+    throwShadowOf(casting, casting);
+
+    return whole;
+}
+
+export function castNone(whole: Object3D)
+{
+    for (const mesh of meshesOf(whole))
+    {
+        mesh.castShadow = false;
+    }
+
+    return whole;
+}
+
 function throwShadowOf(plain: Mesh[], [first, ...rest]: Mesh[])
 {
     if (!first)

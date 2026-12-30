@@ -2,7 +2,6 @@ import { BELLY_BOMB, FALLS } from '../src/ecs/finishTimes';
 import { Vector3 } from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Kind } from '../src/creatures';
-import { LOOKS } from '../src/creatures';
 import {
     AFTER_MIN, aftermath, at, beltPoints, type Ctx, drive, EPIC_PAY, FINISHER_PAY, type FinishMove, type Frame, type Fx, hipsAt,
     makeRing, PAY, SIZE,
@@ -17,9 +16,8 @@ const DT           = 1 / 60;
 
 const PUSHED = DOHYO.r - 0.6;
 
-const INTO                       = 0.6;
-const OVERLAP: string[]          = [];
-const BOSS: Record<Kind, number> = { octopus: 0, crab: 1, catfish: 2, shark: 3, puffer: 4 };
+const INTO              = 0.6;
+const OVERLAP: string[] = [];
 
 type Who = Kind | 'partner' | 'local';
 type Case = { move: string; w: 0 | 1; tight: boolean; len: number; slam?: number };
@@ -33,22 +31,17 @@ const CASES: Case[] = [
 
 function pair(who: Who, puffed: number)
 {
-    const champ = new RikishiModel(0xE0552F);
-    const rival = new RikishiModel(0x2C3A6B);
-    champ.setWeight(170);
+    const champ = new RikishiModel(0xE0552F, 170);
+    const rival = new RikishiModel(0x2C3A6B, 145);
 
     if (who === 'partner')
     {
-        rival.dress(0x6B4A2C);
-        rival.setWeight(140);
+        rival.dress(0x6B4A2C, 140);
     }
-    else if (who === 'local')
+    else if (who !== 'local')
     {
-        rival.setWeight(145);
-    }
-    else
-    {
-        rival.dressAs(LOOKS[who], who === 'puffer' ? 200 : 160 + BOSS[who] * 8);
+        // (at his real 200 kg some of the shark's holds are up to 0.16 m off the belt)
+        rival.dressAs(who, who === 'shark' ? 184 : undefined);
     }
 
     for (const rikishiModel of [champ, rival])

@@ -6,8 +6,9 @@ import { copyGeo, scene, sun } from './render';
 import { eachDrawing } from './levelCull';
 import type { XZ } from './util';
 import { cellar, parts, toBuild } from './cellarFloor';
-import { barFrame, moving } from './cellarGate';
-import { bowlTable, gongDisc, potMesh } from './cellarHearth';
+import { barFrame, moving } from './soupBar';
+import { bowlTable, potMesh } from './cellarHearth';
+import { gongDisc } from './gong/model';
 import { bakeStill, boss, lights, plain, tankFish } from './cellarOffice';
 
 export function showCellar()

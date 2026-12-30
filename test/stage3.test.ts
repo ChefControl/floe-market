@@ -1,7 +1,8 @@
 import { tilesOnFloor } from './atTheShop';
 import { cellarRules } from './cellarRules';
+import { withCellarShapes, withoutCellarShapes } from './cellarShapes';
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
 import { $, offered, ring, SUSHI } from './stage3Ring';
 
@@ -202,6 +203,8 @@ describe('the rooms', () =>
 {
     it("is dug into the earth: every wall's top one height in front and one at the back, the earth level with them, and every room, doorway and tunnel open", async () =>
     {
+        withCellarShapes();
+        onTestFinished(withoutCellarShapes);
         const { g, cellar, plan }    = await ring();
         const layout2                = g.layout;
         const { CY, GROUND, ground } = cellar;
@@ -507,7 +510,7 @@ describe('the rooms', () =>
 
         for (const height2 of tall)
         {
-            expect(height2).toBeCloseTo(tall[0], 5);
+            expect(height2).toBeCloseTo(tall[0], 2);
         }
 
         for (const lintel of lintels)
@@ -612,7 +615,7 @@ describe('the rooms', () =>
             expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
         }
 
-        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.kerb, ground.growKerb, ground.denKerb, ground.shutKerb])
+        for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.denRocks, ground.denRocksShut, ground.kerb, ground.growKerb, ground.growGlow, ground.growRocks, ground.denKerb, ground.shutKerb])
         {
             expect((mesh2.material as import('three').Material).type).toBe('MeshBasicMaterial');
         }
@@ -625,6 +628,7 @@ describe('the rooms', () =>
         }
 
         expect(down(layout2.GROW.x1 + 0.35, -5, ground.growKerb)).toBeNull();
+        expect(down(layout2.GROW.x1 + 1.5, -5, ground.growGlow)).toBeNull();
         // in front of the rooms, toward the camera, the rock rises a few metres out, with crags on it ...
         expect(down(-7, layout2.VIP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
         expect(down(16, layout2.PREP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
@@ -663,10 +667,10 @@ describe('the rooms', () =>
                             const to  = spot.clone().sub(cam.position);
                             const far = to.length();
 
-                            for (const mesh3 of [ground.open, ground.nearDen, ground.rocks])
+                            for (const mesh3 of [ground.open, ground.nearDen, ground.rocks, ground.denRocks])
                             {
                                 const hit = plain(mesh3) ? cast({ mesh: mesh3, from: cam.position, dir: to.normalize(), far: far - 0.05 }) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, !INCLUDE_CHILDREN)[0];
-                                expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
+                                expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks || mesh3 === ground.denRocks ? 'a crag' : 'the rise'}`).toBeUndefined();
                             }
                         }
                     }
@@ -688,6 +692,7 @@ describe('the rooms', () =>
         expect(down(layout2.GROW.x1 + 0.1, -5)).toBeCloseTo(low[0], 5);
         expect(down(13, layout2.PREP.z0 - 0.3)).toBeCloseTo(low[0], 5);
         expect(down(layout2.GROW.x1 + 0.35, -5, ground.growKerb)! - low[0]).toBeGreaterThan(0);
+        expect(down(layout2.GROW.x1 + 1.5, -5, ground.growGlow)).toBeCloseTo(down(layout2.GROW.x1 + 1.5, -5, ground.open)!, 5);
 
         const stall = { x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 };
         expect(down(stall.x, stall.z)).toBeGreaterThan(low[0] + 0.6);

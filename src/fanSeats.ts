@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, Matrix4, Quaternion, Sprite, SpriteMaterial, Vector3 } from 'three';
+import { CanvasTexture, Color, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CY, placeBuilt, places, RING } from './cellar';
 import { BAR_PAD, BAR_SPOTS, FLOOR, fromBar, GONG_PAD, TUNNELS, WATCH } from './ecs/cellarPlan';
 import { PARKAS } from './characters';
@@ -7,8 +7,10 @@ import { ARENA } from './layout';
 import { scene } from './render';
 import { CHAMP } from './rikishi';
 import { LEAST_WORDS } from './speech';
+import { Expression, type Feeling } from './moods';
 import type { XZ } from './util';
-import { BOSS_COLOR, CLEAR, CROWD, LINE_FOR_RND_THRESHOLD, LOOKS, MAX_FANS, OURS, ROUTE_FAN2_Y_THRESHOLD, ROUTE_STEP_COUNT, SEAT_GAP, STEP_STEP_COUNT, inArena, inBox, navMap, spots, venueKey, wayAround } from './fanPaths';
+import { BOSS_COLOR, CLEAR, CROWD, LINE_FOR_RND_THRESHOLD, MAX_FANS, OURS, ROUTE_FAN2_Y_THRESHOLD, ROUTE_STEP_COUNT, SEAT_GAP, STEP_STEP_COUNT, inArena, inBox, navMap, spots, venueKey, wayAround } from './fanPaths';
+import { LOOKS } from './swarm/kinds';
 import type { Speech } from './swarm';
 
 interface Seat { x: number; z: number; y: number; face: number; from: XZ }
@@ -116,6 +118,7 @@ export interface Fan {
     via: XZ | null; due: number;
 
     look: number; step: number; sit: number;
+    face: Expression;
 }
 export const fans    = new Map<number, Fan>();
 const PALETTE        = PARKAS.map(color2 => new Color(color2));
@@ -251,7 +254,7 @@ export function sync()
                 fan3 = {
                     ...from(factor2), y:      0, way:    [], seat:   null, spot:   tunnelOf(factor2).deep, routed: true, out:    false, c:      width2.c, t:      0, key:    factor2, via:    null, due:    -1,
                     speed:  0.8 + hash(factor2, 3) * 0.45, beat:   6 + hash(factor2, 4) * 5, ph:     hash(factor2, 5) * 6.28, react:  hash(factor2, 6) * 0.6,
-                    look:   Math.floor(hash(factor2, 9) * LOOKS), step:   0, sit:    0,
+                    look:   Math.floor(hash(factor2, 9) * LOOKS), step:   0, sit:    0, face:   new Expression(),
                 };
                 fans.set(factor2, fan3);
                 go({ fan2: fan3, seat: width2.seat, spot: width2.spot, delay: right ? (Math.abs(factor2) % 60) * 0.03 + hash(factor2, 7) * 0.4 : hash(factor2, 7) * 0.3 });
@@ -407,13 +410,7 @@ export function route(fan2: Fan)
 }
 
 // ---------- every frame ----------
-export const m4       = new Matrix4();
-export const limb     = new Matrix4();
-export const out      = new Matrix4();
-export const rotation = new Quaternion();
-export const pos      = new Vector3();
-export const scl      = new Vector3();
-export const up       = new Vector3(0, 1, 0);
+
 // Ways worked out a frame at most, so a boss's whole crowd setting off at once doesn't stall one.
 export const ROUTES_A_FRAME = 200;
 export const SIT_LEGS       = -1.45;
@@ -437,6 +434,26 @@ export const LINES: Record<string, string[]> = {
     lost:    ['Rigged!', 'Ugh, my money...', 'Next time...'],
     leaving: ['No chanko, no show', "I'm off", 'Waste of a night'],
 };
+
+export function feelingOf({ c: colour, out, seat, via }: Fan): Feeling
+{
+    const { bout, stall } = currentFight();
+    const mine            = colour === OURS;
+
+    switch (bout.phase)
+    {
+        case 'prep':
+            if (seat && !via && mine)
+            {
+                return 'served';
+            }
+
+            return stall.length ? 'waiting' : 'hungry';
+        case 'sit': return out ? 'letDown' : 'waiting';
+        case 'fight': return 'cheering';
+        case 'pay': return mine === bout.win ? 'won' : 'lost';
+    }
+}
 
 export function lineFor(fan2: Fan): string
 {

@@ -1,11 +1,14 @@
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
+import { Group, type Mesh, type Object3D, type Vector3 } from 'three';
 import { cellar, CY, LIFT_LOOP, POT_TOP, potMesh, potStew } from './cellar';
 import { BAR, BAR_PLACES, BINS, CHUTE, COUNTER, HEARTH, type Ing, LEDGE, POT, STORES } from './ecs/cellarPlan';
 import { COUNTER_CAP, currentFight, inPot, POT_CAP, STALL_CAP } from './fight';
 import { fly } from './holder';
 import { newBowl, newRice, newFillet } from './items';
+import { apart, dice } from './kit';
+import { liftPan } from './kitchenBar/liftTrays';
+import { tallyTag } from './kitchenBar/tallyTag';
 import { hopperAt, lineParts, lineShows, lineToStall, updLine } from './bowlLine';
-import { ctx2d, FONT, G, mesh } from './render';
+import { G, mesh } from './render';
 import { fanAt, heading, turnedAt } from './swarm';
 import { V } from './util';
 import { DRAW_POT_STEW_K_THRESHOLD, HOT_THRESHOLD_LIMIT, MAKE, TRAY, TRAY_TOP, TRAY_Z, add, dimOne, smoke } from './kitchenSlots';
@@ -347,52 +350,18 @@ export const potFill = potMesh.getObjectByName('potFill')!;
 export const POT_LOW = HEARTH.h + 0.115;
 let stewK            = 0;
 const STEW_FALL      = 0.3;
-// The tally tag hung on the pot's front, saying how many bowls are in it (unlit, so the fire can't wash it out).
-const tallyCv = document.createElement('canvas');
-tallyCv.width = 192;
-tallyCv.height = 96;
-const tallyTex     = new CanvasTexture(tallyCv);
-export const tally = add(potMesh, new Mesh(new PlaneGeometry(0.62, 0.31), new MeshBasicMaterial({ map: tallyTex, transparent: true })));
-tally.position.set(0, HEARTH.h + 0.48, 0.93);
-tally.rotation.x = -0.25;
-tally.name = 'potTally';
-const cord = add(potMesh, mesh({ geo: G.box, material: 0x3E3E44, x: 0, y: HEARTH.h + 0.67, z: 0.89 }));
-cord.scale.set(0.02, 0.1, 0.02);
-cord.name = 'potCord';
-let tallyN = -1;
+const { tag, write } = tallyTag();
+export const tally   = add(potMesh, tag);
+let tallyN           = -1;
 
 function drawTally(count: number)
 {
-    tally.visible = cord.visible = count > 0;
+    tally.visible = count > 0;
 
-    if (count === tallyN)
-    {
-        return;
-    }
-
-    drawFillStyle();
-
-    function drawFillStyle()
+    if (count !== tallyN)
     {
         tallyN = count;
-        const context = ctx2d(tallyCv);
-        context.clearRect(0, 0, 192, 96);
-        context.fillStyle = '#3A2616';
-        context.beginPath();
-        context.roundRect(4, 4, 184, 88, 16);
-        context.fill();
-        context.fillStyle = '#5C3C22';
-        context.beginPath();
-        context.roundRect(10, 10, 172, 76, 12);
-        context.fill();
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = '800 46px ' + FONT;
-        context.fillText('🍲', 58, 50);
-        context.fillStyle = '#FFF4DF';
-        context.font = '900 50px ' + FONT;
-        context.fillText(String(count), 128, 52);
-        tallyTex.needsUpdate = true;
+        write(count);
     }
 }
 
@@ -460,14 +429,13 @@ export function loopAt(scale2: number)
 
 export const MAKE_RAW = { rice: newRice, fish: newFillet };
 
+const trayDice = dice(0x72A1);
+
 export const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({ length: TRAYS }, (_, i) =>
 {
     const group2 = add(cellar, new Group());
-    // (a plank tray with a lip at the back, pivoting on its front edge, the hall's side)
-    const pan = add(group2, new Group());
-    add(pan, mesh({ geo: G.box, material: 0xD9B98A, x: 0.2, y: 0, z: 0, cast: true })).scale.set(0.4, 0.05, 0.62);
-    add(pan, mesh({ geo: G.box, material: 0xB8955A, x: 0.39, y: 0.04, z: 0, cast: false })).scale.set(0.03, 0.06, 0.62);
-    const load = add(pan, MAKE_RAW[factor3]());
+    const pan    = add(group2, apart(liftPan, trayDice));
+    const load   = add(pan, MAKE_RAW[factor3]());
     load.position.set(0.2, 0.03, 0);
 
     return { k: factor3, g: group2, pan, s: (i * LOOP) / TRAYS, load, dropped: false };
@@ -477,7 +445,7 @@ export const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({
 for (const factor3 of ['rice', 'fish'] as const)
 {
     // (on the tray, two side by side and two on them, lengthways along the wall, clear of the store's trough)
-    const tray: [number, number, number, number][] = [[-0.02, 0.6, -0.15, 0.15], [-0.02, 0.6, 0.15, -0.1], [-0.04, 0.66, -0.08, 0.3], [-0.04, 0.66, 0.1, -0.25]];
+    const tray: [number, number, number, number][] = [[-0.02, 0.6, -0.12, 0.15], [-0.02, 0.6, 0.12, -0.1], [-0.04, 0.66, -0.08, 0.3], [-0.04, 0.66, 0.1, -0.25]];
     // (in the store: the rice's sacks heaped in the tub, over its brim; the fish laid on the crate's ice, side by side)
     const store: [number, number, number, number][] = factor3 === 'rice'
         ? [[-0.12, 0.75, -0.08, 0.4], [0.13, 0.75, -0.05, 1.5], [-0.05, 0.75, 0.14, 2.6], [-0.03, 0.79, 0.02, 3.7]]

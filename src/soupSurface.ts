@@ -28,7 +28,6 @@ export const UPD_STEW_THRESHOLD_LIMIT     = 3;
 export const UPD_STEW_END2_RISE_THRESHOLD = 0.05;
 export const UPD_STEW_AGE_THRESHOLD       = 0.55;
 export const UPD_STEW_LV_THRESHOLD        = 0.85;
-export const BUILD_STEP_COUNT             = 6;
 export const BUILD_PATCH_COUNT            = 6;
 export const TAP_COLOR2_SCORE_THRESHOLD   = 0.5;
 export const UPDATE_LV_THRESHOLD          = 0.05;
@@ -142,11 +141,11 @@ export const end2 = {
 
     was: new Color(DASHI), now: new Color(DASHI), dye: null as { x: number; z: number; t: number } | null,
 };
-export const waves: { x: number; z: number; t: number; a: number }[]                                                              = [];
-export const bits: { o: Object3D; a: number; r: number; t: number; tip: number; up: boolean; gloop: boolean; placed?: boolean }[] = [];
-const tint                                                                                                                        = new Color();
-export const shadeC                                                                                                               = new Color();
-export const cream                                                                                                                = new Color(CREAM);
+export const waves: { x: number; z: number; t: number; a: number }[]                                                                             = [];
+export const bits: { o: Object3D; a: number; r: number; t: number; tip: number; up: boolean; gloop: boolean; sinks: number; placed?: boolean }[] = [];
+const tint                                                                                                                                       = new Color();
+export const shadeC                                                                                                                              = new Color();
+export const cream                                                                                                                               = new Color(CREAM);
 
 export function seasoned(levels: number[], out = new Color())
 {

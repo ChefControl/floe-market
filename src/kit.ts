@@ -13,7 +13,6 @@ const RBOX_THRESHOLD                               = 0.5;
 const POLY_PTS_LENGTH                              = 4;
 const XYZ_THRESHOLD_VALUE                          = 3;
 const INDEX_VERTS_LIMIT                            = 65535;
-const COMPACT_COLOR2_ITEM_SIZE_VALUE               = 3;
 const PLAINER_SHAPE_RECORD_WIDTH_SEGMENTS_LIMIT    = 5;
 const PLAINER_SHAPE_RECORD_RADIAL_SEGMENTS_LIMIT   = 6;
 const PLAINER_SHAPE_RECORD_SEGMENTS_LIMIT          = 6;
@@ -369,31 +368,6 @@ export function pack(pieces: Piece[])
 }
 
 pack.count = (pieces: Piece[]) => pieces.reduce((total, piece) => total + (piece.geo.index?.count ?? piece.geo.attributes.position.count), 0);
-
-export function compact(geometry2: BufferGeometry)
-{
-    const normal2 = geometry2.attributes.normal;
-    const color2  = geometry2.attributes.color;
-
-    if (!normal2 || !color2 || color2.itemSize !== COMPACT_COLOR2_ITEM_SIZE_VALUE || !(normal2.array instanceof Float32Array) || !(color2.array instanceof Float32Array))
-    {
-        return;
-    }
-
-    const ns  = normal2.array;
-    const cs  = color2.array;
-    const nor = new Int8Array(ns.length);
-    const col = new Uint8Array(cs.length);
-
-    for (let i = 0; i < ns.length; i++)
-    {
-        nor[i] = Math.round(ns[i] * 127);
-        col[i] = Math.round(cs[i] * 255);
-    }
-
-    geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
-    geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
-}
 
 const SPECK   = 0.07;
 const plainer = new WeakMap<BufferGeometry, BufferGeometry | null>();

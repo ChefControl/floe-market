@@ -284,7 +284,7 @@ export const showState = () => (cooking.show && {
 
     aim: { dots: soupSurfaceState.set!.dots.filter(mesh2 => mesh2.visible).length, red: soupSurfaceState.set!.dots.filter(mesh2 => mesh2.visible && mesh2.material !== mesh2.userData.in).length },
 
-    stew: { colour: end2.now.getHex(), was: end2.was.getHex(), in: bits.map(bit => bit.o.position.y - STEW_Y), rise: end2.rise },
+    stew: { colour: end2.now.getHex(), was: end2.was.getHex(), in: bits.map(bit => bit.o.position.y + bit.sinks - STEW_Y), rise: end2.rise },
 });
 export const stewParts = () => (soupSurfaceState.set ? { top: soupSurfaceState.set.broth, foamFrom: soupSurfaceState.topCut!.foamFrom, bubbles: soupSurfaceState.set.bubbles, fat: soupSurfaceState.set.fat, rings: drawn.rings, streaks: drawn.streaks! } : null);
 export { BONUS_TIERS } from './fight';

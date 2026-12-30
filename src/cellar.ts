@@ -4,7 +4,7 @@ import { K, quietly, shadowsOf } from './kit';
 import { G, mat } from './render';
 import './cellarFloor';
 
-export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, VAULT, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
+export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
 export { WALL } from './cellarWalls';
 export { GROUND, ground } from './cellarGround';
 import './cellarRock';
@@ -12,14 +12,16 @@ import './cellarStand';
 
 export { PIT_STEPS, type Place, places } from './cellarStand';
 import './cellarGate';
+import './soupBar';
 
-export { placeBuilt, barFrame, drawBarFlap } from './cellarGate';
-export { gongDisc, gongMaterial, potStew, potMesh, bowlTable } from './cellarHearth';
+export { placeBuilt } from './cellarGate';
+export { barFrame, drawBarFlap } from './soupBar';
+import './chipPiles/cashier';
+
+export { gongDisc, gongMaterial } from './gong/model';
+export { potStew, potMesh, bowlTable } from './cellarHearth';
 import './cellarMachines';
-import './shopBench';
 import './cellarShop';
-import './clubDanceFloor';
-import './clubBooths';
 import './cellarClub';
 import './cellarOffice';
 import { simulation } from './simulation';
@@ -31,7 +33,7 @@ const NO_MACHINES: Machines = { rice: 0, fish: 0, mush: 0 };
 
 export const cellarBoxes = ({ machines = NO_MACHINES, player = false }: { machines?: Machines; player?: boolean } = {}) => boxesBelow(simulation, { machines, isPlayer: player });
 
-const BUILT_WITH  = { luck: 15536, scenery: 364 };
+const BUILT_WITH  = { luck: 15800, scenery: 364 };
 const ITS_COLOURS = [
     0x2A201A, 0x4A3A30, 0x5B3424, 0x4E4A46, 0x8A5A3B, 0x3A1418, 0x3E2418, 0x4E2E1E, 0x2A1810, 0xC9A23A, 0xF4F1EA,
     0x1B1A1E, 0xB8862E, 0x3A3530, 0x5E574E, 0x2E2E33, 0x8A8F96, 0x9AA4AC, 0x1B2430, 0x2A1A12, 0x15181D, 0x9C6644,

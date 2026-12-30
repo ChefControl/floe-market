@@ -12,6 +12,7 @@ import { initHint, updHint } from './hint';
 import { inputVec } from './input';
 import { hideAbove } from './levelCull';
 import { level } from './layout';
+import { whenPacked } from './models/compact';
 import { shadeYacht } from './yachtShade';
 import { showCam, showShake } from './chanko';
 import { drawOffer, offerCam } from './offer';
@@ -307,4 +308,4 @@ function frame(now: number)
 
 // The loading screen (index.html), until the first frame is drawn.
 let loading = document.getElementById('loading');
-requestAnimationFrame(frame);
+whenPacked(() => requestAnimationFrame(frame));

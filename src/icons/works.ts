@@ -4,6 +4,7 @@ import {
 } from './kit';
 
 const PATH_STEP_COUNT = 4;
+const LADDER_RUNGS    = [-27, -9, 9, 27];
 
 const SHINE = 'rgba(255,255,255,.4)';
 
@@ -394,8 +395,35 @@ function stopwatch(context: Ctx)
     flat(context, SHINE, () => oval({ context, x: -24, y: -12, rx: 4, ry: 9, rot: 0.7 }));
 }
 
+// 🪜 The way back up to the dock.
+function ladder(context: Ctx)
+{
+    for (const rung of LADDER_RUNGS)
+    {
+        bar({ context, color: BAMBOO, width: 8, path:  () =>
+        {
+            context.moveTo(-18, rung);
+            context.lineTo(18, rung);
+        } });
+    }
+
+    for (const side of [-1, 1])
+    {
+        bar({ context, color: WOOD, width: 11, path:  () =>
+        {
+            context.moveTo(side * 25, 40);
+            context.lineTo(side * 19, -40);
+        } });
+        line({ context, color: SHINE, width: 3, path:  () =>
+        {
+            context.moveTo(side * 24 - 2, 26);
+            context.lineTo(side * 20 - 2, -30);
+        } });
+    }
+}
+
 export const WORKS: Record<string, Drawing> = {
     '⏩': fit({ draw: fastForward, factor: 0.92 }), '♨': fit({ draw: steamer, factor: 0.92, dx: 0, dy: 3 }), '🏚': fit({ draw: smokehouse, factor: 0.92, dx: -2, dy: 3 }), '🛢': fit({ draw: barrel, factor: 0.94, dx: 0, dy: 2 }),
     '🛝': slide, '🍽': fit({ draw: place, factor: 0.9 }), '🔨': hammer, '🛠': tools, '🏷': tag, '📣': megaphone, '🗞': paper,
-    '⏱': fit({ draw: stopwatch, factor: 0.94, dx: 0, dy: 1 }),
+    '⏱': fit({ draw: stopwatch, factor: 0.94, dx: 0, dy: 1 }), '🪜': ladder,
 };

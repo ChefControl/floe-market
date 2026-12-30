@@ -71,10 +71,12 @@ The dock and what's on it, the people, the street with her house and the village
 - `standing(name, spots)` (`src/models/places.ts`) puts down any number that never move, as one mesh for each material, with their snow apart so it can melt. `still(models)` does the same for models you've changed or placed yourself. `showing(name, screen)` puts the game's live picture on a model's screen. For a part that moves, take it with `pieceOf` or `partOf`.
 - `copyIn(name, paint)` is a copy in another paint job. Copies in the same paint share their materials, so `joined` can make them one mesh.
 - `plainerOnLow(high, low)` is for a model with a plainer version in it: Low and Potato draw that one, and the shadow comes from it on every setting. `many(name, part, count)` is one instanced mesh, for copies that move or shrink by themselves. It has a material of its own, as anything instanced should.
+- Every model's picture is packed to BC7 as it loads (`src/models/compact.ts`), which takes a quarter of the graphics memory. A helper thread hands it to the graphics card, and the first frame waits for the last one. After that it can't be copied from any more, so a model whose picture goes into `inOnePicture` is named under `joined` in its list, not under `models`. Where the card can't read BC7, the pictures stay as they are.
+- `inOnePicture(whole)` (`src/models/onePicture.ts`) puts the pictures of many different still models on one, so a whole room is drawn in one go for each finish (the Undertow's furniture, `src/cellarClub/`). It's a second copy of those pictures in memory, so keep it for a room full of things.
 - `followSeasons(material, name)` (`src/models/paint.ts`) fades a painted model from one season's picture to the next. It changes the material itself, so everything sharing it fades too: clone it first if that's not what you want, and before setting `vertexColors`. `seeThrough(model, fading)` gives a copy see-through materials of its own, for walls and roofs that fade.
 - Ground the game lays by itself takes its paint from a model or a picture: `groundPaint(swatch)` (`src/ground/paint.ts`) for snow and grass, laid by where it lies in the world so pieces meet without a step (more under "Snow and grass" below), and `paintOf` and `surface` (`src/ground/roadPieces.ts`) for the road.
 - Pines come from `pineAt` (`src/woods/pines.ts`), so they all share one material and turn with the season together. Strings of bulbs come from `bulbsAt` (`src/bulbString.ts`).
-- Words are never part of a model. The game writes them on top (`src/dock/signs.ts`, `src/casino/ship.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part.
+- Words are never part of a model. The game writes them on top (`src/dock/signs.ts`, `src/casino/ship.ts`), and `inFrontOf(part, words)` hangs them just in front of a flat part. `written(part, picture, cells)` (`src/models/words.ts`) puts them on the flat part itself, one word or several from the same picture.
 - Copies of the code without the models, and all the tests, draw nothing where they'd be. `test/madeUpModels.ts` makes stand-ins for what does need testing.
 
 ### Luck
@@ -205,15 +207,12 @@ The DOM interface (the HUD, menus, toasts) isn't drawn in three.js and isn't par
 
 ## Stage 3 (the cellar)
 
-Stage 3 was built after the rework, at High's detail, so there **High is the cellar as it was drawn** and Low is a cut-down copy of it for weaker computers: the same place, the same layout, for less. (The rule above, "Low is the old version", doesn't apply down there; the owner decided this on 2026-10-19.) The one exception is the Undertow's figures (family.ts's `Hood`, and the wrestlers and referee): their old look is Low's, and High is finer.
+Nearly everything down there is a Blender model, the same on every setting. Low doesn't draw other shapes, it leaves things out (below). The wrestlers, the bosses, the referee, the Undertow's hosts, regulars and band, and Mama Moray are one mesh for each material, moved by the bones the poses turn (`src/models/jointed.ts`; for the club's people through `src/family/wear.ts`).
 
 What Low leaves out down there:
 
 - **Lamps:** four stand-in lamps (two on Potato; cellar.ts `standIns`) take the colour, strength, reach and place of the four that light where the camera looks most, fading as they swap; High has all fourteen (`lights`). Every light is worked out for every pixel of everything drawn, so this is most of Low's saving on the graphics chip.
-- **Small shadows:** anything under half a metre, or rod-thin, casts none (cellar.ts `sweepShadows`); the fans cast none (swarm.ts); the figures cast only their bigger pieces (family.ts `castAs`); people drawn as one cast from their body's pieces only, not their arms' and legs' (`limbShadows`, set by the same sweep).
-- **The figures** are a notch plainer: their balls have fewer sides (family.ts `shapeFor`), and High's finer pieces (`fine`, `finePiece`) aren't drawn.
-
-On every setting, the figures' merged meshes (family.ts `flatten`, used for the Undertow, the casino's tables and band, the wrestlers) keep each corner once, by index, with their normals and colours in a byte a channel (kit.ts `compact`), as the kit's baked meshes do. Merged as plain floats with every corner of every triangle, the cellar's figures took 54 MB while hidden upstairs; now 12 MB. `flatten` copies each shape with `new BufferGeometry().copy(geo)`, one new geometry as `toNonIndexed` made, so the luck is what it was. On Potato, the figures' High copies give up their shapes too.
+- **Small shadows:** anything under half a metre, or rod-thin, casts none (cellar.ts `sweepShadows`); the fans cast none (swarm.ts); people drawn as one cast from their body's pieces only, not their arms' and legs' (`limbShadows`, set by the same sweep).
 - **The hatch's smoke:** half the puffs (hatchFx.ts).
 
 On both settings, while the player's down there (levelCull.ts):
@@ -222,7 +221,12 @@ On both settings, while the player's down there (levelCull.ts):
 - **The Undertow's figures cast their shadows only while they, or their shadow, could be on screen** (`castsWhenSeen`).
 - **`eachDrawing(f)`** runs `f` each time the cellar's drawn, whatever the game's doing (a scene, a menu): Low's lamps are set there.
 
-The fans cast their shadow from a copy of themselves snapped to a 4 cm grid (swarm.ts `withShadow`), and what isn't merged is looked at one frame in eight (batch.ts `TURNS`). The fans draw with their own copies of `peoplePaint` (fanPaths.ts `fanPaint`), one for the shirts coloured each and one for the rest: three.js keys a material's shader on whether what it draws is instanced or coloured each, so an instanced mesh sharing a material with plain meshes has the shader looked up again at every switch (50 times a frame in the cellar, when they shared one with the plain meshes). Give anything instanced a material of its own.
+The crowds down there are each a handful of drawings. What isn't merged is looked at one frame in eight (batch.ts `TURNS`).
+
+- **The fans** (src/swarm/) are twelve kinds (`kinds.ts`), half people and half sea creatures, each one instanced mesh with everything that kind wears. A corner's `hinge` says which arm or leg it's on, a fan's `limbs` how far each of the four is swung, and the graphics chip turns them, in the shadow's material as well (`paint.ts`). A corner's alpha says whether it's in the fan's own colour. Set `pose` and call `drawFan`: what hasn't changed isn't sent.
+- **The club's guests** (src/crowd/) are pieces of models hung on the bones of a `Hood` each, all of them in one `SkinnedMesh` for each material (`together.ts`). Not a `BatchedMesh`: that looks like one drawing, but the graphics chip still gets one for every piece.
+- **A copy in its own colour glows in that colour** with `tintGlow` (src/models/glow.ts). Otherwise a finish's own glow makes it pale.
+- **Give anything instanced a material of its own:** three.js keys a material's shader on whether what it draws is instanced or coloured each, so one shared with plain meshes has the shader looked up again at every switch.
 
 ### One level at a time
 

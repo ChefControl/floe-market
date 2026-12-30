@@ -1,5 +1,6 @@
 import { type BufferGeometry, type Color, Group, type Material, MeshPhongMaterial, type Object3D } from 'three';
 import { copyOf, type Finished, isMissing, meshesOf, partOf } from '../models';
+import { sharpened } from './spikes';
 
 const MODEL = 'mrFugu';
 
@@ -25,7 +26,7 @@ export function figureOf(lens: Material)
         head,
         hat:    hung('hat', whole),
         arms:   [hung('armLeft', whole), hung('armRight', whole)],
-        spines: hung('spines', head),
+        spikes: sharpened(hung('spines', head), MODEL),
         fins:   [hung('finLeft', head), hung('finRight', head)],
         lips:   hung('lips', head),
         gape:   hung('gape', head),

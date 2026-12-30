@@ -1,15 +1,22 @@
-import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D } from 'three';
 import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, DEN, GROW, LIFT_ROOM, LOANS, OFFICE_ROOM, ROOMS, VIP } from './layout';
 import { OFF } from './render';
 import { CELLAR_DISTANCE_THRESHOLD, CELLAR_DISTANCE_THRESHOLD_2, CELLAR_HEIGHT_THRESHOLD, CELLAR_RADIUS_THRESHOLD, CELLAR_RADIUS_THRESHOLD_2, CELLAR_THRESHOLD, CELLAR_TIME_THRESHOLD, CLEAR_THRESHOLD, CY, add, cellar, later, parts } from './cellarFloor';
-import { GROUND, bake, dirt, dug, ground, type Box, within } from './cellarGround';
+import { GROUND, bake, dug, ground, type Box, within } from './cellarGround';
+import { boulder, crag } from './cellarRock/crags';
+import { kerbStone } from './cellarRock/kerb';
+import { shining } from './cellarRock/shining';
+import { type Stone, stonesOf } from './cellarRock/stones';
+import { pictureOf } from './models';
+
+const DIRT_METRES = 6;
+const STONE_LIGHT = 1.3;
 
 later(() =>
 {
 
-    const EARTH = new MeshBasicMaterial({ map: dirt().tex, vertexColors: true, side: DoubleSide });
+    const EARTH = new MeshBasicMaterial({ map: pictureOf('dirt'), vertexColors: true, side: DoubleSide });
     const rooms = [...Object.values(ROOMS), LIFT_ROOM, CLUB_WAY];
     const holes = rooms.map(dug);
     const grow  = holes[rooms.indexOf(GROW)];
@@ -221,19 +228,19 @@ later(() =>
             const lift = ({ x, z, height, inGrow = false }: { x: number; z: number; height: number; inGrow?: boolean }) =>
                 height === GROUND.cut ? height + (inGrow ? roughHidden(x, z) : rough(x, z)) * (lumps(x, z) - 0.32) * 1.1 + (inGrow ? 0 : rise(x, z)) : height;
 
-            const DARK    = 4;
-            const fromLit = (x: number, z: number, found: boolean) => nearest(found ? lit : litShut, x, z);
-            const shading = (found: boolean) => once((x, z) =>
+            const DARK      = 4;
+            const shadingBy = (lightRooms: Box[]) => once((x, z) =>
             {
-                const factor = 1 - ease(0, DARK, fromLit(x, z, found));
+                const factor = 1 - ease(0, DARK, nearest(lightRooms, x, z));
                 const time   = before(x, z);
                 const near   = factor * factor * (0.75 + 0.5 * lumps(x + 9, z - 4)) * 0.45;
 
                 return time === Infinity ? near : Math.max(near, 0.2 * ease(1.5, 4, time) * (0.7 + 0.6 * lumps(x - 3, z + 8)));
             });
-            const shadeShut  = shading(false);
-            const shadeFound = shading(true);
-            const shade      = (x: number, z: number, found = false) => (found ? shadeFound : shadeShut)(x, z);
+            // The rock beside the grow room stays black while that's a secret. `grown` is how it looks once it's found.
+            const shades     = { shut: shadingBy(litShut), found: shadingBy(lit), grown: shadingBy([...litShut, grow]) };
+            const shade      = (x: number, z: number, found = false) => (found ? shades.found : shades.shut)(x, z);
+            const glowOnRock = (x: number, z: number) => shades.grown(x, z) - shades.shut(x, z);
 
             const STEP  = 0.5;
             const NEAR  = DARK + 1;
@@ -260,7 +267,7 @@ later(() =>
             const xs = edges([...holes, ...bores, ...banks].flatMap(second => [second.x0, second.x1]).concat(RINGS.flatMap(distance2 => [bb.x0 - distance2, bb.x1 + distance2]), every(bb.x0, bb.x1)));
             const zs = edges([...holes, ...bores, ...banks].flatMap(second => [second.z0, second.z1]).concat(RINGS.flatMap(distance2 => [bb.z0 - distance2, bb.z1 + distance2]), every(bb.z0, bb.z1)));
 
-            const sheet = ({ inGrow = false, denFound = false }: { inGrow?: boolean; denFound?: boolean } = {}) =>
+            const sheet = ({ inGrow = false, light = shades.shut }: { inGrow?: boolean; light?: (x: number, z: number) => number } = {}) =>
             {
                 const pos: number[] = [];
                 const uv: number[]  = [];
@@ -271,10 +278,10 @@ later(() =>
                     for (const i of [0, 1, 2, 0, 2, 3])
                     {
                         const [x, y, z] = other[i];
-                        const factor    = shade(x, z, denFound);
+                        const factor    = light(x, z);
                         pos.push(x, y, z);
                         col.push(factor, factor, factor);
-                        uv.push((count2[0] ? z : x) / 3, (count2[1] ? z : y) / 3);
+                        uv.push((count2[0] ? z : x) / DIRT_METRES, (count2[1] ? z : y) / DIRT_METRES);
                     }
                 };
 
@@ -309,13 +316,24 @@ later(() =>
             function drawKerb()
             {
                 const far     = sheet();
-                const lit2    = sheet({ inGrow: false, denFound: true });
-                const dark2   = sheet();
+                const club    = { lit: sheet({ light: shades.found }), dark: sheet() };
+                const glow    = sheet({ light: glowOnRock });
                 const nearDen = (x: number, z: number) => nearest(den, x, z) < DARK + 0.5;
-                const open    = {
+
+                const sheetsAt = (x: number, z: number) =>
+                {
+                    if (nearDen(x, z))
+                    {
+                        return [club.lit, club.dark];
+                    }
+
+                    return glowOnRock(x, z) > 0 ? [far, glow] : [far];
+                };
+
+                const open = {
                     flat: ({ x0, x1, z0, z1, height }: { x0: number; x1: number; z0: number; z1: number; height: number }) =>
                     {
-                        for (const sh of nearDen((x0 + x1) / 2, (z0 + z1) / 2) ? [lit2, dark2] : [far])
+                        for (const sh of sheetsAt((x0 + x1) / 2, (z0 + z1) / 2))
                         {
                             sh.flat({ x0, x1, z0, z1, height });
                         }
@@ -324,7 +342,7 @@ later(() =>
                     {
                         const [x, z] = onX ? [at, (a0 + a1) / 2] : [(a0 + a1) / 2, at];
 
-                        for (const sh of nearDen(x, z) ? [lit2, dark2] : [far])
+                        for (const sh of sheetsAt(x, z))
                         {
                             sh.face({ onX, at, a0, a1, y0, y1, scale: scale2 });
                         }
@@ -333,7 +351,7 @@ later(() =>
 
                 const rocks = makeRocks();
 
-                const kerbs = new Map<Object3D, BufferGeometry[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
+                const kerbs = new Map<Object3D, Stone[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
 
                 for (const hole of holes)
                 {
@@ -423,20 +441,8 @@ later(() =>
                                             continue;
                                         }
 
-                                        const drawGeometry3 = () =>
-                                        {
-                                            const ht          = 0.16 + radius3 * 0.06;
-                                            const [cx, cz]    = at((b0 + b1) / 2, (o0 + o1) / 2);
-                                            const boxGeometry = alongX ? new BoxGeometry(b1 - b0, ht, o1 - o0 - scale3 * 0.03 * radius3) : new BoxGeometry(o1 - o0, ht, b1 - b0);
-                                            const geometry3   = boxGeometry.toNonIndexed();
-                                            boxGeometry.dispose();
-                                            geometry3.translate(cx, CY + GROUND.cut + 0.02 + radius3 * 0.05 - ht / 2, cz);
-                                            geometry3.setAttribute('color', new Float32BufferAttribute(new Array<number>(geometry3.attributes.position.count * 3).fill(0.7 + 0.25 * hash2(i, Math.round(edge * 10))), 3));
-                                            bake(geometry3);
-                                            into.push(geometry3);
-                                        };
-
-                                        drawGeometry3();
+                                        const [x, z] = at((b0 + b1) / 2, o0);
+                                        into.push(kerbStone({ x, z, ground: GROUND.cut, side, length: b1 - b0, nth: i }));
                                     }
                                 };
 
@@ -448,16 +454,9 @@ later(() =>
                     }
                 }
 
-                const KERB                                = new MeshBasicMaterial({ color: 0x6E6458, vertexColors: true });
-                const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, gs]) =>
-                {
-                    const mesh2 = add(parent, new Mesh(mergeGeometries(gs), KERB));
-                    gs.forEach(geometry4 => geometry4.dispose());
-
-                    return mesh2;
-                });
-                const [hidden, denHidden] = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
-                Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, rocks, kerb, growKerb, denKerb, shutKerb });
+                const [kerb, growKerb, denKerb, shutKerb] = [...kerbs].map(([parent, stones]) => add(parent, stonesOf('rockKerb', stones)));
+                const [hidden, denHidden]                 = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
+                Object.assign(ground, { open: far.mesh(cellar), nearDen: club.lit.mesh(parts.den), nearDenShut: club.dark.mesh(parts.denHidden), growGlow: shining(glow.mesh(parts.grow)), hidden, denHidden, ...rocks, kerb, growKerb, denKerb, shutKerb });
 
                 function makeRocks()
                 {
@@ -512,18 +511,39 @@ later(() =>
                         }
                     }
 
-                    const stones: BufferGeometry[] = [];
+                    const stones   = { far: [] as Stone[], lit: [] as Stone[], dark: [] as Stone[], glow: [] as Stone[] };
+                    const asDarkAs = (x: number, z: number, { found }: { found: boolean }) => Math.min(1, shade(x, z, found) * STONE_LIGHT);
+
+                    // Near the Undertow a rock lies there twice, as the ground does: in the dark, and in its light once it's found.
+                    const lay = (x: number, z: number, rockIn: (ground: number) => Stone) =>
+                    {
+                        if (nearDen(x, z))
+                        {
+                            stones.lit.push(rockIn(asDarkAs(x, z, { found: true })));
+                            stones.dark.push(rockIn(asDarkAs(x, z, { found: false })));
+
+                            return;
+                        }
+
+                        const dark = asDarkAs(x, z, { found: false });
+                        const glow = Math.min(1 - dark, glowOnRock(x, z) * STONE_LIGHT);
+                        stones.far.push(rockIn(dark));
+
+                        if (glow > 0)
+                        {
+                            stones.glow.push(rockIn(glow));
+                        }
+                    };
 
                     drawRound2();
-
-                    const crags: BufferGeometry[] = [];
-
                     drawRound3();
 
-                    const rocks = add(cellar, new Mesh(mergeGeometries(crags), new MeshBasicMaterial({ map: dirt().tex, vertexColors: true })));
-                    crags.forEach(geometry3 => geometry3.dispose());
-
-                    return rocks;
+                    return {
+                        rocks:        add(cellar, stonesOf('cellarCrags', stones.far)),
+                        denRocks:     add(parts.den, stonesOf('cellarCrags', stones.lit)),
+                        denRocksShut: add(parts.denHidden, stonesOf('cellarCrags', stones.dark)),
+                        growRocks:    shining(add(parts.grow, stonesOf('cellarCrags', stones.glow))),
+                    };
 
                     function drawRound2()
                     {
@@ -541,23 +561,10 @@ later(() =>
                                     continue;
                                 }
 
-                                const size   = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
-                                const second = new IcosahedronGeometry(1, 0);
-                                second.scale(size * 1.25, size * 0.75, size);
-                                second.rotateY(radius * 9);
-                                second.translate(px, CY + lift({ x: px, z: pz, height: GROUND.cut }) + size * 0.35, pz);
-                                // (as dark as the ground it lies on)
-                                const factor = Math.min(1, shade(px, pz) * 1.3);
-                                second.setAttribute('color', new Float32BufferAttribute(new Array<number>(second.attributes.position.count * 3).fill(factor), 3));
-                                bake(second);
-                                stones.push(second);
+                                const size = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
+                                const y    = CY + lift({ x: px, z: pz, height: GROUND.cut });
+                                lay(px, pz, light => boulder({ x: px, y, z: pz, turn: radius * 9, roll: hash2(Math.round(px * 10), 3), light, width: size * 2.5 }));
                             }
-                        }
-
-                        if (stones.length)
-                        {
-                            add(cellar, new Mesh(mergeGeometries(stones), new MeshBasicMaterial({ color: 0x5A5047, vertexColors: true })));
-                            stones.forEach(geometry2 => geometry2.dispose());
                         }
                     }
 
@@ -586,29 +593,9 @@ later(() =>
                                     continue;
                                 }
 
-                                const drawFactor3 = () =>
-                                {
-                                    const geometry2 = new IcosahedronGeometry(1, 1);
-                                    const point     = geometry2.attributes.position;
-
-                                    for (let i = 0; i < point.count; i++)
-                                    {
-                                        // (each corner pushed in or out on the hash, the same where faces share it, so it stays whole)
-                                        const factor2 = 0.8 + 0.4 * hash2(Math.round(point.getX(i) * 50) + Math.round(point.getZ(i) * 50) * 7 + Math.round(radius2 * 999), Math.round(point.getY(i) * 50));
-                                        point.setXYZ(i, point.getX(i) * factor2, point.getY(i) * factor2, point.getZ(i) * factor2);
-                                    }
-
-                                    geometry2.scale(width2, height2 / 2, width2 * 0.8);
-                                    geometry2.rotateZ((radius2 - 0.7) * 0.4);
-                                    geometry2.rotateY(radius2 * 11);
-                                    geometry2.translate(px, CY + base + height2 / 2 - 0.25, pz);
-                                    const factor3 = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
-                                    geometry2.setAttribute('color', new Float32BufferAttribute(new Array<number>(point.count * 3).fill(factor3), 3));
-                                    bake(geometry2);
-                                    crags.push(geometry2);
-                                };
-
-                                drawFactor3();
+                                const above = 0.16 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
+                                // (never darker than the ground it stands on, or it looks like a hole)
+                                lay(px, pz, light => crag({ x: px, y: CY + base, z: pz, turn: radius2 * 11, roll: hash2(Math.round(px * 10), 5), light: Math.max(light, above), half: width2, highest: height2 }));
                             }
                         }
                     }

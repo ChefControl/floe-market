@@ -3,10 +3,11 @@ import { isHigh } from './graphics';
 import { mesh } from './render';
 import { current, type Season } from './season';
 import { plain, type Style } from './wardrobe';
-import { ALL, BODY, BONES, Jointed, NOTHING, PUFF, TIED, TOQUE, baked, casts, characterMeshesState, indices, isLimb, lend, lifted, quietly, slight, type Look, type Piece } from './characterMeshes';
+import { ALL, BODY, BONES, FACE, Jointed, NOTHING, PUFF, TIED, TOQUE, baked, casts, characterMeshesState, indices, inMood, isLimb, lend, lifted, quietly, slight, type Look, type Piece } from './characterMeshes';
 import { type Detail, mirrorOf, peoplePaint, shapeOf } from './models/people';
 import { chefWhites, dressUp, everyday, farmerClothes, hooligan, seaClothes, serverClothes, singerClothes, yakuza } from './characterClothes';
 import { face, features, ON_FACE } from './characterFeatures';
+import { type Look as FaceLook, MOODS } from './moods';
 
 const WHITE = 0xFFFFFF;
 
@@ -45,6 +46,13 @@ const ON_TRUNK = new Set([
 ]);
 
 const castsShadow = (part: string) => !FLAT.has(part) && (!ON_FACE.has(part) || part.startsWith('head'));
+
+const SHOWN  = quietly(() => new Object3D());
+const HIDDEN = quietly(() => new Object3D());
+HIDDEN.scale.setScalar(0);
+HIDDEN.updateMatrix();
+
+const boneOf = (look: FaceLook) => (look === 'own' ? FACE : FACE + 1 + MOODS.indexOf(look));
 
 interface Extra { part: string; color: number }
 
@@ -107,6 +115,7 @@ export class Person extends Group
             this.joinLimbs();
             this.bones.push(this.body, ...this.arms, ...this.legs);
             this.bones.length = BONES;
+            this.showFace('own');
             this.joint = new Jointed(this.bones);
             this.body.add(this.shell, this.trim, this.joint);
             this.dress();
@@ -301,7 +310,7 @@ export class Person extends Group
 
         if (ON_FACE.has(part))
         {
-            this.putOnHead(part, color, seasons);
+            this.putOnHead({ part, color, seasons, bone: BODY });
 
             return;
         }
@@ -326,7 +335,19 @@ export class Person extends Group
         this.piece({ part, color, seasons, bone: first + 1 });
     }
 
-    private putOnHead(part: string, color: number, seasons: Season[])
+    // One of the faces they can pull (showFace).
+    putFace(part: string, look: FaceLook)
+    {
+        this.putOnHead({ part, color: WHITE, seasons: ALL, bone: boneOf(look) });
+    }
+
+    showFace(look: FaceLook)
+    {
+        this.bones.fill(HIDDEN, FACE);
+        this.bones[boneOf(look)] = SHOWN;
+    }
+
+    private putOnHead({ part, color, seasons, bone }: { part: string; color: number; seasons: Season[]; bone: number })
     {
         const hooded = this.hooded();
         const under  = seasons.filter(season => hooded.includes(season));
@@ -334,18 +355,18 @@ export class Person extends Group
 
         if (bare.length)
         {
-            this.piece({ part, color, seasons: bare, bone: BODY });
+            this.piece({ part, color, seasons: bare, bone });
         }
 
         if (under.length)
         {
-            this.piece({ part, color, seasons: under, bone: BODY }).position.set(0, HOODED.y, HOODED.z);
+            this.piece({ part, color, seasons: under, bone }).position.set(0, HOODED.y, HOODED.z);
         }
     }
 
     private piece({ part, color, seasons, bone, mirrored = false }: { part: string; color: number; seasons: Season[]; bone: number; mirrored?: boolean })
     {
-        const shape = shapeOf(part, this.high ? this.detail : 'light');
+        const shape = shapeOf(part, this.high && !inMood(bone) ? this.detail : 'light');
         const at    = new Object3D();
         at.castShadow = castsShadow(part);
         this.pieces.push({ part, geo: mirrored ? mirrorOf(shape) : shape, c: lifted(color), o: at, seasons, bone });
@@ -398,7 +419,7 @@ export class Person extends Group
 
     private inPieces(worn: Piece[])
     {
-        const body = worn.filter(piece => !isLimb(piece.bone));
+        const body = worn.filter(piece => !isLimb(piece.bone) && !inMood(piece.bone));
         const lift = (piece: Piece) => (piece.bone > BODY ? this.bones[piece.bone] : undefined);
 
         return {

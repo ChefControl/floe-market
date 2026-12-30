@@ -3,6 +3,7 @@ import {
     type ShaderMaterial, Sphere, type WebGLRenderer,
 } from 'three';
 import { dice, quietly } from './kit';
+import { hasOwnShader } from './models/underground';
 import { type Placed, placementPass, scene as drawnScene } from './render';
 
 // Instances a pool makes room for at first; it doubles when it fills.
@@ -265,7 +266,7 @@ function poolOf(mesh2: Mesh)
     }
 
     if (mat.transparent || !mat.visible || mat.clippingPlanes?.length || (mat as ShaderMaterial).isShaderMaterial
-    || mat.onBeforeCompile !== Material.prototype.onBeforeCompile)
+    || hasOwnShader(mat))
     {
         return null;
     }

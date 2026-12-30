@@ -12,8 +12,12 @@ import { clink, review, till } from './sfx';
 import { simulation } from './simulation';
 import { register, REGISTER } from './sushiBar';
 import { popStars, popText } from './ui';
+import { Expression, type Feeling } from './moods';
 import { FY, money, pick, V } from './util';
 import { crowd, DRESSES } from './wardrobe';
+
+// The share of a diner's patience that's left when it starts to show.
+const RUNNING_OUT = 0.5;
 
 interface DinerView {
     diner:  Diner;
@@ -26,6 +30,7 @@ interface DinerView {
     afoot:  boolean;
     // Empty plates in front of them.
     stack:  Mesh[];
+    face:   Expression;
 }
 
 // The rules keep a plate's middle, and the model stands on its foot.
@@ -77,7 +82,7 @@ Object.assign(restaurant.watch, {
 
 function newView(diner: Diner): DinerView
 {
-    const who    = crowd();
+    const who    = { ...crowd(), hasMoods: true };
     const person = new Person(pick(who.woman ? DRESSES : SUITS), 'fancy', who);
     person.position.set(diner.x, 0, diner.z);
     scene.add(person);
@@ -89,7 +94,7 @@ function newView(diner: Diner): DinerView
     bubble.visible = false;
     person.add(bubble);
 
-    return { diner, g: person, bubble, paper, drawn: -1, afoot: true, stack: [] };
+    return { diner, g: person, bubble, paper, drawn: -1, afoot: true, stack: [], face: new Expression() };
 }
 
 const ledgeAt = ({ seat: { ledge } }: Diner, i: number) => V(ledge.x, ledge.y - PLATE_DROP + i * 0.04, ledge.z);
@@ -130,6 +135,22 @@ function drawDiner(view: DinerView, dt: number)
     }
 
     view.afoot = afoot;
+
+    if (view.face.update(feelingOf(diner), dt))
+    {
+        person.showFace(view.face.look);
+    }
+}
+
+function feelingOf({ state, bill, wait }: Diner): Feeling
+{
+    switch (state)
+    {
+        case 'walk':  return 'calm';
+        case 'wait':  return 1 - wait / PATIENCE < RUNNING_OUT ? 'impatient' : 'waiting';
+        case 'eat':   return 'served';
+        case 'leave': return bill.length ? 'served' : 'letDown';
+    }
 }
 
 const groundUnder = (diner: Diner) => (inHall(diner) ? FY : 0);

@@ -7,7 +7,7 @@ import { type Booth, BOOTH_PADS, BOOTHS, GUARDS } from './ecs/cellarPlan';
 import { chatter } from './chatter';
 import { decal, drawPad } from './decals';
 import { eddieSays, updEddie } from './eddie';
-import { family, settle } from './family';
+import { family } from './family';
 import { guards } from './guards';
 import { found, inUndertow, level, VIP } from './layout';
 import { harrySays, updLoans } from './loanDesk';
@@ -54,17 +54,6 @@ const booths = (Object.keys(BOOTHS) as Booth[]).map(booth =>
     host.position.set(point.x, CY, point.z);
     host.rotation.y = point.face;
 
-    if (booth === 'eddie')
-    {
-        host.sit(0.51);
-    }
-
-    if (booth === 'tommy')
-    {
-        host.sit(0.5);
-    }
-
-    settle({ hood: host });
     parts.den.add(host);
     const voice = chatter();
 
@@ -79,7 +68,6 @@ guards.forEach((hood, i) =>
 {
     hood.position.set(GUARDS[i].x, CY, GUARDS[i].z);
     hood.rotation.y = GUARDS[i].face;
-    settle({ hood });
     parts.den.add(hood);
 });
 const guardTalk  = bubble(parts.den, 2.3);

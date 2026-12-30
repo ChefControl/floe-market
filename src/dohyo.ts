@@ -232,10 +232,10 @@ function pose2(dt: number)
                 {
                     if (bout2.win)
                     {
-                        return -0.6;
+                        return 0.6;
                     }
 
-                    return 0.6;
+                    return -0.6;
                 }
 
                 return 0;

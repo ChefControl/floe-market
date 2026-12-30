@@ -1,8 +1,7 @@
 import { cellarRules } from './cellarRules';
-import { BoxGeometry, type InstancedMesh, Mesh, type Object3D, type PointLight } from 'three';
+import { BoxGeometry, Mesh, type Object3D, type PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
-import { withPeople } from './peopleShapes';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
@@ -153,78 +152,6 @@ describe('stage 3, Low and High', () =>
         expect(cellar2.standIns.every(pointLight5 => !pointLight5.visible)).toBe(true);
     }, 30_000);
 
-    it("keeps the figures small: each corner once, normals and colours in bytes, and none of High's on Potato", async () =>
-    {
-
-        const figures = (colors: typeof import('../src/cellar')) =>
-        {
-            const out: Mesh[] = [];
-            const seen        = new Set<unknown>();
-            let bytes         = 0;
-            let floats        = 0;
-            colors.cellar.traverse(object =>
-            {
-                const mesh = object as Mesh;
-
-                if (!mesh.isMesh || !mesh.userData.baked || !mesh.userData.noBatch)
-                {
-                    return;
-                }
-
-                out.push(mesh);
-
-                if (seen.has(mesh.geometry))
-                {
-                    return;
-                }
-
-                seen.add(mesh.geometry);
-
-                for (const bufferAttribute of Object.values(mesh.geometry.attributes))
-                {
-                    bytes += (bufferAttribute.array as ArrayLike<number> & { byteLength: number }).byteLength;
-                }
-
-                bytes += mesh.geometry.index?.array.byteLength ?? 0;
-                floats += (mesh.geometry.index?.count ?? 0) * 36;
-            });
-
-            return { out, bytes, floats };
-        };
-
-        const { cellar: cellar2 }    = await cellar('low');
-        const { out, bytes, floats } = figures(cellar2);
-        expect(out.length).toBeGreaterThan(100);
-
-        for (const mesh of out)
-        {
-            const geometry2 = mesh.geometry;
-            expect(geometry2.index).not.toBeNull();
-            expect([geometry2.attributes.normal.array.constructor, geometry2.attributes.color.array.constructor]).toEqual([Int8Array, Uint8Array]);
-            expect(geometry2.attributes.position.count).toBeLessThan(geometry2.index!.count);
-
-            if (mesh.castShadow)
-            {
-                const own = geometry2.drawRange.count;
-                expect(own).toBeLessThan(geometry2.index!.count);
-                mesh.onBeforeShadow(null!, null!, null!, null!, geometry2, null!, null!);
-                expect([geometry2.drawRange.start, geometry2.drawRange.count]).toEqual([own, Infinity]);
-                mesh.onAfterShadow(null!, null!, null!, null!, geometry2, null!, null!);
-                expect([geometry2.drawRange.start, geometry2.drawRange.count]).toEqual([0, own]);
-            }
-        }
-
-        expect(bytes).toBeLessThan(floats * 0.25);
-        // Potato: High's copies hold no shapes
-        const potato = figures((await cellar('potato')).cellar);
-        expect(potato.bytes).toBeLessThan(bytes * 0.7);
-        const emptied = potato.out.filter(mesh2 => !mesh2.geometry.attributes.position.count);
-        expect(emptied.length).toBeGreaterThan(out.length * 0.4);
-        // (and no hook on their shadows: the hooks hold the merged shape, kit.ts letGo)
-        const { onBeforeShadow, onAfterShadow } = Mesh.prototype;
-        expect(emptied.filter(mesh2 => mesh2.onBeforeShadow !== onBeforeShadow || mesh2.onAfterShadow !== onAfterShadow)).toEqual([]);
-    }, 60_000);
-
     it('casts no shadow from the small things or the fans on Low, and every one of them again on High', async () =>
     {
         const { cellar: cellar2, graphics, g, render } = await cellar('high');
@@ -272,61 +199,25 @@ describe('stage 3, Low and High', () =>
         expect(casters()).toBe(onHigh);
         expect(hire.limbShadows).toBe(true);
         hire.removeFromParent();
-        await withPeople();
-        // a boss's crowd: their shadows from a plainer copy on High (after their own shape), none on Low
+        // a boss's crowd: every kind of fan casts his shadow on High, none on Low
         const { ringGong } = await cellarRules();
         ringGong();
         g.run(8);
-
-        const fans = () =>
-        {
-            const out: InstancedMesh[] = [];
-            render.scene.traverse(object =>
-            {
-                if ((object as InstancedMesh).isInstancedMesh && object.userData.casts !== undefined)
-                {
-                    out.push(object as InstancedMesh);
-                }
-            });
-
-            return out;
-        };
+        const { figuresNow } = await import('../src/swarm/figures');
+        const fans           = () => figuresNow().map(({ drawn }) => drawn);
 
         expect(fans().length).toBeGreaterThan(0);
-        const casting = fans().filter(instancedMesh => instancedMesh.userData.casts);
-        expect(casting.every(instancedMesh => instancedMesh.castShadow && instancedMesh.userData.shadowFrom === instancedMesh.geometry.drawRange.count)).toBe(true);
-        expect(casting.every(instancedMesh => instancedMesh.geometry.attributes.position.count > instancedMesh.userData.shadowFrom)).toBe(true);
-        // (the trim, the small things on them, never casts)
-        expect(fans().filter(instancedMesh => !instancedMesh.userData.casts).every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
-
-        const mats = (shirts: boolean) =>
-        {
-            const collectMap = () =>
-            {
-                const result = [];
-
-                for (const instancedMesh of fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts))
-                {
-                    result.push(instancedMesh.material);
-                }
-
-                return result;
-            };
-
-            return new Set(collectMap());
-        };
-
-        expect([mats(true).size, mats(false).size]).toEqual([1, 1]);
-        expect([...mats(true), ...mats(false)]).not.toContain(render.painted);
-        expect([...mats(true)][0]).not.toBe([...mats(false)][0]);
+        expect(fans().every(drawn => drawn.castShadow && drawn.parent === render.scene)).toBe(true);
+        // One paint for all of them, which nothing else wears: three.js would look its shader up again at every switch.
+        expect(new Set(fans().map(drawn => drawn.material)).size).toBe(1);
         graphics.choose('low');
         g.run(0.5);
-        expect(fans().every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
+        expect(fans().every(drawn => !drawn.castShadow)).toBe(true);
         // Potato looks the same to them as Low: nothing's made again between the two
         const onLow = fans();
         graphics.choose('potato');
         g.run(0.5);
-        expect(fans().length === onLow.length && fans().every((instancedMesh, i) => instancedMesh === onLow[i])).toBe(true);
+        expect(fans().length === onLow.length && fans().every((drawn, i) => drawn === onLow[i])).toBe(true);
     }, 30_000);
 
     it("doesn't sweep the small things' shadows on Potato, which casts none, and catches up on the change to Low", async () =>
@@ -345,70 +236,6 @@ describe('stage 3, Low and High', () =>
         expect(crumb.castShadow).toBe(true);
         graphics.choose('low');
         expect([crumb.castShadow, crumb.userData.slight]).toEqual([false, true]);
-    }, 30_000);
-
-    it("draws the Undertow's figures finer on High and a notch plainer on Low, each in a few meshes, the same pose", async () =>
-    {
-        const { family, graphics } = await cellar('high');
-        const eddie                = family.family.eddie;
-
-        const meshes = (other: 'low' | 'high') =>
-        {
-            graphics.choose(other);
-            const out: Mesh[] = [];
-            eddie.traverse(object =>
-            {
-                if ((object as Mesh).isMesh && shown(object))
-                {
-                    out.push(object as Mesh);
-                }
-            });
-
-            return out;
-        };
-
-        const tris = (ms: Mesh[]) => ms.reduce((total, mesh) => total + Math.min(mesh.geometry.drawRange.count, mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3, 0);
-        const high = meshes('high');
-        const low  = meshes('low');
-        // (each moving part merged: a handful of meshes, on either)
-        expect(high.length).toBeLessThan(20);
-        expect(low.length).toBe(high.length);
-        // High's has the finer pieces Low's hasn't; both far fewer triangles than a ball of 252 for every piece
-        expect(tris(high)).toBeGreaterThan(tris(low));
-        expect(tris(high)).toBeLessThan(12000);
-
-        // and each casts its shadow from a plainer copy after its own triangles
-        for (const mesh of [...high, ...low].filter(x => x.castShadow && x.userData.noBatch))
-        {
-            expect(mesh.geometry.index!.count).toBeGreaterThan(mesh.geometry.drawRange.count);
-        }
-    }, 30_000);
-
-    it('dresses the wrestlers finer on High only: ears, a nose, toes, thumbs', async () =>
-    {
-        const { graphics }     = await cellar('high');
-        const { RikishiModel } = await import('../src/rikishi');
-        const rikishiModel     = new RikishiModel(0xE0552F);
-
-        const visible = () =>
-        {
-            let count2 = 0;
-            rikishiModel.traverse(object =>
-            {
-                if ((object as Mesh).isMesh && shown(object))
-                {
-                    count2++;
-                }
-            });
-
-            return count2;
-        };
-
-        const onHigh = visible();
-        graphics.choose('low');
-        expect(visible()).toBeLessThan(onHigh);
-        graphics.choose('high');
-        expect(visible()).toBe(onHigh);
     }, 30_000);
 
     it("fits the sun's shadows to the floor on screen down here, and puts its box back up top", async () =>

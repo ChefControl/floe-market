@@ -32,7 +32,7 @@ const piles = quietly(() => Object.fromEntries((Object.keys(PILE_AT) as Pile[]).
     const tokens = TOWERS.flatMap(([x, z], index) => Array.from({ length: STACK }, (_, i) =>
     {
         const mesh = newChip(gold(index));
-        mesh.position.set(x, CHIP_H / 2 + i * CHIP_H, z);
+        mesh.position.set(x, i * CHIP_H, z);
         mesh.castShadow = true;
         mesh.visible = false;
         group.add(mesh);
